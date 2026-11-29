@@ -12,7 +12,16 @@ import { bookingStep } from './booking-step';
 import site from './content/generated/site';
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+// The headers the proxy replaces on every request; Angular drops any other forwarded header.
+const angularApp = new AngularNodeAppEngine({
+  trustProxyHeaders: [
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-port',
+    'x-forwarded-proto',
+    'x-forwarded-server',
+  ],
+});
 // The client's address is the one the proxy in front of the site forwards.
 app.set('trust proxy', 'loopback, uniquelocal');
 
