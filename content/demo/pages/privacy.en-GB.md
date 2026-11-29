@@ -30,18 +30,21 @@ The server is rented from a hosting provider, which acts for us as a processor.
 ## What stays in your browser
 
 The website remembers two settings in your browser: the season, when you switch it or open a link to
-a week of another season, and the calendar view, when you choose it. It needs both to show the
-website as you asked for it, so it does not ask for consent (§ 165(3) of the Austrian
-Telecommunications Act 2021).
+a week of another season, and the calendar view, when you choose it. While you book, it also keeps
+your answers in the booking form, for that tab only, so that you find them again if you go back from
+the payment. It needs all three to show the website as you asked for it, so it does not ask for
+consent (§ 165(3) of the Austrian Telecommunications Act 2021).
 
-| Name     | Kind          | What it holds                                    | How long                                                    |
-| -------- | ------------- | ------------------------------------------------ | ----------------------------------------------------------- |
-| “season” | Local storage | The season shown and the day it was stored       | Used for 30 days, then replaced or deleted on a later visit |
-| “view”   | Cookie        | That you chose the calendar in the booking panel | 30 days at most                                             |
+| Name      | Kind            | What it holds                                                                                                           | How long                                                    |
+| --------- | --------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| “season”  | Local storage   | The season shown and the day it was stored                                                                              | Used for 30 days, then replaced or deleted on a later visit |
+| “view”    | Cookie          | That you chose the calendar in the booking panel                                                                        | 30 days at most                                             |
+| “booking” | Session storage | Your answers in the booking form, by apartment, and a random token that lets our server free a week you did not pay for | Until the booking is paid or you close the tab              |
 
-If you choose the list again, the website deletes the cookie. Both stay in your browser and are sent
-to no one else; besides the page itself, only our server reads the cookie, to show the page in your
-view straight away.
+If you choose the list again, the website deletes the cookie. The season and the view stay in your
+browser and are sent to no one else; besides the page itself, only our server reads the cookie, to
+show the page in your view straight away. Your answers and the token reach our server only with the
+booking form when you send it.
 
 ## When you book
 

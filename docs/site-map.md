@@ -49,7 +49,19 @@ slug is the same in both languages and comes from the deployment's content.
   redirects to Stripe Checkout, or back to the step with `problem` in the query: `taken` shows the
   week as no longer free, while `busy`, `limit` and `answers` keep the form under a line that says
   what happened. A reload of the step then never posts again.
-- **The confirmation** has one address per language, because Stripe returns the guest to it.
+- **The confirmation** has one address per language, because Stripe returns the guest to it with
+  `?session=` and the session's ID. The server reads the session from Stripe and records a paid one
+  in Beds24 the first time (ADR 18); the page then shows the stay, the amount paid and the booking's
+  number. A session that is not paid, or not one the site created, says only that the address names
+  no paid booking; while Stripe cannot be reached, the page asks for a reload (503). It is rendered
+  per request and never cached. Once it shows a booking, the answers the tab kept for the booking
+  step are deleted.
+- **Stripe Checkout's way back** leads to the booking step, with the stay and `cancelled=` and the
+  tab's attempt in the query. The server frees the week, unless the payment went through meanwhile,
+  and redirects to the step without it. The step's answers are kept in the tab's `sessionStorage`
+  (`booking`) when the form is sent, so the guest finds them again, also after the browser's own
+  back button. The form sends the same attempt again, and a post first frees the week the tab's last
+  post holds, so the guest's own hold never makes it look taken.
 - **An apartment's own pages** are content pages that belong to it, below its address. Its page
   links them from folds of its own under "Good to know", after Beds24's, each with an icon, a title
   and a text the content gives.
