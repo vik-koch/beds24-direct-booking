@@ -341,7 +341,8 @@
     "tax": "Local tax",
     "lines": {
       "rent": "{apartment}, {stay}",
-      "tax": "Local tax"
+      "tax": "Local tax",
+      "payment": "Paid by card"
     },
     "terms": {
       "text": "Booking means you accept the {link}.",
@@ -351,6 +352,21 @@
       }
     },
     "submit": "Book and pay"
+  },
+  "confirmation": {
+    "confirmed": {
+      "title": "Your booking is confirmed",
+      "text": "Thank you. Your payment has arrived, and the week is yours. The booking confirmation is on its way to your e-mail address."
+    },
+    "pending": {
+      "title": "Your payment has arrived",
+      "text": "Thank you. Your booking is still being completed, and the booking confirmation follows by e-mail. If it has not arrived by tomorrow, please write to us."
+    },
+    "unknown": "This address names no paid booking.",
+    "unreachable": "Your payment cannot be checked just now. Please reload this page in a few minutes.",
+    "paid": "Paid",
+    "number": "Booking number {number}",
+    "home": "To the home page"
   },
   "placeholder": "This page is still being built.",
   "notFound": {

@@ -1,4 +1,4 @@
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { answerRules, keptAnswers, type Answers } from './app/answers';
 import { groupOf, taxed } from './app/choice';
 import { addDays, address, fill, formatStay, isDay } from './app/texts';
@@ -7,7 +7,7 @@ import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import type { Language } from './content/schema';
 import { inventory } from './inventory';
-import { createCheckout } from './stripe';
+import { createCheckout, expireSession, holdOf, openSession } from './stripe';
 
 const hour = 36e5;
 // Every post that reaches Beds24 holds a week until its session expires, so a client address
@@ -40,6 +40,32 @@ const allowed = (host: string) =>
       (one) => one === '*' || one === host || (one.startsWith('*.') && host.endsWith(one.slice(1))),
     );
 
+// Frees the week that the tab's last post holds, unless its session was paid meanwhile: Stripe
+// expires only an open one.
+const release = async (attempt: string) => {
+  const session = await openSession(attempt);
+  const hold = session && holdOf(session);
+  if (!hold) return;
+  await expireSession(session.id);
+  await cancelBooking(hold.booking);
+  // The step shows the week free again, which the cache may have taken as held.
+  await inventory.renew().catch(() => undefined);
+};
+
+// Stripe Checkout's way back. Stripe fills in the session's ID only on the way to the confirmation,
+// so this address names the tab's attempt instead: the week is freed, and the guest finds the step
+// again.
+export const cancelled = async (request: Request, response: Response, next: NextFunction) => {
+  const query = new URLSearchParams(request.originalUrl.split('?')[1] ?? '');
+  const attempt = query.get('cancelled');
+  if (!attempt) return next();
+  query.delete('cancelled');
+  await release(attempt).catch((error: unknown) =>
+    console.error(`A return from Stripe Checkout: ${(error as Error).message}`),
+  );
+  response.redirect(303, `${request.path}?${query}`);
+};
+
 // The booking step's form post: the week booked in Beds24, then the guest sent to pay on Stripe
 // Checkout (ADR 18). Every other outcome goes back to the step, with the stay in its query and
 // a problem the step words. Nothing of the guest's is logged.
@@ -68,6 +94,10 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   const texts = await loadTexts[language.code]();
   const { questions } = room;
   const fields = request.body as Record<string, string | undefined>;
+  // The token the guest's tab sends with each post; a post without one frees nothing.
+  const attempt = /^[\w-]{8,64}$/.test(fields['attempt'] ?? '')
+    ? fields['attempt']!
+    : crypto.randomUUID();
   const answers: Answers = Object.fromEntries(
     questions.map((question) => {
       const value = fields[`answers.${question.key}`];
@@ -91,6 +121,10 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     children: room.asksChildren ? group.children : 0,
   };
   const what = `The booking step for room ${room.id} from ${arrival}`;
+  // A guest back from Stripe Checkout by the browser's own button posts again.
+  await release(attempt).catch((error: unknown) =>
+    console.error(`${what}: ${(error as Error).message}`),
+  );
   try {
     const price = await offerPrice(stay);
     if (price === null) return back('taken');
@@ -124,14 +158,16 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     );
     if (id === 'taken') return back('taken');
     const origin = `${request.protocol}://${request.get('host')}`;
+    const cancel = new URLSearchParams(query);
+    cancel.set('cancelled', attempt);
     const url = await createCheckout({
-      booking: id,
+      hold: { booking: id, roomId: room.id, arrival, ...group, attempt },
       currency: room.currency,
       charges,
       language: language.tag,
       email: answers['email'] as string,
       success: origin + address(language, 'confirmation'),
-      cancel: `${origin}${address(language, 'apartment', slug as string)}?${query}#booking`,
+      cancel: `${origin}${step}?${cancel}`,
     }).catch(async (error: unknown) => {
       console.error(`${what}: ${(error as Error).message}`);
       await cancelBooking(id).catch(() =>

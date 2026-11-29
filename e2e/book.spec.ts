@@ -540,7 +540,9 @@ for (const [lang, path, confirmation] of [
         client_reference_id: String(booking),
         success_url: `http://localhost:4000${confirmation}?session={CHECKOUT_SESSION_ID}`,
       });
-      expect(session.cancel_url).toMatch(new RegExp(`^http://localhost:4000${path}\\?arrival=`));
+      const cancel = new URL(session.cancel_url);
+      expect(cancel.pathname).toBe(`${path}/${lang === 'de' ? 'buchen' : 'book'}`);
+      expect(cancel.searchParams.get('cancelled')).toBe(session.metadata.attempt);
       await expect(page.locator('.total strong')).toBeVisible();
     } finally {
       await cancel(request, booking);
@@ -658,3 +660,226 @@ test(
     }
   },
 );
+
+// A Checkout Session on the simulator, and a booking in its Beds24, as a test reads them.
+const sessionOf = async (request: APIRequestContext, id: string) =>
+  (
+    await request.get(`${sim}/v1/checkout/sessions/${id}`, {
+      headers: { Authorization: 'Bearer simulator' },
+    })
+  ).json();
+const bookingOf = async (request: APIRequestContext, id: number) => {
+  const answer = await request.get(`${sim}/v2/bookings?id=${id}&includeInvoiceItems=true`, {
+    headers: await token(request),
+  });
+  return ((await answer.json()) as { data: object[] }).data[0] as {
+    status: string;
+    invoiceItems: { type: string; amount: number; description: string }[];
+    notified: number;
+  };
+};
+const checkoutId = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;
+
+for (const [lang, path, heading, guests, paid] of [
+  ['de', '/de/wohnungen/laerche', 'Ihre Buchung ist bestätigt', '2 Erwachsene', 'Bezahlt'],
+  ['en', '/en/apartments/laerche', 'Your booking is confirmed', '2 adults', 'Paid'],
+] as const)
+  test(`a paid booking is confirmed once, however often its page loads (${lang})`, async ({
+    page,
+    request,
+  }) => {
+    const { arrival, total } = await book(page, path, lang);
+    const id = checkoutId(page);
+    const booking = Number((await sessionOf(request, id)).metadata.booking);
+    try {
+      await page.getByRole('button', { name: lang === 'de' ? /^Bezahlen/ : /^Pay/ }).click();
+      await page.waitForURL(/\?session=/);
+      expect(new URL(page.url()).searchParams.get('session')).toBe(id);
+      await expect(page.locator('main h1')).toHaveText(heading);
+      const card = page.locator('main .summary');
+      await expect(card.locator('h2')).toHaveText('Lärche');
+      await expect(card.locator('.guests dd')).toHaveText(guests);
+      await expect(card.locator('.dates')).toContainText(arrival.slice(0, 4));
+      await expect(card.locator('.sum dt')).toHaveText(paid);
+      expect(amountOf(await card.locator('.sum dd').innerText(), lang)).toBe(total);
+      await expect(card.locator('.booking-number')).toContainText(String(booking));
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await expect(page.locator('html')).toHaveAttribute('data-started', '');
+      expect(await page.evaluate(() => sessionStorage.getItem('booking'))).toBeNull();
+
+      const recorded = {
+        status: 'confirmed',
+        notified: 1,
+        invoiceItems: expect.arrayContaining([
+          expect.objectContaining({
+            type: 'payment',
+            amount: total,
+            description: lang === 'de' ? 'Kartenzahlung' : 'Paid by card',
+          }),
+        ]),
+      };
+      expect(await bookingOf(request, booking)).toMatchObject(recorded);
+      expect((await sessionOf(request, id)).metadata.recorded).toBe('1');
+      const reloaded = await page.reload();
+      expect(reloaded?.status()).toBe(200);
+      expect(reloaded?.headers()['cache-control']).toBe('no-store');
+      await expect(page.locator('main h1')).toHaveText(heading);
+      const after = await bookingOf(request, booking);
+      expect(after).toMatchObject(recorded);
+      expect(after.invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
+    } finally {
+      await cancel(request, booking);
+    }
+  });
+
+test("Checkout's way back frees the week and finds the step with the guest's answers", async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const id = checkoutId(page);
+  const booking = Number((await sessionOf(request, id)).metadata.booking);
+  try {
+    await page.getByRole('button', { name: 'Cancel and go back' }).click();
+    await page.waitForURL(/\/book\?/);
+    expect(new URL(page.url()).searchParams.has('cancelled')).toBe(false);
+    expect(new URL(page.url()).searchParams.get('arrival')).toBe(arrival);
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await expect(field(page, 'First name')).toHaveValue('Ada');
+    await expect(field(page, 'Country')).toHaveValue('GB');
+    expect((await sessionOf(request, id)).status).toBe('expired');
+    // The form stands again, the week not taken by the guest's own hold.
+    expect((await bookingOf(request, booking)).status).toBe('cancelled');
+  } finally {
+    await cancel(request, booking);
+  }
+});
+
+test("a guest back by the browser's button books the same week again", async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const first = await sessionOf(request, checkoutId(page));
+  let second: { metadata: { booking: string } } | null = null;
+  try {
+    await page.goBack();
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await expect(field(page, 'Surname')).toHaveValue('Lovelace');
+    await page.locator('main button[type=submit]').click();
+    await page.waitForURL(/simulated-checkout/);
+    second = await sessionOf(request, checkoutId(page));
+    expect(second!.metadata).toMatchObject({ arrival, attempt: first.metadata.attempt });
+    expect((await sessionOf(request, first.id)).status).toBe('expired');
+    expect((await bookingOf(request, Number(first.metadata.booking))).status).toBe('cancelled');
+  } finally {
+    await cancel(request, Number(first.metadata.booking));
+    if (second) await cancel(request, Number(second.metadata.booking));
+  }
+});
+
+test(
+  'an unpaid, forged or missing session names no booking',
+  { tag: '@any-engine' },
+  async ({ page, request }) => {
+    const created = await request.post(`${sim}/v1/checkout/sessions`, {
+      headers: { Authorization: 'Bearer simulator' },
+      form: {
+        mode: 'payment',
+        'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': 100,
+        'metadata[booking]': '70000001',
+        success_url: 'http://localhost:4000/en/booking-confirmation',
+      },
+    });
+    const { id } = await created.json();
+    for (const query of [`?session=${id}`, '?session=cs_test_forged', '?session=../v2', '']) {
+      const answer = await page.goto(`/en/booking-confirmation${query}`);
+      expect(answer?.status()).toBe(200);
+      await expect(page.locator('main h1')).toHaveText('Booking confirmation');
+      await expect(page.locator('main p').first()).toHaveText(
+        'This address names no paid booking.',
+      );
+      await expect(page.locator('main .summary')).toHaveCount(0);
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  },
+);
+
+test(
+  'while Stripe cannot be reached the confirmation asks for a reload',
+  { tag: '@any-engine' },
+  async ({ page }) => {
+    const answer = await page.goto(
+      'http://localhost:4005/de/buchungsbestaetigung?session=cs_test_1',
+    );
+    expect(answer?.status()).toBe(503);
+    await expect(page.locator('main p').first()).toHaveText(
+      'Ihre Zahlung lässt sich gerade nicht prüfen. Bitte laden Sie diese Seite in ein paar Minuten neu.',
+    );
+  },
+);
+
+test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers', async ({
+  page,
+  request,
+}) => {
+  // A week of the test's own, held as the booking step holds it, and paid on the simulator.
+  const path = '/en/apartments/laerche';
+  let booking: number | null = null;
+  let arrival = '';
+  for (arrival of await holdable(page, path)) {
+    booking = await beds24(request, [
+      {
+        roomId: 9001012,
+        status: 'new',
+        arrival,
+        departure: weekAfter(arrival),
+        actions: { checkAvailability: true },
+      },
+    ]);
+    if (booking) break;
+  }
+  expect(booking).not.toBeNull();
+  try {
+    const created = await request.post(`${sim}/v1/checkout/sessions`, {
+      headers: { Authorization: 'Bearer simulator' },
+      form: {
+        mode: 'payment',
+        'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': 120_000,
+        'metadata[booking]': String(booking),
+        'metadata[room]': '9001012',
+        'metadata[arrival]': arrival,
+        'metadata[adults]': '3',
+        'metadata[children]': '0',
+        'metadata[attempt]': 'e2e-attempt',
+        success_url: 'http://localhost:4000/en/booking-confirmation?session={CHECKOUT_SESSION_ID}',
+      },
+    });
+    const { id } = await created.json();
+    await request.post(`${sim}/simulated-checkout/${id}`, {
+      form: { action: 'pay' },
+      maxRedirects: 0,
+    });
+    // The site whose Beds24 refuses its token.
+    await page.setViewportSize({ width: 320, height: 800 });
+    const answer = await page.goto(`http://localhost:4001/en/booking-confirmation?session=${id}`);
+    expect(answer?.status()).toBe(200);
+    await expect(page.locator('main h1')).toHaveText('Your payment has arrived');
+    await expect(page.locator('main .summary .sum dd')).toHaveText('€1,200');
+    await expect(page.locator('main .summary .guests dd')).toHaveText('3 adults');
+    expect(await page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth)).toBe(
+      0,
+    );
+    expect((await bookingOf(request, booking!)).status).toBe('new');
+
+    await page.goto(`/en/booking-confirmation?session=${id}`);
+    await expect(page.locator('main h1')).toHaveText('Your booking is confirmed');
+    expect(await bookingOf(request, booking!)).toMatchObject({ status: 'confirmed', notified: 1 });
+  } finally {
+    await cancel(request, booking!);
+  }
+});

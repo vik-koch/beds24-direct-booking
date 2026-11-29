@@ -341,7 +341,8 @@
     "tax": "Ortstaxe",
     "lines": {
       "rent": "{apartment}, {stay}",
-      "tax": "Ortstaxe"
+      "tax": "Ortstaxe",
+      "payment": "Kartenzahlung"
     },
     "terms": {
       "text": "Mit der Buchung akzeptieren Sie die {link}.",
@@ -351,6 +352,21 @@
       }
     },
     "submit": "Buchen und bezahlen"
+  },
+  "confirmation": {
+    "confirmed": {
+      "title": "Ihre Buchung ist bestätigt",
+      "text": "Vielen Dank. Ihre Zahlung ist angekommen, und die Woche gehört Ihnen. Die Buchungsbestätigung ist per E-Mail zu Ihnen unterwegs."
+    },
+    "pending": {
+      "title": "Ihre Zahlung ist angekommen",
+      "text": "Vielen Dank. Ihre Buchung wird noch abgeschlossen, danach folgt die Buchungsbestätigung per E-Mail. Ist sie bis morgen nicht da, schreiben Sie uns bitte."
+    },
+    "unknown": "Unter dieser Adresse gibt es keine bezahlte Buchung.",
+    "unreachable": "Ihre Zahlung lässt sich gerade nicht prüfen. Bitte laden Sie diese Seite in ein paar Minuten neu.",
+    "paid": "Bezahlt",
+    "number": "Buchungsnummer {number}",
+    "home": "Zur Startseite"
   },
   "placeholder": "Diese Seite entsteht noch.",
   "notFound": {

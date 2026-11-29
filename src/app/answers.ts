@@ -177,3 +177,47 @@ export function keptAnswers(questions: Question[], answers: Answers, code: strin
     }),
   );
 }
+
+// What a tab keeps of its booking steps in sessionStorage, so that a guest back from Stripe
+// Checkout finds their answers again, and a post frees the week the tab's last post holds: the
+// answers by apartment and the tab's attempt. Kept until a booking is paid; where the browser
+// refuses the storage, the form starts empty.
+interface Tab {
+  attempt: string;
+  answers: Record<string, Answers | undefined>;
+}
+const tabKey = 'booking';
+
+export function keptInTab(browser: boolean): Tab {
+  const fresh = { attempt: browser ? crypto.randomUUID() : '', answers: {} };
+  try {
+    const kept = browser && (JSON.parse(sessionStorage.getItem(tabKey) ?? 'null') as Tab | null);
+    return kept && kept.attempt ? kept : fresh;
+  } catch {
+    return fresh;
+  }
+}
+
+export function keepInTab(tab: Tab) {
+  try {
+    sessionStorage.setItem(tabKey, JSON.stringify(tab));
+  } catch {
+    // The form is sent all the same.
+  }
+}
+
+export function forgetTab() {
+  try {
+    sessionStorage.removeItem(tabKey);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+// The blank answers, with each kept one that the questions still ask in the same kind.
+export function restored(questions: Question[], kept: Answers = {}): Answers {
+  const answers = blank(questions);
+  for (const key of Object.keys(answers))
+    if (typeof kept[key] === typeof answers[key]) answers[key] = kept[key];
+  return answers;
+}

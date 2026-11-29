@@ -292,7 +292,8 @@
     "tax": "Tassa di soggiorno",
     "lines": {
       "rent": "{apartment}, {stay}",
-      "tax": "Tassa di soggiorno"
+      "tax": "Tassa di soggiorno",
+      "payment": "Pagato con carta"
     },
     "terms": {
       "text": "Prenotando accettate le {link}.",
@@ -302,6 +303,21 @@
       }
     },
     "submit": "Prenota e paga"
+  },
+  "confirmation": {
+    "confirmed": {
+      "title": "La tua prenotazione è confermata",
+      "text": "Grazie. Il pagamento è arrivato e la settimana è tua. La conferma della prenotazione sta arrivando al tuo indirizzo e-mail."
+    },
+    "pending": {
+      "title": "Il pagamento è arrivato",
+      "text": "Grazie. La prenotazione è ancora in corso di completamento, poi la conferma arriverà per e-mail. Se domani non è ancora arrivata, scrivici."
+    },
+    "unknown": "A questo indirizzo non c'è nessuna prenotazione pagata.",
+    "unreachable": "Al momento non è possibile verificare il pagamento. Ricarica questa pagina tra qualche minuto.",
+    "paid": "Pagato",
+    "number": "Prenotazione numero {number}",
+    "home": "Alla pagina iniziale"
   },
   "placeholder": "Questa pagina è in costruzione.",
   "notFound": {

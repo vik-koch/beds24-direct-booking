@@ -1,0 +1,202 @@
+import { Component, computed, inject, input } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideBedDouble, lucideRuler, lucideSparkles } from '@ng-icons/lucide';
+import type { Listing } from '../beds24/client';
+import site from '../content/generated/site';
+import { placesOf, srcset } from '../content/names';
+import { Files } from './files';
+import { Season } from './season';
+import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
+
+// A stay as a card: the apartment's picture, name and facts, the days with the hours Beds24 sets,
+// the guests and the amounts, the last of them the sum. The booking step's summary and the
+// confirmation's; what follows the amounts is the page's own.
+@Component({
+  selector: 'app-summary',
+  imports: [NgIcon, Files],
+  providers: [provideIcons({ lucideBedDouble, lucideRuler, lucideSparkles })],
+  host: { class: 'summary' },
+  template: `
+    <div class="summary-picture">
+      @for (shown of place(); track $index) {
+        @let picture = shown.picture;
+        <img
+          class="season-picture"
+          [attr.data-for]="shown.season"
+          [appFiles]="{
+            sizes: '(min-width: 64rem) 24rem, 100vw',
+            srcset: srcset(picture),
+            src: picture.sources[0].url,
+          }"
+          [width]="picture.width"
+          [height]="picture.height"
+          [alt]="picture.alt[language.code]"
+          loading="lazy"
+        />
+        @if (picture.generated) {
+          <span class="ai-label season-picture" [attr.data-for]="shown.season"
+            ><ng-icon name="lucideSparkles" aria-hidden="true" />{{
+              texts.apartment.generated
+            }}</span
+          >
+        }
+      }
+    </div>
+    <div class="summary-text">
+      <h2>{{ apartment().name }}</h2>
+      @if (listing(); as listing) {
+        <ul class="facts">
+          @if (listing.bedrooms) {
+            <li>
+              <ng-icon name="lucideBedDouble" aria-hidden="true" />{{
+                count(texts.apartment.bedrooms, listing.bedrooms)
+              }}
+            </li>
+          }
+          <li>
+            <ng-icon name="lucideRuler" aria-hidden="true" />{{
+              fill(texts.weeks.size.shown, { size: listing.size })
+            }}
+          </li>
+        </ul>
+      }
+      <dl class="dates card-part">
+        @for (end of ends(); track end.label) {
+          <div>
+            <dt>{{ end.label }}</dt>
+            <dd>{{ end.day }}</dd>
+            @if (end.time) {
+              <dd class="time">{{ end.time }}</dd>
+            }
+          </div>
+        }
+        <div class="guests">
+          <dt>{{ texts.panel.guests }}</dt>
+          <dd>{{ guests() }}</dd>
+        </div>
+      </dl>
+      <dl class="total card-part">
+        @for (line of lines(); track line.label; let last = $last) {
+          <div [class.sum]="last">
+            <dt>{{ line.label }}</dt>
+            <dd>{{ money(line.amount) }}</dd>
+          </div>
+        }
+      </dl>
+      <ng-content />
+    </div>
+  `,
+  styles: `
+    @layer components {
+      :host {
+        overflow: clip;
+      }
+
+      .summary-picture {
+        aspect-ratio: 5 / 2;
+        border-radius: 0;
+      }
+
+      .summary-text h2 {
+        margin: 0;
+        line-height: 1.2;
+      }
+
+      .facts {
+        margin-top: 0.5rem;
+      }
+
+      /* Arrival and departure side by side, each its day and its hours; the guests below. */
+      .dates {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem 1rem;
+        font-size: 0.9375rem;
+
+        dt,
+        .time {
+          color: var(--color-ink-soft);
+        }
+
+        dt + dd {
+          font-weight: var(--font-weight-medium);
+        }
+
+        .guests {
+          grid-column: 1 / -1;
+
+          dd {
+            font-weight: var(--font-weight-normal);
+          }
+        }
+      }
+    }
+  `,
+})
+export class Summary {
+  readonly slug = input.required<string>();
+  readonly arrival = input.required<string>();
+  readonly adults = input.required<number>();
+  readonly children = input.required<number>();
+  // Where Beds24 asks for no children, they are guests like the adults.
+  readonly asksChildren = input.required<boolean>();
+  readonly listing = input.required<Listing | null>();
+  readonly currency = input.required<string>();
+  readonly lines = input.required<{ label: string; amount: number }[]>();
+
+  protected readonly texts = inject(TEXTS);
+  protected readonly language = inject(LANGUAGE);
+  protected readonly fill = fill;
+  protected readonly srcset = srcset;
+  protected readonly count = count(this.language.tag);
+  private readonly seasons = inject(Season).names;
+
+  protected readonly apartment = computed(() =>
+    site.apartments.find(({ slug }) => slug === this.slug())!,
+  );
+  // The first place's pictures, of one season each where the gallery has two.
+  protected readonly place = computed(() => placesOf(this.apartment().pictures, this.seasons)[0]);
+  protected readonly guests = computed(() =>
+    this.asksChildren()
+      ? new Intl.ListFormat(this.language.tag).format([
+          this.count(this.texts.panel.adults, this.adults()),
+          ...(this.children() ? [this.count(this.texts.book.children, this.children())] : []),
+        ])
+      : this.count(this.texts.weeks.guests, this.adults() + this.children()),
+  );
+  protected readonly ends = computed(() => {
+    const dates = new Intl.DateTimeFormat(this.language.tag, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    const listing = this.listing();
+    const { from, until } = listing?.checkIn ?? { from: null, until: null };
+    const times = this.texts.book.times;
+    return [
+      {
+        label: this.texts.book.arrival,
+        day: dates.format(new Date(this.arrival())),
+        time:
+          from && until
+            ? fill(times.both, { from, until })
+            : from
+              ? fill(times.from, { from })
+              : until
+                ? fill(times.until, { until })
+                : null,
+      },
+      {
+        label: this.texts.book.departure,
+        day: dates.format(new Date(addDays(this.arrival(), 7))),
+        time: listing?.checkOut ? fill(times.until, { until: listing.checkOut }) : null,
+      },
+    ];
+  });
+
+  protected money(amount: number) {
+    return formatMoney(this.language.tag, this.currency(), amount);
+  }
+}

@@ -1,7 +1,7 @@
 import type { Question } from '../beds24/questions';
 import texts from '../content/generated/texts.en';
 import type { Language } from '../content/schema';
-import { answerRules, blank, inputOf, keptAnswers } from './answers';
+import { answerRules, blank, inputOf, keptAnswers, restored } from './answers';
 
 describe('answerRules', () => {
   const custom = (key: `custom${number}`, change: Partial<Question>): Question =>
@@ -175,5 +175,21 @@ describe('answerRules', () => {
       'date',
       'checkbox',
     ]);
+  });
+});
+
+describe('restored', () => {
+  const questions: Question[] = [
+    { key: 'firstName', required: true },
+    { key: 'custom1', required: true, type: 'tickBox', label: { en: 'Rules read' } },
+  ];
+
+  it('takes back what the questions still ask, of the same kind, and leaves the rest blank', () => {
+    expect(restored(questions, { firstName: 'Ada', custom1: true, email: 'a@b.c' })).toEqual({
+      firstName: 'Ada',
+      custom1: true,
+    });
+    expect(restored(questions, { firstName: true, custom1: '1' })).toEqual(blank(questions));
+    expect(restored(questions)).toEqual(blank(questions));
   });
 });

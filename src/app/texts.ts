@@ -66,6 +66,16 @@ export const isDay = (text: string) =>
 export const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 
+// A count and its noun, by the language's plural rules, on one line.
+export function count(tag: string) {
+  const plural = new Intl.PluralRules(tag);
+  return (forms: { one: string; other: string }, count: number) =>
+    fill(plural.select(count) === 'one' ? forms.one : forms.other, { count }).replaceAll(
+      ' ',
+      '\u00a0',
+    );
+}
+
 // A week from its first day to its last, which may break only after the dash. Not formatRange:
 // across the turn of the year it adds both years.
 export const formatStay = (
