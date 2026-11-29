@@ -126,7 +126,7 @@ export function answerRules(questions: Question[], texts: Texts, { code, tag }: 
   const { custom, fields } = texts.book;
   const rule = (question: Question): ((value: unknown, answers: Answers) => string | null) => {
     if (!('type' in question)) {
-      const words = fields[question.key];
+      const words = fields[question.key]!;
       return answer(
         question.required,
         words.missing,

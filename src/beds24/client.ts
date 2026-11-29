@@ -1,4 +1,4 @@
-import { readQuestions, type BookingSetup, type Question } from './questions';
+import { readQuestions, type BookingSetup, type GuestField, type Question } from './questions';
 import { richText } from './rich-text';
 
 // What the site reads of Beds24. Each room is its own room type: one unit per room type is
@@ -152,11 +152,13 @@ const get = async <T>(path: string): Promise<T> => {
 };
 
 // The rooms of every property and their calendars from the first to the last day: two calls.
-// The booking form's questions are checked in the site's languages, each property's every time.
+// The booking form's questions are checked in the site's languages and against the guest fields
+// its texts word, each property's every time.
 export const loadInventory = async (
   first: string,
   last: string,
   languages: string[],
+  worded: readonly GuestField[],
 ): Promise<Inventory> => {
   const [properties, calendars] = await Promise.all([
     get<Properties>(
@@ -175,7 +177,7 @@ export const loadInventory = async (
         item.per === 'adult' &&
         ['daily', 'oneTime'].includes(item.period),
     );
-    const questions = readQuestions(property, languages, first);
+    const questions = readQuestions(property, languages, worded, first);
     return property.roomTypes.map((room) => {
       const { maxPeople, maxAdult, maxChildren } = room;
       if ((maxAdult ?? maxPeople) !== maxPeople || (maxChildren && maxChildren < maxPeople - 1))

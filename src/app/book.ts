@@ -572,7 +572,7 @@ export class Book {
     const label =
       'type' in question
         ? question.label[this.language.code]
-        : this.texts.book.fields[question.key].label;
+        : this.texts.book.fields[question.key]!.label;
     return label;
   }
 

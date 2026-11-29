@@ -2,8 +2,10 @@ import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { cached } from '../beds24/cache';
 import { addDays, listingOf, loadInventory, questionsOf } from '../beds24/client';
+import { guestFields } from '../beds24/questions';
 import { freeWeeks, type Period } from '../beds24/weeks';
 import site from '../content/generated/site';
+import { loadTexts } from '../content/generated/texts';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
 import { FREE_WEEKS } from './free-weeks';
@@ -13,14 +15,18 @@ import { dayOf, seasonState, starts } from './season';
 
 const minute = 60_000;
 const languages = site.languages.map(({ code }) => code);
+// The guest fields the texts word in every language; the form can ask no other.
+const worded = Promise.all(languages.map((code) => loadTexts[code]())).then((all) =>
+  guestFields.filter((field) => all.every((texts) => texts.book.fields[field])),
+);
 // Two calls cost about 3 of Beds24's 100 credits per 5 minutes. The last good answer is
 // served for a day while Beds24 cannot be reached, which is asked again a minute after a
 // failure at the soonest.
 const inventory = cached(
-  () => {
+  async () => {
     const today = dayOf(new Date());
     // A year of arrivals, and the week after the last one.
-    return loadInventory(today, addDays(today, 372), languages);
+    return loadInventory(today, addDays(today, 372), languages, await worded);
   },
   2 * minute,
   24 * 60 * minute,

@@ -107,10 +107,12 @@ function custom(key: string, type: string, property: BookingSetup, languages: st
 }
 
 // Its questions in Beds24's order, or null where the property takes no booking on the site: its
-// booking rules differ from the site's, or a question it must ask cannot be. Logged each time.
+// booking rules differ from the site's, or a question it must ask cannot be, such as a guest field
+// the site's texts do not word in every language. Logged each time.
 export function readQuestions(
   property: BookingSetup,
   languages: string[],
+  worded: readonly GuestField[],
   today: string,
 ): Question[] | null {
   const owner = `Property ${property.id}`;
@@ -126,7 +128,8 @@ export function readQuestions(
     .sort(([, a], [, b]) => (a.order ?? Infinity) - (b.order ?? Infinity))
     .flatMap(([name, { usage, type = '' }]): Question[] => {
       const field = name.replace(/^guest(.)/, (_, first: string) => first.toLowerCase());
-      if (guestFields.includes(field as GuestField))
+      const guest = guestFields.includes(field as GuestField);
+      if (worded.includes(field as GuestField))
         return [
           {
             key: field as GuestField,
@@ -134,7 +137,11 @@ export function readQuestions(
           },
         ];
       const number = /^customQuestion(\d+)$/.exec(name)?.[1];
-      const question = number ? custom(name, type, property, languages) : 'it is unknown';
+      const question = guest
+        ? `the site's texts do not word it in every language`
+        : number
+          ? custom(name, type, property, languages)
+          : 'it is unknown';
       if (typeof question === 'object')
         return [{ key: `custom${Number(number)}`, required: required(usage), ...question }];
       closed ||= required(usage);

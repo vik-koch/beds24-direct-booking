@@ -35,7 +35,10 @@ A spike on 2026-11-27 read them through the API and tried bookings against them.
    not show one of them, it goes before every other question, in that order.
 2. **The site maps the 16 standard fields in its code,** as it maps amenities to icons: each with
    its input type, `autocomplete` and validation, and its label as a content key per language that
-   the content schema requires. Country names come from `Intl.DisplayNames`.
+   the content schema requires. Country names come from `Intl.DisplayNames`. Amended on 2026-11-29
+   (PR 369): the schema requires the labels of the first name, surname and e-mail only, which the
+   form always asks; a field Beds24 asks without its label in every language is not supported, as in
+   decision 5, so a deployment words only the fields its properties use.
 3. **A custom question's label is Beds24's text** in the page's language, its choices the bracketed
    parts. A ticked box is sent as `"1"`, a choice as its option's text. A question without its text,
    or a choice question without its choices, in one of the site's languages is not supported, as in

@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { sim } from '../../sim/server.ts';
 import { listingOf, loadInventory, multiplier, questionsOf } from './client';
+import { guestFields } from './questions';
 
 // Booking settings as the site takes them: the full price at booking, and a name and an e-mail.
 const bookable = {
@@ -143,7 +144,12 @@ describe('loadInventory', () => {
   it('maps rooms, their lead time, multiplier, tax and questions, and every day asked for', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     answer(200, properties, calendars);
-    const { rooms, days } = await loadInventory('2027-01-01', '2027-01-05', ['de', 'en']);
+    const { rooms, days } = await loadInventory(
+      '2027-01-01',
+      '2027-01-05',
+      ['de', 'en'],
+      guestFields,
+    );
     expect(rooms).toEqual([
       {
         id: 11,
@@ -220,7 +226,7 @@ describe('loadInventory', () => {
     Object.assign(strict.data[0].roomTypes[0], { maxAdult: 3, maxChildren: 2 });
     Object.assign(strict.data[1].roomTypes[0], { maxAdult: 3 });
     answer(200, strict, calendars);
-    const { rooms } = await loadInventory('2027-01-01', '2027-01-05', ['de', 'en']);
+    const { rooms } = await loadInventory('2027-01-01', '2027-01-05', ['de', 'en'], guestFields);
     expect(warn.mock.calls).toEqual([
       ['Room 11 limits adults or children apart from its total: ignored'],
       ['Room 21 limits adults or children apart from its total: ignored'],
@@ -234,7 +240,7 @@ describe('loadInventory', () => {
 
   it('asks for the texts in every language', async () => {
     answer(200, properties, calendars);
-    await loadInventory('2027-01-01', '2027-01-05', ['de', 'en']);
+    await loadInventory('2027-01-01', '2027-01-05', ['de', 'en'], guestFields);
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/properties\?.*includeTexts=all&includeLanguages=all/),
       expect.anything(),
@@ -243,17 +249,17 @@ describe('loadInventory', () => {
 
   it('fails when Beds24 refuses the token', async () => {
     answer(401, { success: false, type: 'error', code: 401, error: 'Token not valid' });
-    await expect(loadInventory('2027-01-01', '2027-01-05', ['de', 'en'])).rejects.toThrow(
-      'Beds24 answered 401',
-    );
+    await expect(
+      loadInventory('2027-01-01', '2027-01-05', ['de', 'en'], guestFields),
+    ).rejects.toThrow('Beds24 answered 401');
   });
 
   it('names the missing address instead of fetching', async () => {
     answer(200, { data: [] });
     vi.stubEnv('BEDS24_URL', undefined);
-    await expect(loadInventory('2027-01-01', '2027-01-05', ['de', 'en'])).rejects.toThrow(
-      'BEDS24_URL is not set',
-    );
+    await expect(
+      loadInventory('2027-01-01', '2027-01-05', ['de', 'en'], guestFields),
+    ).rejects.toThrow('BEDS24_URL is not set');
     expect(fetch).not.toHaveBeenCalled();
   });
 });
@@ -340,7 +346,12 @@ describe('the token and the bookings', () => {
       .length;
   // A week the simulator has free for its second apartment.
   const freeWeek = async () => {
-    const { days } = await client.loadInventory('2027-06-05', '2027-09-30', ['de', 'en']);
+    const { days } = await client.loadInventory(
+      '2027-06-05',
+      '2027-09-30',
+      ['de', 'en'],
+      guestFields,
+    );
     const list = days[9001012];
     const index = list.findIndex(
       (day, i) =>
@@ -374,29 +385,29 @@ describe('the token and the bookings', () => {
   it('takes one access token for callers at the same moment, and renews it an hour before it expires', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     await Promise.all([
-      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']),
-      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']),
+      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields),
+      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields),
     ]);
     vi.advanceTimersByTime(22 * 36e5);
-    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']);
+    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
     expect(renewals()).toBe(1);
     vi.advanceTimersByTime(36e5 + 1);
-    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']);
+    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
     expect(renewals()).toBe(2);
     // Past the expiry too, as after a night without a page view.
     vi.advanceTimersByTime(2 * 864e5);
-    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']);
+    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
     expect(renewals()).toBe(3);
   });
 
   it('fails when Beds24 refuses the refresh token, and tries again on the next call', async () => {
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'expired');
-    await expect(client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'])).rejects.toThrow(
-      'Beds24 answered 401 to the token refresh',
-    );
+    await expect(
+      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields),
+    ).rejects.toThrow('Beds24 answered 401 to the token refresh');
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'simulator');
     await expect(
-      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']),
+      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields),
     ).resolves.toBeDefined();
   });
 
@@ -462,27 +473,27 @@ describe('the token and the bookings', () => {
   });
 
   it('drops an access token Beds24 refuses, so that the next call renews it', async () => {
-    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']);
+    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
     vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 401 }));
-    await expect(client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'])).rejects.toThrow(
-      '401',
-    );
-    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']);
+    await expect(
+      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields),
+    ).rejects.toThrow('401');
+    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
     expect(renewals()).toBe(2);
   });
 
   it('keeps a renewed token when a late answer refuses the one before it', async () => {
-    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']);
+    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
     let answer: ((response: Response) => void) | undefined;
     vi.mocked(fetch).mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
     const slow = client.cancelBooking(1).catch(() => undefined);
     await vi.waitFor(() => expect(answer).toBeDefined());
     vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 401 }));
     await expect(client.cancelBooking(1)).rejects.toThrow('401');
-    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']);
+    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
     answer!(new Response('{}', { status: 401 }));
     await slow;
-    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']);
+    await client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
     expect(renewals()).toBe(2);
   });
 
@@ -506,7 +517,7 @@ describe('the token and the bookings', () => {
       expect(error).toBe(`Beds24 ${reason}`);
       for (const log of logs) expect(log).not.toHaveBeenCalled();
     };
-    beforeEach(() => client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en']));
+    beforeEach(() => client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields));
 
     it('names only the room when Beds24 is unreachable', async () => {
       vi.stubEnv('BEDS24_URL', 'http://localhost:9/v2');

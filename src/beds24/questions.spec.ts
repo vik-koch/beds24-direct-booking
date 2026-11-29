@@ -1,4 +1,4 @@
-import { readQuestions, type BookingSetup } from './questions';
+import { guestFields, readQuestions, type BookingSetup, type GuestField } from './questions';
 
 describe('readQuestions', () => {
   const texts = (questions: Record<string, [string, string]>) =>
@@ -28,8 +28,10 @@ describe('readQuestions', () => {
     },
     ...change,
   });
-  const read = (change: Partial<BookingSetup>) =>
-    readQuestions(property(change), ['de', 'en'], '2027-01-01');
+  const read = (change: Partial<BookingSetup>, worded: readonly GuestField[] = guestFields) =>
+    readQuestions(property(change), ['de', 'en'], worded, '2027-01-01');
+  // The texts word neither the mobile nor the fax number.
+  const some = guestFields.filter((field) => field !== 'mobile' && field !== 'fax');
   let warn: ReturnType<typeof vi.spyOn>;
   let error: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
@@ -129,25 +131,30 @@ describe('readQuestions', () => {
   });
 
   it('leaves out an optional question it cannot ask, and says why', () => {
-    const questions = read({
-      bookingQuestions: {
-        customQuestion1: { usage: 'optional', order: 1, type: 'tickBox' },
-        customQuestion2: { usage: 'optional', order: 2, type: 'multipleSelect' },
-        customQuestion3: { usage: 'optional', order: 3, type: 'slider' },
-        guestShoeSize: { usage: 'optional', order: 4 },
+    const questions = read(
+      {
+        bookingQuestions: {
+          customQuestion1: { usage: 'optional', order: 1, type: 'tickBox' },
+          customQuestion2: { usage: 'optional', order: 2, type: 'multipleSelect' },
+          customQuestion3: { usage: 'optional', order: 3, type: 'slider' },
+          guestShoeSize: { usage: 'optional', order: 4 },
+          guestFax: { usage: 'optional', order: 5 },
+        },
+        texts: texts({
+          customQuestion1: ['Babybett', ''],
+          customQuestion2: ['Frühstück', 'Breakfast [Yes][]'],
+          customQuestion3: ['Wie viele', 'How many'],
+        }),
       },
-      texts: texts({
-        customQuestion1: ['Babybett', ''],
-        customQuestion2: ['Frühstück', 'Breakfast [Yes][]'],
-        customQuestion3: ['Wie viele', 'How many'],
-      }),
-    });
+      some,
+    );
     expect(questions).toHaveLength(3);
     expect(warn.mock.calls.map(([message]: unknown[]) => message)).toEqual([
       'Property 7: the question customQuestion1 is not supported, as it has no text in en: left out',
       'Property 7: the question customQuestion2 is not supported, as it has no choices in de: left out',
       'Property 7: the question customQuestion3 is not supported, as its type slider is unknown: left out',
       'Property 7: the question guestShoeSize is not supported, as it is unknown: left out',
+      "Property 7: the question guestFax is not supported, as the site's texts do not word it in every language: left out",
     ]);
   });
 
@@ -161,6 +168,12 @@ describe('readQuestions', () => {
     ).toBeNull();
     expect(error).toHaveBeenCalledWith(
       'Property 7: the question customQuestion1 is not supported, as it has no text in de: booking closed',
+    );
+    expect(
+      read({ bookingQuestions: { guestMobile: { usage: 'compulsory', order: 1 } } }, some),
+    ).toBeNull();
+    expect(error).toHaveBeenCalledWith(
+      "Property 7: the question guestMobile is not supported, as the site's texts do not word it in every language: booking closed",
     );
   });
 
