@@ -541,6 +541,8 @@ export const textsSchema = z.strictObject({
     failed: z.strictObject({ busy: text, limit: text, answers: text }),
     // The apartment takes no booking on the site, or Beds24 cannot be reached.
     unavailable: text,
+    // The button that tries the way back from Stripe Checkout again, where it failed.
+    retry: text,
     back: text,
     // Beside an optional field's label.
     optional: text,

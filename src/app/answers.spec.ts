@@ -1,7 +1,15 @@
 import type { Question } from '../beds24/questions';
 import texts from '../content/generated/texts.en';
 import type { Language } from '../content/schema';
-import { answerRules, blank, inputOf, keptAnswers, keptKey, restored } from './answers';
+import {
+  answerRules,
+  blank,
+  inputOf,
+  keptAnswers,
+  keptKey,
+  restored,
+  restoreScript,
+} from './answers';
 
 describe('answerRules', () => {
   const custom = (key: `custom${number}`, change: Partial<Question>): Question =>
@@ -192,6 +200,17 @@ describe('restored', () => {
     expect(restored(questions, kept)).toEqual({ firstName: 'Ada', custom1: true });
     const other = { ...rules, label: { en: 'Pets allowed' } };
     expect(restored([questions[0], other], kept)).toEqual({ firstName: 'Ada', custom1: false });
+  });
+
+  it("takes back the same question in another of Beds24's slots", () => {
+    const moved = { ...rules, key: 'custom4' } as Question;
+    expect(restored([moved], { [keptKey(rules)]: true })).toEqual({ custom4: true });
+  });
+
+  it("writes Beds24's wording into the inline script so that it cannot end it", () => {
+    const script = restoreScript([['answer-custom1', '["</script><b>"]', false]]);
+    expect(script).not.toContain('</');
+    expect(script).toContain('\\u003c/script>');
   });
 
   it('leaves an answer of another kind blank', () => {

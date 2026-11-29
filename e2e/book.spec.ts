@@ -492,7 +492,10 @@ const postFromOwnAddress = (page: Page) =>
 
 // The free weeks a test may hold: the later season's last first, away from the weeks other tests
 // choose, as a hold shows in every page while the site's cache keeps it.
-const holdable = async (page: Page, path: string) => (await weeksOf(page, path, 'free')).reverse();
+// The page lists a week in more than one place.
+const holdable = async (page: Page, path: string) => [
+  ...new Set((await weeksOf(page, path, 'free')).reverse()),
+];
 
 // Books a free week of the apartment through its form. Other tests book the same apartments at
 // the same time, so each takes the later half of the holdable weeks in an order of its own, away
@@ -958,5 +961,46 @@ test('a step that shows the week its tab holds as taken, as after Back, frees it
     expect((await bookingOf(request, Number(first.metadata.booking))).status).toBe('cancelled');
   } finally {
     await cancel(request, Number(first.metadata.booking));
+  }
+});
+
+test('a way back that Beds24 refused is tried again from the step, which then frees the week', async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const session = await sessionOf(request, checkoutId(page));
+  const booking = Number(session.metadata.booking);
+  const step = `${path}/book?arrival=${arrival}&adults=2`;
+  try {
+    await expect
+      .poll(async () => (await (await request.get(step)).text()).includes('no longer free'))
+      .toBe(true);
+    // The site whose Beds24 refuses its token shares the simulator's Stripe: the session expires,
+    // and the booking stays.
+    const refused = await request.get(
+      `http://localhost:4001${step}&cancelled=${session.metadata.attempt}`,
+      { maxRedirects: 0 },
+    );
+    const back = new URL(refused.headers()['location'], 'http://localhost:4001');
+    expect(back.searchParams.get('problem')).toBe('busy');
+    expect(back.searchParams.has('cancelled')).toBe(false);
+    expect((await sessionOf(request, session.id)).status).toBe('expired');
+    expect((await bookingOf(request, booking)).status).toBe('new');
+
+    await page.goto(`${step}&problem=busy`);
+    await expect(page.locator('main p[role=alert]')).toHaveText(
+      'The booking could not be completed just now, and no payment was started. Please try again in a few minutes.',
+    );
+    await expect(page.locator('main p.text-ink-soft')).toHaveText('This week is no longer free.');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole('link', { name: 'Try again' }).click();
+    await expect(page.locator('main form')).toBeVisible();
+    await expect(field(page, 'First name')).toHaveValue('Ada');
+    expect((await bookingOf(request, booking)).status).toBe('cancelled');
+    expect((await sessionOf(request, session.id)).metadata.released).toBe('1');
+  } finally {
+    await cancel(request, booking);
   }
 });

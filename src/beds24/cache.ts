@@ -1,4 +1,6 @@
-const logged = new WeakSet<object>();
+// Shared by Express's bundle and Angular's, as the inventory's cache is (inventory.ts).
+const shared = globalThis as Record<symbol, WeakSet<object> | undefined>;
+const logged = (shared[Symbol.for('logged')] ??= new WeakSet<object>());
 // An error the cache has logged already, once for every page that is answered without Beds24.
 export const reported = (error: unknown) => error instanceof Object && logged.has(error);
 

@@ -76,7 +76,15 @@ const pairs = [
       >
       <h1 class="headline">{{ heading }}</h1>
       @if (problem) {
+        @if (retry()) {
+          <p class="spartan-field-error mt-6" role="alert">{{ failed }}</p>
+        }
         <p class="text-ink-soft mt-6">{{ problem }}</p>
+        @if (retry(); as retry) {
+          <p class="mt-6">
+            <a class="button" [href]="retry">{{ texts.book.retry }}</a>
+          </p>
+        }
       } @else {
         @if (failed) {
           <!-- An error's look, as the fields' own. -->
@@ -336,6 +344,8 @@ export class Book {
 
   private readonly element = viewChild<ElementRef<HTMLFormElement>>('element');
   protected readonly pressed = signal(false);
+  // The way back to try again, where it failed for a week this tab holds.
+  protected readonly retry = signal<string | null>(null);
   private readonly countryNames = new Intl.DisplayNames(this.language.tag, { type: 'region' });
   // The countries by their names in the page's language, the value Beds24's code.
   private readonly countryOptions = countries
@@ -414,7 +424,8 @@ export class Book {
   }
 
   // Every change is kept for the tab. A week this tab's last post holds, which the page shows as
-  // taken, is freed by the way back from Stripe Checkout, once.
+  // taken, is freed by the way back from Stripe Checkout: at once, or by the guest's retry where
+  // that way back failed.
   private keep() {
     effect(() => {
       const value = this.answers().value();
@@ -422,12 +433,19 @@ export class Book {
         this.kept.answers[keptKey(question)] = value[question.key];
       keepInTab(this.kept);
     });
-    if (this.problem !== this.texts.book.taken || this.returned) return;
     if (this.kept.posted !== `${this.slug} ${this.arrival}`) return;
+    // A post answered with a problem holds nothing, unless it is the way back that failed.
+    if (this.returned && this.returned !== 'busy') {
+      delete this.kept.posted;
+      return keepInTab(this.kept);
+    }
+    if (this.problem !== this.texts.book.taken) return;
+    const url = new URL(this.document.location.href);
+    url.searchParams.delete('problem');
+    url.searchParams.set('cancelled', this.kept.attempt);
+    if (this.returned) return void afterNextRender(() => this.retry.set(url.pathname + url.search));
     delete this.kept.posted;
     keepInTab(this.kept);
-    const url = new URL(this.document.location.href);
-    url.searchParams.set('cancelled', this.kept.attempt);
     afterNextRender(() => this.document.location.replace(url));
   }
 

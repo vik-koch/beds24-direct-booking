@@ -201,6 +201,7 @@
       "answers": "Alcune risposte non sono state accettate e nulla è stato prenotato. Compila di nuovo il modulo."
     },
     "unavailable": "Questo appartamento al momento non si può prenotare online.",
+    "retry": "Riprova",
     "back": "Torna a {apartment}",
     "optional": "facoltativo",
     "choose": "Scegliete…",

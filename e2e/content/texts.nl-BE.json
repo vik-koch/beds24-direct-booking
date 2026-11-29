@@ -201,6 +201,7 @@
       "answers": "Sommige antwoorden konden niet worden overgenomen; er is niets geboekt. Vul het formulier opnieuw in."
     },
     "unavailable": "Dit appartement is op dit moment niet online te boeken.",
+    "retry": "Opnieuw proberen",
     "back": "Terug naar {apartment}",
     "optional": "optioneel",
     "choose": "Kies…",

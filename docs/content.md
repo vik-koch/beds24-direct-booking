@@ -301,7 +301,9 @@ content. The application has no wording, no colour and no typeface of its own. T
   per how many adults and nights, and `payment`, the line Beds24's alone shows for the payment.
   After a post that booked nothing, `failed` says why above the form: `busy` where Beds24 or Stripe
   failed, also on the way back from Stripe, `limit` after more posts from one connection than an
-  hour takes, and `answers` where the server refused an answer the form had taken.
+  hour takes, and `answers` where the server refused an answer the form had taken. `retry` is the
+  button that tries the way back from Stripe again, where it failed for a week the guest's tab
+  holds.
 - **The confirmation** (`confirmation` in a texts file) is where Stripe returns the guest: the
   `title` and `text` of a booking `confirmed`, and of one `pending` that is paid but not yet
   recorded in Beds24, whose confirmation e-mail follows; `unknown` for an address that names no paid

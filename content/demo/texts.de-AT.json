@@ -250,6 +250,7 @@
       "answers": "Einige Ihrer Angaben ließen sich nicht übernehmen; es wurde nichts gebucht. Bitte füllen Sie das Formular noch einmal aus."
     },
     "unavailable": "Diese Wohnung lässt sich derzeit nicht online buchen.",
+    "retry": "Erneut versuchen",
     "back": "Zurück zu {apartment}",
     "optional": "optional",
     "choose": "Bitte wählen",

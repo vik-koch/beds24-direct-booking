@@ -250,6 +250,7 @@
       "answers": "Some of your answers could not be taken, and nothing was booked. Please fill in the form again."
     },
     "unavailable": "This apartment cannot be booked online at the moment.",
+    "retry": "Try again",
     "back": "Back to {apartment}",
     "optional": "optional",
     "choose": "Choose…",
