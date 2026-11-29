@@ -196,7 +196,7 @@
     "invalid": "Questo indirizzo non indica una settimana prenotabile.",
     "taken": "Questa settimana non è più libera.",
     "failed": {
-      "busy": "Non è stato possibile completare la prenotazione; nulla è stato prenotato o pagato. Riprova tra qualche minuto.",
+      "busy": "Non è stato possibile completare la prenotazione e nessun pagamento è stato avviato. Riprova tra qualche minuto.",
       "limit": "Dalla tua connessione sono state avviate diverse prenotazioni nell'ultima ora. Riprova tra un'ora.",
       "answers": "Alcune risposte non sono state accettate e nulla è stato prenotato. Compila di nuovo il modulo."
     },

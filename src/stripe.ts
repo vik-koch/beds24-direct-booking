@@ -1,23 +1,43 @@
 import type { Charge } from './beds24/client';
 
+// The languages Stripe Checkout speaks; for another it chooses by the guest's browser.
+const locales = (
+  'bg cs da de el en en-GB es es-419 et fi fil fr fr-CA hr hu id it ja ko lt lv ms mt nb nl pl ' +
+  'pt pt-BR ro ru sk sl sv th tr vi zh zh-HK zh-TW'
+).split(' ');
+export const localeOf = (tag: string) =>
+  [tag, tag.split('-')[0]].find((one) => locales.includes(one)) ?? 'auto';
+
+// An amount in the currency's smallest unit, as Stripe takes it: cents, or yen as they are.
+export const minorUnits = (amount: number, currency: string) => {
+  const { maximumFractionDigits = 2 } = new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency,
+  }).resolvedOptions();
+  return Math.round(amount * 10 ** maximumFractionDigits);
+};
+
 export interface Checkout {
   booking: number;
   currency: string;
   charges: Charge[];
-  // A Stripe locale, such as de.
-  locale: string;
+  // The page's language tag, such as de-AT.
+  language: string;
+  // Stripe asks for it where the session does not give it.
+  email: string;
   // The confirmation page's address, without a query: it gets the session's ID.
   success: string;
   cancel: string;
 }
 
-// A Checkout Session for the booking's charges, by card, open for 30 minutes (ADR 18): the
+// A Checkout Session for the booking's charges, by card, open for about 30 minutes (ADR 18): the
 // address of Stripe's page. An error names only the booking.
 export async function createCheckout({
   booking,
   currency,
   charges,
-  locale,
+  language,
+  email,
   success,
   cancel,
 }: Checkout) {
@@ -26,10 +46,12 @@ export async function createCheckout({
   const fields = new URLSearchParams({
     mode: 'payment',
     'payment_method_types[0]': 'card',
-    locale,
+    locale: localeOf(language),
+    customer_email: email,
     client_reference_id: String(booking),
     'metadata[booking]': String(booking),
-    expires_at: String(Math.floor(Date.now() / 1000) + 30 * 60),
+    // Stripe takes 30 minutes at least, counted from its own clock: a minute more.
+    expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
     success_url: `${success}?session={CHECKOUT_SESSION_ID}`,
     cancel_url: cancel,
   });
@@ -37,7 +59,7 @@ export async function createCheckout({
     const line = `line_items[${index}]`;
     fields.set(`${line}[quantity]`, String(qty));
     fields.set(`${line}[price_data][currency]`, currency.toLowerCase());
-    fields.set(`${line}[price_data][unit_amount]`, String(Math.round(amount * 100)));
+    fields.set(`${line}[price_data][unit_amount]`, String(minorUnits(amount, currency)));
     fields.set(`${line}[price_data][product_data][name]`, description);
   });
   const what = `a checkout for booking ${booking}`;

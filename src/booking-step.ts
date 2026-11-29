@@ -14,20 +14,39 @@ const hour = 36e5;
 // makes only a few in an hour. Kept in memory, and forgotten after the hour.
 const limit = 5;
 const posts = new Map<string, number[]>();
-const counted = (client: string) => {
-  const now = Date.now();
+const forget = () => {
   for (const [address, times] of posts)
-    if (times.every((time) => now - time >= hour)) posts.delete(address);
-  const recent = posts.get(client)?.filter((time) => now - time < hour) ?? [];
+    if (times.every((time) => Date.now() - time >= hour)) posts.delete(address);
+};
+const counted = (client: string) => {
+  forget();
+  const recent = posts.get(client)?.filter((time) => Date.now() - time < hour) ?? [];
   if (recent.length >= limit) return false;
-  posts.set(client, [...recent, now]);
+  posts.set(client, [...recent, Date.now()]);
+  // An address is forgotten an hour after its last post, also where no post comes after it.
+  setTimeout(forget, hour + 1000).unref();
   return true;
 };
+
+// The hosts Angular answers for, by the rules it reads NG_ALLOWED_HOSTS with: the post names its
+// host in the payment's return addresses, so it answers for no other. Unset, as in development,
+// any host.
+const allowed = (host: string) =>
+  !process.env['NG_ALLOWED_HOSTS'] ||
+  process.env['NG_ALLOWED_HOSTS']
+    .split(',')
+    .map((one) => one.trim())
+    .some(
+      (one) => one === '*' || one === host || (one.startsWith('*.') && host.endsWith(one.slice(1))),
+    );
 
 // The booking step's form post: the week booked in Beds24, then the guest sent to pay on Stripe
 // Checkout (ADR 18). Every other outcome goes back to the step, with the stay in its query and
 // a problem the step words. Nothing of the guest's is logged.
 export const bookingStep = (language: Language) => async (request: Request, response: Response) => {
+  // Refused as Angular refuses a host it does not answer for.
+  if (!allowed(new URL(`http://${request.get('host')}`).hostname))
+    return void response.sendStatus(400);
   const slug = request.params['slug'];
   const apartment = site.apartments.find((one) => one.slug === slug);
   const query = new URLSearchParams(request.originalUrl.split('?')[1] ?? '');
@@ -109,7 +128,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       booking: id,
       currency: room.currency,
       charges,
-      locale: language.code,
+      language: language.tag,
+      email: answers['email'] as string,
       success: origin + address(language, 'confirmation'),
       cancel: `${origin}${address(language, 'apartment', slug as string)}?${query}#booking`,
     }).catch(async (error: unknown) => {

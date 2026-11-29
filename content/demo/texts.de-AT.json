@@ -245,7 +245,7 @@
     "invalid": "Diese Adresse nennt keine Woche, die sich buchen lässt.",
     "taken": "Diese Woche ist nicht mehr frei.",
     "failed": {
-      "busy": "Die Buchung ließ sich gerade nicht abschließen; es wurde nichts gebucht oder bezahlt. Bitte versuchen Sie es in ein paar Minuten noch einmal.",
+      "busy": "Die Buchung ließ sich gerade nicht abschließen; eine Zahlung wurde nicht begonnen. Bitte versuchen Sie es in ein paar Minuten noch einmal.",
       "limit": "Über Ihre Verbindung wurden in der letzten Stunde schon mehrere Buchungen begonnen. Bitte versuchen Sie es in einer Stunde noch einmal.",
       "answers": "Einige Ihrer Angaben ließen sich nicht übernehmen; es wurde nichts gebucht. Bitte füllen Sie das Formular noch einmal aus."
     },

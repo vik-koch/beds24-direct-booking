@@ -536,7 +536,7 @@ for (const [lang, path, confirmation] of [
       expect(session).toMatchObject({
         amount_total: Math.round(total * 100),
         currency: 'eur',
-        locale: lang,
+        locale: lang === 'de' ? 'de' : 'en-GB',
         client_reference_id: String(booking),
         success_url: `http://localhost:4000${confirmation}?session={CHECKOUT_SESSION_ID}`,
       });
@@ -578,13 +578,13 @@ test('a week taken between the form and its post is named, and the form gives wa
   }
 });
 
-test('while Stripe cannot be reached the post books nothing and the form stays', async ({
+test('while Stripe cannot be reached the post frees the week again and the form stays', async ({
   page,
   request,
 }) => {
   const { arrival } = await book(page, 'http://localhost:4005/en/apartments/zirbe', 'en');
   await expect(page.locator('main p[role=alert]')).toHaveText(
-    'The booking could not be completed just now, and nothing was booked or paid. Please try again in a few minutes.',
+    'The booking could not be completed just now, and no payment was started. Please try again in a few minutes.',
   );
   await expect(page.locator('main form')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -593,7 +593,7 @@ test('while Stripe cannot be reached the post books nothing and the form stays',
 });
 
 test(
-  'while Beds24 cannot be reached the post books nothing and the form stays',
+  'while Beds24 cannot be reached at the post the form stays, saying no payment started',
   { tag: '@any-engine' },
   async ({ page }) => {
     await stepOf(page, '/de/wohnungen/laerche');
@@ -607,7 +607,7 @@ test(
     });
     await page.getByRole('button', { name: 'Buchen und bezahlen' }).click();
     await expect(page.locator('main p[role=alert]')).toHaveText(
-      'Die Buchung ließ sich gerade nicht abschließen; es wurde nichts gebucht oder bezahlt. Bitte versuchen Sie es in ein paar Minuten noch einmal.',
+      'Die Buchung ließ sich gerade nicht abschließen; eine Zahlung wurde nicht begonnen. Bitte versuchen Sie es in ein paar Minuten noch einmal.',
     );
     await expect(page.locator('main form')).toBeVisible();
     expect(new URL(page.url()).searchParams.get('problem')).toBe('busy');
@@ -631,6 +631,13 @@ test(
       expect(answer.status()).toBe(303);
       return new URL(answer.headers()['location'], step).searchParams.get('problem');
     };
+    // A host the site does not answer for gets no booking, as its payment would return there.
+    const elsewhere = await request.post(step, {
+      form: posted,
+      headers: { 'X-Forwarded-For': address, Host: 'elsewhere.example' },
+      maxRedirects: 0,
+    });
+    expect(elsewhere.status()).toBe(400);
     // Refused answers are not counted.
     expect(await problem({ ...posted, 'answers.email': 'ada@' })).toBe('answers');
     expect(await problem({ ...posted, 'answers.countrySelect': 'XX' })).toBe('answers');

@@ -245,7 +245,7 @@
     "invalid": "This address names no week that can be booked.",
     "taken": "This week is no longer free.",
     "failed": {
-      "busy": "The booking could not be completed just now, and nothing was booked or paid. Please try again in a few minutes.",
+      "busy": "The booking could not be completed just now, and no payment was started. Please try again in a few minutes.",
       "limit": "Several bookings have been started from your connection in the last hour. Please try again in an hour.",
       "answers": "Some of your answers could not be taken, and nothing was booked. Please fill in the form again."
     },
