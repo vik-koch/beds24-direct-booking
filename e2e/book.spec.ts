@@ -17,7 +17,7 @@ const weekOf = async (page: Page, path: string, kind: 'free' | 'full') =>
 // The step of a free week of the apartment, once the application has started.
 async function stepOf(page: Page, path: string, query = 'adults=2') {
   const arrival = await weekOf(page, path, 'free');
-  const step = `${path}/${path.startsWith('/de') ? 'buchen' : 'book'}?arrival=${arrival}&${query}`;
+  const step = `${path}/${path.includes('/de/') ? 'buchen' : 'book'}?arrival=${arrival}&${query}`;
   await page.goto(step);
   await expect(page.locator('html')).toHaveAttribute('data-started', '');
   return { arrival, step };
@@ -593,23 +593,20 @@ test('while Stripe cannot be reached the post frees the week again and the form 
 });
 
 test(
-  'while Beds24 cannot be reached at the post the form stays, saying no payment started',
+  'while Beds24 fails at the post the form stays, saying no payment started',
   { tag: '@any-engine' },
   async ({ page }) => {
-    await stepOf(page, '/de/wohnungen/laerche');
+    // The site whose Beds24 serves the listings but fails a booking's price.
+    const path = 'http://localhost:4006/de/wohnungen/laerche';
+    await stepOf(page, path);
     await fillIn(page, 'de');
     await postFromOwnAddress(page);
-    // The post goes to the site whose Beds24 refuses it; its answer comes back to this one.
-    await page.route(/\/buchen\?/, async (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
-      const url = route.request().url().replace(':4000', ':4001');
-      route.fulfill({ response: await route.fetch({ url, maxRedirects: 0 }) });
-    });
     await page.getByRole('button', { name: 'Buchen und bezahlen' }).click();
     await expect(page.locator('main p[role=alert]')).toHaveText(
       'Die Buchung ließ sich gerade nicht abschließen; eine Zahlung wurde nicht begonnen. Bitte versuchen Sie es in ein paar Minuten noch einmal.',
     );
     await expect(page.locator('main form')).toBeVisible();
+    expect(page.url()).toMatch(/^http:\/\/localhost:4006\/de\/wohnungen\/laerche\/buchen\?/);
     expect(new URL(page.url()).searchParams.get('problem')).toBe('busy');
   },
 );
