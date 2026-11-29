@@ -180,13 +180,14 @@ export function keptAnswers(questions: Question[], answers: Answers, code: strin
 
 // What a tab keeps of its booking steps in sessionStorage, so that a guest who goes back, to
 // another week or apartment or from Stripe Checkout, finds their answers again: the answers as
-// typed, the tab's attempt, which frees the week its last post holds, and that post's apartment
-// and week. Kept until a booking is paid; where the browser refuses the storage, the form starts
-// empty.
+// typed, the tab's attempt, which frees the week its last post holds, that post's apartment and
+// week, and whether the step has gone the way back for it on its own. Kept until a booking is
+// paid; where the browser refuses the storage, the form starts empty.
 export interface Tab {
   attempt: string;
   answers: Answers;
   posted?: string;
+  tried?: string;
 }
 const tabKey = 'booking';
 

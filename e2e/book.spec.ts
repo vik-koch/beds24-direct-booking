@@ -1004,3 +1004,40 @@ test('a way back that Beds24 refused is tried again from the step, which then fr
     await cancel(request, booking);
   }
 });
+
+test('a way back the step takes on its own after Back, refused by Beds24, offers the retry too', async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const session = await sessionOf(request, checkoutId(page));
+  const booking = Number(session.metadata.booking);
+  const step = `${path}/book?arrival=${arrival}&adults=2`;
+  try {
+    await expect
+      .poll(async () => (await (await request.get(step)).text()).includes('no longer free'))
+      .toBe(true);
+    // The step's own way back reaches the site whose Beds24 refuses its token, once.
+    await page.route(
+      /cancelled=/,
+      async (route) => {
+        const url = new URL(route.request().url());
+        url.port = '4001';
+        await route.fulfill({ response: await route.fetch({ url: url.href, maxRedirects: 0 }) });
+      },
+      { times: 1 },
+    );
+    await page.goto(step);
+    await expect(page.locator('main p[role=alert]')).toHaveText(
+      'The booking could not be completed just now, and no payment was started. Please try again in a few minutes.',
+    );
+    expect((await bookingOf(request, booking)).status).toBe('new');
+    await page.getByRole('link', { name: 'Try again' }).click();
+    await expect(page.locator('main form')).toBeVisible();
+    await expect(field(page, 'First name')).toHaveValue('Ada');
+    expect((await bookingOf(request, booking)).status).toBe('cancelled');
+  } finally {
+    await cancel(request, booking);
+  }
+});

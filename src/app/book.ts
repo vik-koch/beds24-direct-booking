@@ -374,6 +374,7 @@ export class Book {
         // The server books the week and sends the guest on to pay.
         action: async () => {
           this.kept.posted = `${this.slug} ${this.arrival}`;
+          delete this.kept.tried;
           keepInTab(this.kept);
           this.element()!.nativeElement.submit();
           return undefined;
@@ -444,7 +445,10 @@ export class Book {
     url.searchParams.delete('problem');
     url.searchParams.set('cancelled', this.kept.attempt);
     if (this.returned) return void afterNextRender(() => this.retry.set(url.pathname + url.search));
-    delete this.kept.posted;
+    // Once on its own, so that a hold of someone else's, of which there is nothing to free, does
+    // not send the step round again; the hold stays the tab's for a retry.
+    if (this.kept.tried === this.kept.posted) return;
+    this.kept.tried = this.kept.posted;
     keepInTab(this.kept);
     afterNextRender(() => this.document.location.replace(url));
   }
