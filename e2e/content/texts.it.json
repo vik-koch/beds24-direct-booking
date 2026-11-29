@@ -195,6 +195,11 @@
     },
     "invalid": "Questo indirizzo non indica una settimana prenotabile.",
     "taken": "Questa settimana non è più libera.",
+    "failed": {
+      "busy": "Non è stato possibile completare la prenotazione e nessun pagamento è stato avviato. Riprova tra qualche minuto.",
+      "limit": "Dalla tua connessione sono state avviate diverse prenotazioni nell'ultima ora. Riprova tra un'ora.",
+      "answers": "Alcune risposte non sono state accettate e nulla è stato prenotato. Compila di nuovo il modulo."
+    },
     "unavailable": "Questo appartamento al momento non si può prenotare online.",
     "back": "Torna a {apartment}",
     "optional": "facoltativo",
@@ -285,6 +290,10 @@
     },
     "rent": "Affitto",
     "tax": "Tassa di soggiorno",
+    "lines": {
+      "rent": "{apartment}, {stay}",
+      "tax": "Tassa di soggiorno"
+    },
     "terms": {
       "text": "Prenotando accettate le {link}.",
       "link": {

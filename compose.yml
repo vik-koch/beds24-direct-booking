@@ -10,6 +10,8 @@ services:
       NODE_OPTIONS: --max-old-space-size=192
       BEDS24_URL: ${BEDS24_URL:?}
       BEDS24_REFRESH_TOKEN: ${BEDS24_REFRESH_TOKEN:?}
+      STRIPE_URL: ${STRIPE_URL:-}
+      STRIPE_KEY: ${STRIPE_KEY:?}
       SITE_PASSWORD: ${SITE_PASSWORD:-}
     networks: [default, traefik]
     labels:

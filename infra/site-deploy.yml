@@ -61,6 +61,7 @@ jobs:
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}
           BEDS24_REFRESH_TOKEN: ${{ secrets.BEDS24_REFRESH_TOKEN }}
+          STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           INDEXED: ${{ vars.INDEXED }}
           SIM_IMAGE: ${{ vars.SIM_IMAGE }}
@@ -100,10 +101,14 @@ jobs:
               echo "COMPOSE_PROFILES=sim"
               echo "BEDS24_URL=http://sim:4300/v2"
               echo "BEDS24_REFRESH_TOKEN=simulator"
+              echo "STRIPE_URL=http://sim:4300"
+              echo "STRIPE_KEY=simulator"
             else
               : "${BEDS24_REFRESH_TOKEN:?secret BEDS24_REFRESH_TOKEN is not set}"
+              : "${STRIPE_KEY:?secret STRIPE_KEY is not set}"
               echo "BEDS24_URL=https://api.beds24.com/v2"
               echo "BEDS24_REFRESH_TOKEN=$BEDS24_REFRESH_TOKEN"
+              echo "STRIPE_KEY=$STRIPE_KEY"
             fi
             # Search engines are kept out until the variable INDEXED is "true".
             if [ "$INDEXED" = true ]; then echo "ROBOTS_TAG="; fi

@@ -282,16 +282,14 @@ export interface Stay {
   children: number;
 }
 
-export interface Guest {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  // ISO 3166 alpha-2, such as DE.
-  country: string;
-  // A Beds24 language code, such as de: the language of Beds24's confirmation.
-  language: string;
-}
+// The guest's answers by question key, as Beds24 keeps them: a choice its text, a ticked box "1".
+export type Answers = Partial<Record<GuestField | `custom${number}`, string>>;
+
+// Beds24's name of an answer's field where it is not the question's key.
+const fieldNames: Partial<Record<GuestField, string>> = {
+  countrySelect: 'country2',
+  countryText: 'country',
+};
 
 // An invoice line, worded for the guest: Beds24's confirmation lists it as it is.
 export interface Charge {
@@ -334,10 +332,21 @@ const change = async (booking: object, what: string) => {
 
 const cents = (amount: number) => Math.round(amount * 100) / 100;
 
-// Holds the stay as a new booking, priced by its charges, unless Beds24 has it taken.
+// The price Beds24 offers for the stay, or null where it offers none.
+export const offerPrice = async ({ roomId, arrival, departure, adults, children }: Stay) => {
+  const { data } = await get<{ data: { roomId: number; offers?: { price: number }[] }[] }>(
+    `/inventory/rooms/offers?roomId=${roomId}&arrival=${arrival}&departure=${departure}` +
+      `&numAdults=${adults}&numChildren=${children}`,
+  );
+  return data.find((room) => room.roomId === roomId)?.offers?.[0]?.price ?? null;
+};
+
+// Holds the stay as a new booking, priced by its charges, unless Beds24 has it taken. Beds24's
+// confirmation is in the language given, a Beds24 code such as de.
 export const createBooking = async (
   { roomId, arrival, departure, adults, children }: Stay,
-  { firstName, lastName, email, phone, country, language }: Guest,
+  answers: Answers,
+  language: string,
   charges: Charge[],
 ): Promise<number | 'taken'> => {
   const what = `a booking of room ${roomId}`;
@@ -349,11 +358,12 @@ export const createBooking = async (
       departure,
       numAdult: adults,
       numChild: children,
-      firstName,
-      lastName,
-      email,
-      phone,
-      country2: country,
+      ...Object.fromEntries(
+        Object.entries(answers).map(([key, value]) => [
+          fieldNames[key as GuestField] ?? key,
+          value,
+        ]),
+      ),
       lang: language,
       price: cents(charges.reduce((sum, { qty, amount }) => sum + qty * amount, 0)),
       invoiceItems: charges.map((charge) => ({ type: 'charge', ...charge })),
@@ -361,9 +371,9 @@ export const createBooking = async (
     },
     what,
   );
-  if (answer.success && answer.new?.id) return answer.new.id;
-  if (!answer.success && answer.errors?.some(({ field }) => field === 'no availability'))
-    return 'taken';
+  // A booking saved with a warning, such as on its country, answers no success but holds the week.
+  if (answer.new?.id) return answer.new.id;
+  if (answer.errors?.some(({ field }) => field === 'no availability')) return 'taken';
   throw new Error(`Beds24 refused ${what}`);
 };
 

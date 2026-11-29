@@ -1,21 +1,23 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { toLanguage } from './header';
 
-// A free or a booked week of the apartment's later season, as its page offers it.
-async function weekOf(page: Page, path: string, kind: 'free' | 'full') {
+// The free or the booked weeks of the apartment's later season, as its page offers them.
+async function weeksOf(page: Page, path: string, kind: 'free' | 'full') {
   await page.goto(path);
   const later = (await page.locator('.panel-season').last().getAttribute('data-for'))!;
   const cells = page.locator(
     `.panel-season[data-for=${later}] .week${kind === 'full' ? '.full' : ':not(.full)'} .week-cell`,
   );
-  return (await cells.first().getAttribute('data-date'))!;
+  return (await cells.evaluateAll((all) => all.map((cell) => cell.dataset['date']!))) as string[];
 }
+const weekOf = async (page: Page, path: string, kind: 'free' | 'full') =>
+  (await weeksOf(page, path, kind))[0];
 
 // The step of a free week of the apartment, once the application has started.
 async function stepOf(page: Page, path: string, query = 'adults=2') {
   const arrival = await weekOf(page, path, 'free');
-  const step = `${path}/${path.startsWith('/de') ? 'buchen' : 'book'}?arrival=${arrival}&${query}`;
+  const step = `${path}/${path.includes('/de/') ? 'buchen' : 'book'}?arrival=${arrival}&${query}`;
   await page.goto(step);
   await expect(page.locator('html')).toHaveAttribute('data-started', '');
   return { arrival, step };
@@ -23,6 +25,15 @@ async function stepOf(page: Page, path: string, query = 'adults=2') {
 
 // A field by its name, by role: Firefox's driver crashes the page when a lookup by label meets
 // brain's checkbox, whose aria-labelledby names the label that names it already.
+// An amount as the page writes it in its language: "€ 1.669,50" or "€1,669.50".
+const amountOf = (text: string, lang: string) =>
+  Number(
+    text
+      .replace(/[^\d,.]/g, '')
+      .replace(lang === 'de' ? /\./g : /,/g, '')
+      .replace(',', '.'),
+  );
+
 const field = (page: Page, name: string) =>
   page
     .getByRole('textbox', { name, exact: true })
@@ -92,12 +103,7 @@ for (const [lang, path, guests, total] of [
     );
     // The price, 49 of tax for two adults, and their sum.
     const [price, tax, sum] = (await page.locator('.total dd').allInnerTexts()).map((text) =>
-      Number(
-        text
-          .replace(/[^\d,.]/g, '')
-          .replace(lang === 'de' ? /\./g : /,/g, '')
-          .replace(',', '.'),
-      ),
+      amountOf(text, lang),
     );
     expect(tax).toBe(49);
     expect(sum).toBeCloseTo(price + tax);
@@ -297,7 +303,10 @@ test('the form is filled in and sent by keyboard', async ({ page }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Book and pay' })).toBeFocused();
-  // The answers go to the server, which books the week (#349).
+  // The answers go to the server, which would book the week: the post stops on its way there.
+  await page.route(/\/book\?/, (route) =>
+    route.request().method() === 'POST' ? route.abort() : route.fallback(),
+  );
   const [request] = await Promise.all([
     page.waitForRequest((request) => request.method() === 'POST'),
     page.keyboard.press('Enter'),
@@ -417,7 +426,7 @@ test('at 320 px the booking step does not scroll sideways, in both seasons', asy
     for (const season of ['winter', 'summer']) {
       const step = `${path}/${path.startsWith('/de') ? 'buchen' : 'book'}`;
       await page.goto(`${step}?arrival=${arrival}&adults=2&season=${season}`);
-      await expect(page.locator('main form')).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-started', '');
       await page.locator('main button[type=submit]').click();
       await expect(page.locator('form hlm-field-error:visible').first()).toBeVisible();
       await expect
@@ -426,3 +435,226 @@ test('at 320 px the booking step does not scroll sideways, in both seasons', asy
     }
   }
 });
+
+// The simulator, as Beds24 and Stripe: what a test reads of it, and the holds it frees again.
+const sim = 'http://localhost:4300';
+const token = async (request: APIRequestContext) => {
+  const answer = await request.get(`${sim}/v2/authentication/token`, {
+    headers: { refreshToken: 'simulator' },
+  });
+  return { token: ((await answer.json()) as { token: string }).token };
+};
+const weekAfter = (arrival: string) =>
+  new Date(Date.parse(arrival) + 7 * 864e5).toISOString().slice(0, 10);
+const beds24 = async (request: APIRequestContext, bookings: object[]) => {
+  const posted = await request.post(`${sim}/v2/bookings`, {
+    headers: await token(request),
+    data: bookings,
+  });
+  return ((await posted.json()) as { new?: { id: number } }[])[0].new?.id ?? null;
+};
+const cancel = (request: APIRequestContext, id: number) =>
+  beds24(request, [{ id, status: 'cancelled' }]);
+const offered = async (request: APIRequestContext, roomId: number, arrival: string) => {
+  const query = `roomId=${roomId}&arrival=${arrival}&departure=${weekAfter(arrival)}&numAdults=2`;
+  const offers = await request.get(`${sim}/v2/inventory/rooms/offers?${query}`, {
+    headers: await token(request),
+  });
+  return JSON.stringify(await offers.json()).includes('offerId');
+};
+
+// Haus Firn's answers, for Lärche and Zirbe.
+const answers = {
+  en: ['First name', 'Surname', 'E-mail address', 'Phone number', 'Country'],
+  de: ['Vorname', 'Nachname', 'E-Mail-Adresse', 'Telefonnummer', 'Land'],
+};
+async function fillIn(page: Page, lang: 'de' | 'en') {
+  const [first, last, email, phone, country] = answers[lang];
+  await field(page, first).fill('Ada');
+  await field(page, last).fill('Lovelace');
+  await field(page, email).fill('ada@example.com');
+  await field(page, phone).fill('020 7946 0000');
+  await field(page, country).selectOption('GB');
+}
+const posted = {
+  'answers.firstName': 'Ada',
+  'answers.lastName': 'Lovelace',
+  'answers.email': 'ada@example.com',
+  'answers.phone': '020 7946 0000',
+  'answers.countrySelect': 'GB',
+};
+
+// A client address of the test's own, as the proxy forwards it, so that the step's limit on
+// posts from one address counts no other test's.
+const ownAddress = () => `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 250)).join('.')}`;
+const postFromOwnAddress = (page: Page) =>
+  page.setExtraHTTPHeaders({ 'X-Forwarded-For': ownAddress() });
+
+// The free weeks a test may hold: the later season's last first, away from the weeks other tests
+// choose, as a hold shows in every page while the site's cache keeps it.
+const holdable = async (page: Page, path: string) => (await weeksOf(page, path, 'free')).reverse();
+
+// Books a free week of the apartment through its form. Other tests book the same apartments, so a
+// week taken meanwhile gives way to the next. The summary's total, and the week.
+async function book(page: Page, path: string, lang: 'de' | 'en') {
+  const step = `${path}/${lang === 'de' ? 'buchen' : 'book'}`;
+  await postFromOwnAddress(page);
+  for (const arrival of await holdable(page, path)) {
+    await page.goto(`${step}?arrival=${arrival}&adults=2`);
+    if (!(await page.locator('main form').count())) continue;
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await fillIn(page, lang);
+    const total = amountOf(await page.locator('.total .sum dd').innerText(), lang);
+    await page.locator('main button[type=submit]').click();
+    await page.waitForURL((url) => url.port === '4300' || url.searchParams.has('problem'));
+    if (new URL(page.url()).searchParams.get('problem') !== 'taken') return { arrival, total };
+  }
+  throw new Error(`no week of ${path} could be booked`);
+}
+
+for (const [lang, path, confirmation] of [
+  ['de', '/de/wohnungen/laerche', '/de/buchungsbestaetigung'],
+  ['en', '/en/apartments/laerche', '/en/booking-confirmation'],
+] as const)
+  test(`a booking goes on to pay the summary's total, a card asked only there (${lang})`, async ({
+    page,
+    request,
+  }) => {
+    await stepOf(page, path);
+    await expect(page.locator('main form')).toBeVisible();
+    await expect(page.locator('main [autocomplete^="cc-"]')).toHaveCount(0);
+    const { total } = await book(page, path, lang);
+    await expect(page).toHaveURL(/^http:\/\/localhost:4300\/simulated-checkout\/cs_/);
+    const id = new URL(page.url()).pathname.split('/').pop();
+    const session = await (
+      await request.get(`${sim}/v1/checkout/sessions/${id}`, {
+        headers: { Authorization: 'Bearer simulator' },
+      })
+    ).json();
+    const booking = Number(session.metadata.booking);
+    try {
+      expect(session).toMatchObject({
+        amount_total: Math.round(total * 100),
+        currency: 'eur',
+        locale: lang === 'de' ? 'de' : 'en-GB',
+        client_reference_id: String(booking),
+        success_url: `http://localhost:4000${confirmation}?session={CHECKOUT_SESSION_ID}`,
+      });
+      expect(session.cancel_url).toMatch(new RegExp(`^http://localhost:4000${path}\\?arrival=`));
+      await expect(page.locator('.total strong')).toBeVisible();
+    } finally {
+      await cancel(request, booking);
+    }
+  });
+
+test('a week taken between the form and its post is named, and the form gives way', async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  // Taken by a hold of the test's own: one another test holds may be freed before the post.
+  let held: number | null = null;
+  await postFromOwnAddress(page);
+  for (const arrival of await holdable(page, path)) {
+    await page.goto(`${path}/book?arrival=${arrival}&adults=2`);
+    if (!(await page.locator('main form').count())) continue;
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await fillIn(page, 'en');
+    const departure = weekAfter(arrival);
+    held = await beds24(request, [
+      { roomId: 9001012, status: 'new', arrival, departure, actions: { checkAvailability: true } },
+    ]);
+    if (held) break;
+  }
+  expect(held).not.toBeNull();
+  try {
+    const arrival = new URL(page.url()).searchParams.get('arrival');
+    await page.getByRole('button', { name: 'Book and pay' }).click();
+    await expect(page.locator('main p').first()).toHaveText('This week is no longer free.');
+    await expect(page.locator('main form')).toHaveCount(0);
+    expect(new URL(page.url()).searchParams.get('arrival')).toBe(arrival);
+  } finally {
+    await cancel(request, held!);
+  }
+});
+
+test('while Stripe cannot be reached the post frees the week again and the form stays', async ({
+  page,
+  request,
+}) => {
+  const { arrival } = await book(page, 'http://localhost:4005/en/apartments/zirbe', 'en');
+  await expect(page.locator('main p[role=alert]')).toHaveText(
+    'The booking could not be completed just now, and no payment was started. Please try again in a few minutes.',
+  );
+  await expect(page.locator('main form')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // Its hold was cancelled; another engine's test may hold the week for a moment.
+  await expect.poll(() => offered(request, 9001011, arrival)).toBe(true);
+});
+
+test(
+  'while Beds24 fails at the post the form stays, saying no payment started',
+  { tag: '@any-engine' },
+  async ({ page }) => {
+    // The site whose Beds24 serves the listings but fails a booking's price.
+    const path = 'http://localhost:4006/de/wohnungen/laerche';
+    await stepOf(page, path);
+    await fillIn(page, 'de');
+    await postFromOwnAddress(page);
+    await page.getByRole('button', { name: 'Buchen und bezahlen' }).click();
+    await expect(page.locator('main p[role=alert]')).toHaveText(
+      'Die Buchung ließ sich gerade nicht abschließen; eine Zahlung wurde nicht begonnen. Bitte versuchen Sie es in ein paar Minuten noch einmal.',
+    );
+    await expect(page.locator('main form')).toBeVisible();
+    expect(page.url()).toMatch(/^http:\/\/localhost:4006\/de\/wohnungen\/laerche\/buchen\?/);
+    expect(new URL(page.url()).searchParams.get('problem')).toBe('busy');
+  },
+);
+
+test(
+  'the server checks the answers again and takes at most five posts an hour from one address',
+  { tag: '@any-engine' },
+  async ({ page, request }) => {
+    const path = '/en/apartments/laerche';
+    // A week booked already: each post reaches Beds24 and holds nothing.
+    const step = `http://localhost:4000${path}/book?arrival=${await weekOf(page, path, 'full')}`;
+    const address = ownAddress();
+    const problem = async (form: Record<string, string>) => {
+      const answer = await request.post(step, {
+        form,
+        headers: { 'X-Forwarded-For': address },
+        maxRedirects: 0,
+      });
+      expect(answer.status()).toBe(303);
+      return new URL(answer.headers()['location'], step).searchParams.get('problem');
+    };
+    // A host the site does not answer for gets no booking, as its payment would return there.
+    const elsewhere = await request.post(step, {
+      form: posted,
+      headers: { 'X-Forwarded-For': address, Host: 'elsewhere.example' },
+      maxRedirects: 0,
+    });
+    expect(elsewhere.status()).toBe(400);
+    // Refused answers are not counted.
+    expect(await problem({ ...posted, 'answers.email': 'ada@' })).toBe('answers');
+    expect(await problem({ ...posted, 'answers.countrySelect': 'XX' })).toBe('answers');
+    for (let post = 0; post < 5; post++) expect(await problem(posted)).toBe('taken');
+    expect(await problem(posted)).toBe('limit');
+
+    const arrival = await weekOf(page, path, 'free');
+    for (const [returned, text] of [
+      [
+        'limit',
+        'Several bookings have been started from your connection in the last hour. Please try again in an hour.',
+      ],
+      [
+        'answers',
+        'Some of your answers could not be taken, and nothing was booked. Please fill in the form again.',
+      ],
+    ]) {
+      await page.goto(`${path}/book?arrival=${arrival}&problem=${returned}`);
+      await expect(page.locator('main p[role=alert]')).toHaveText(text);
+      await expect(page.locator('main form')).toBeVisible();
+    }
+  },
+);

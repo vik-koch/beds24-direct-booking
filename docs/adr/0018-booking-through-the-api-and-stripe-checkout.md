@@ -80,7 +80,7 @@ Within the chosen option:
 | Option | For | Against | Result |
 |---|---|---|---|
 | Checkout as a redirect to Stripe's page | No script of Stripe's on the site; Stripe handles 3-D Secure. | The guest sees Stripe's page, with the business's name and logo, for one step. | Chosen. |
-| Checkout embedded in the site's page | The guest stays on the site. | Stripe's script on the site, an entry in its content policy, and Stripe's fraud cookies. | Rejected for now; its own issue if the redirect feels foreign. |
+| Checkout embedded in the site's page | The guest stays on the site. | Stripe's script on the site and Stripe's fraud cookies. The site's content policy names only `frame-ancestors`, so it needs no entry. | Rejected for now; its own issue if the redirect feels foreign. |
 | A Stripe webhook for payments that never return | Immediate. | A public endpoint, a second secret, and a sender the simulator and the tests must fake. | Rejected. |
 | A timer that lists recent sessions | No endpoint and no further secret; the restricted key may list sessions. | A paid booking without its guest's return is confirmed only ten minutes after the session's expiry time, up to about 45 minutes later. | Chosen. |
 

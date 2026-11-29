@@ -1,7 +1,7 @@
 import type { Question } from '../beds24/questions';
 import texts from '../content/generated/texts.en';
 import type { Language } from '../content/schema';
-import { answerRules, blank, inputOf } from './answers';
+import { answerRules, blank, inputOf, keptAnswers } from './answers';
 
 describe('answerRules', () => {
   const custom = (key: `custom${number}`, change: Partial<Question>): Question =>
@@ -139,6 +139,23 @@ describe('answerRules', () => {
     expect(errors({ firstName: "Zoë-Anne O'Brien" })).toEqual({});
     expect(errors({ firstName: 'Łukasz' })).toEqual({});
     expect(errors({ firstName: '美咲' })).toEqual({});
+  });
+
+  it('keeps a choice as its text, a ticked box as "1" and a phone number in its international form', () => {
+    expect(
+      keptAnswers(
+        questions,
+        { ...valid, firstName: ' Ada ', phone: '0664 1234567', custom4: false },
+        'en',
+      ),
+    ).toEqual({
+      firstName: 'Ada',
+      email: 'ada@example.com',
+      phone: '+43 664 1234567',
+      countrySelect: 'AT',
+      custom1: 'Train',
+      custom2: '1',
+    });
   });
 
   it('starts every answer empty, and asks each by its kind', () => {

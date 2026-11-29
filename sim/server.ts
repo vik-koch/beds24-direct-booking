@@ -6,6 +6,8 @@ import { propertyList } from './properties.ts';
 import { checkoutPath, stripe, type Answer } from './stripe.ts';
 
 const refreshToken = 'simulator';
+// Beds24 failing while a booking is made, after its pages were served.
+const offersFail = process.env['SIM_OFFERS_FAIL'] === 'true';
 
 const routes: Record<
   string,
@@ -110,6 +112,7 @@ export const sim = (publicUrl = 'http://localhost:4300') => {
     }
     const route = routes[url.pathname];
     if (!route || request.method !== 'GET') return fail(404, 'Not found');
+    if (offersFail && route.type === 'offer') return fail(500, 'Simulated failure');
     const data = route.data(url.searchParams, book.held);
     if (!data) return fail(400, `${route.needs} are required`);
     return send(

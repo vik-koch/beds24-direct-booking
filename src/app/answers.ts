@@ -1,5 +1,11 @@
-import { getExampleNumber, isValidPhoneNumber, type CountryCode } from 'libphonenumber-js';
+import {
+  getExampleNumber,
+  isValidPhoneNumber,
+  parsePhoneNumberWithError,
+  type CountryCode,
+} from 'libphonenumber-js';
 import examples from 'libphonenumber-js/mobile/examples';
+import type { Answers as Kept } from '../beds24/client';
 import type { GuestField, Question } from '../beds24/questions';
 import type { Language, Texts } from '../content/schema';
 import { fill, isDay } from './texts';
@@ -121,7 +127,7 @@ const answer =
   };
 
 // Each answer's check, worded in the page's language: the error it has given all the answers, or
-// null. The form checks with them, and the server again (#349).
+// null. The form checks with them, and the server again.
 export function answerRules(questions: Question[], texts: Texts, { code, tag }: Language) {
   const { custom, fields } = texts.book;
   const rule = (question: Question): ((value: unknown, answers: Answers) => string | null) => {
@@ -151,4 +157,23 @@ export function answerRules(questions: Question[], texts: Texts, { code, tag }: 
     );
   };
   return Object.fromEntries(questions.map((question) => [question.key, rule(question)]));
+}
+
+// The answers as Beds24 keeps them, once their rules have passed: a choice its text in the page's
+// language, a ticked box "1", a phone number in its international form; an empty one left out.
+export function keptAnswers(questions: Question[], answers: Answers, code: string): Kept {
+  return Object.fromEntries(
+    questions.flatMap((question) => {
+      const value = answers[question.key];
+      if (value === true) return [[question.key, '1']];
+      if (typeof value !== 'string' || value.trim() === '') return [];
+      const text =
+        'type' in question
+          ? (question.choices?.[code][Number(value)] ?? value.trim())
+          : guestFields[question.key].input === 'tel'
+            ? parsePhoneNumberWithError(value, chosen(answers)).formatInternational()
+            : value.trim();
+      return [[question.key, text]];
+    }),
+  );
 }

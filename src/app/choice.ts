@@ -16,6 +16,13 @@ import { isDay, replaceQuery } from './texts';
 
 const usual = { adults: 2, children: 0 };
 
+// The group an address's query names: one adult at least, two adults without children if none.
+export function groupOf(query: URLSearchParams) {
+  const count = (name: 'adults' | 'children') =>
+    Math.floor(Number(query.get(name) ?? usual[name])) || 0;
+  return { adults: Math.max(count('adults'), 1), children: Math.max(count('children'), 0) };
+}
+
 export type View = 'list' | 'calendar';
 const viewIn = (cookies: string): View =>
   /(^|;\s*)view=calendar(;|$)/.test(cookies) ? 'calendar' : 'list';
@@ -142,11 +149,9 @@ export class Choice {
   }
 
   private read(url = this.location.path()) {
-    const query = this.query(url);
-    const count = (name: 'adults' | 'children') =>
-      Math.floor(Number(query.get(name) ?? usual[name])) || 0;
-    this.adults.set(Math.max(count('adults'), 1));
-    this.children.set(Math.max(count('children'), 0));
+    const { adults, children } = groupOf(this.query(url));
+    this.adults.set(adults);
+    this.children.set(children);
   }
 
   query(url = this.location.path()) {

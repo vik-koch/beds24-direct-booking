@@ -536,6 +536,9 @@ export const textsSchema = z.strictObject({
     children: z.strictObject({ one: text, other: text }),
     invalid: text,
     taken: text,
+    // Above the form, after a post that booked nothing: Beds24 or Stripe failed, too many posts
+    // came from one address within the hour, or the server refused an answer the form took.
+    failed: z.strictObject({ busy: text, limit: text, answers: text }),
     // The apartment takes no booking on the site, or Beds24 cannot be reached.
     unavailable: text,
     back: text,
@@ -572,6 +575,10 @@ export const textsSchema = z.strictObject({
     times: z.strictObject({ both: text, from: text, until: text }),
     rent: text,
     tax: text,
+    // The invoice's lines, which Beds24's confirmation and Stripe's page show as they are: the
+    // rent of the {apartment} for its {stay}, arrival to departure, and the tourist tax, whose
+    // count says per how many adults and nights.
+    lines: z.strictObject({ rent: text, tax: text }),
     // A line beside the button with the rental terms linked in place of {link}.
     terms: z.strictObject({
       text: text.refine((value) => value.split('{link}').length === 2, 'needs {link} once'),

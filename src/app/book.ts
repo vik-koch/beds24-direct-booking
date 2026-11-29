@@ -20,6 +20,7 @@ import type { Question } from '../beds24/questions';
 import type { Capacity, FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
 import { placesOf, srcset } from '../content/names';
+import type { Texts } from '../content/schema';
 import {
   answerRules,
   blank,
@@ -82,6 +83,10 @@ const pairs = [
       @if (problem) {
         <p class="text-ink-soft mt-6">{{ problem }}</p>
       } @else {
+        @if (failed) {
+          <!-- An error's look, as the fields' own. -->
+          <p class="spartan-field-error mt-6" role="alert">{{ failed }}</p>
+        }
         <!-- One form for the answers and the summary, whose button sends it. -->
         <form #element class="booking-step" method="post" [formRoot]="answers">
           <div class="answers">
@@ -444,6 +449,11 @@ export class Book {
     ]),
   );
   private readonly arrival = this.route.queryParamMap.get('arrival') ?? '';
+  // What the server says of a post that booked nothing; a week taken meanwhile replaces the form.
+  private readonly returned = this.route.queryParamMap.get('problem') ?? '';
+  protected readonly failed = Object.hasOwn(this.texts.book.failed, this.returned)
+    ? this.texts.book.failed[this.returned as keyof Texts['book']['failed']]
+    : null;
   protected readonly ends: { label: string; day: string; time: string | null }[];
   protected readonly guests: string;
   protected readonly price: number;
@@ -474,7 +484,7 @@ export class Book {
     {
       name: 'answers',
       submission: {
-        // The server books the week and sends the guest on to pay (#349).
+        // The server books the week and sends the guest on to pay.
         action: async () => {
           this.element()!.nativeElement.submit();
           return undefined;
@@ -555,7 +565,7 @@ export class Book {
     if (!valid) return this.texts.book.invalid;
     if (!this.weeks || !this.questions.length || !this.weeks.apartments[0].bookable)
       return this.texts.book.unavailable;
-    if (Number.isNaN(this.price)) return this.texts.book.taken;
+    if (Number.isNaN(this.price) || this.returned === 'taken') return this.texts.book.taken;
     if (limits && !fits(limits, adults, children))
       return fill(this.texts.panel.small, {
         name: this.name,
