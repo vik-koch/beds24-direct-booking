@@ -531,6 +531,22 @@ describe('the token and the bookings', () => {
       await fails('answered a booking of room 9001012 unreadably');
     });
 
+    it('takes a booking saved with a warning by its ID', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(
+        Response.json(
+          [
+            {
+              success: false,
+              new: { id: 7 },
+              warnings: [{ field: 'country2', message: 'invalid value' }],
+            },
+          ],
+          { status: 201 },
+        ),
+      );
+      expect(await client.createBooking(stay, guest, charges)).toBe(7);
+    });
+
     it('takes a success without a booking ID for a failure, not for a taken week', async () => {
       vi.mocked(fetch).mockResolvedValueOnce(Response.json([{ success: true }], { status: 201 }));
       await fails('refused a booking of room 9001012');

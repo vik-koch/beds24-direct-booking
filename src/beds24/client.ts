@@ -361,9 +361,9 @@ export const createBooking = async (
     },
     what,
   );
-  if (answer.success && answer.new?.id) return answer.new.id;
-  if (!answer.success && answer.errors?.some(({ field }) => field === 'no availability'))
-    return 'taken';
+  // A booking saved with a warning, such as on its country, answers no success but holds the week.
+  if (answer.new?.id) return answer.new.id;
+  if (answer.errors?.some(({ field }) => field === 'no availability')) return 'taken';
   throw new Error(`Beds24 refused ${what}`);
 };
 
