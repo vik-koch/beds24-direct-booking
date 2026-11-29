@@ -5,6 +5,8 @@ const app = (token: string, sim = 4300) => ({
   NG_ALLOWED_HOSTS: 'localhost',
   BEDS24_URL: `http://localhost:${sim}/v2`,
   BEDS24_REFRESH_TOKEN: token,
+  STRIPE_URL: `http://localhost:${sim}`,
+  STRIPE_KEY: 'simulator',
 });
 const today = new Date().toISOString().slice(0, 10);
 
@@ -37,6 +39,13 @@ export default defineConfig({
       command: 'npm run serve',
       url: 'http://localhost:4003/pictures/icon-winter.svg',
       env: { ...app('simulator', 4301), PORT: '4003' },
+      ...reuse,
+    },
+    // A site whose Stripe cannot be reached.
+    {
+      command: 'npm run serve',
+      url: 'http://localhost:4005/pictures/icon-winter.svg',
+      env: { ...app('simulator'), PORT: '4005', STRIPE_URL: 'http://localhost:9' },
       ...reuse,
     },
     // A site under test, closed with a password; Playwright counts its 401 as ready.

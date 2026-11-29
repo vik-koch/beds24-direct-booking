@@ -8,10 +8,13 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { address, fallback, indexed } from './app/texts';
+import { bookingStep } from './booking-step';
 import site from './content/generated/site';
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+// The client's address is the one the proxy in front of the site forwards.
+app.set('trust proxy', 'loopback, uniquelocal');
 
 // A site under test answers only with its password, under any user name, and no shared cache
 // may keep what it answers.
@@ -65,6 +68,15 @@ app.get('/sitemap.xml', (_req, res) => {
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`,
     );
 });
+
+for (const language of site.languages) {
+  const { code, paths } = language;
+  app.post(
+    `/${code}/${paths.apartments}/:slug/${paths.book}`,
+    express.urlencoded({ extended: false }),
+    bookingStep(language),
+  );
+}
 
 app.use(
   express.static(join(import.meta.dirname, '../browser'), {

@@ -195,6 +195,11 @@
     },
     "invalid": "Dit adres noemt geen week die te boeken is.",
     "taken": "Deze week is niet meer vrij.",
+    "failed": {
+      "busy": "De boeking kon nu niet worden afgerond; er is niets geboekt of betaald. Probeer het over een paar minuten opnieuw.",
+      "limit": "Via uw verbinding zijn het afgelopen uur al meerdere boekingen gestart. Probeer het over een uur opnieuw.",
+      "answers": "Sommige antwoorden konden niet worden overgenomen; er is niets geboekt. Vul het formulier opnieuw in."
+    },
     "unavailable": "Dit appartement is op dit moment niet online te boeken.",
     "back": "Terug naar {apartment}",
     "optional": "optioneel",
@@ -285,6 +290,10 @@
     },
     "rent": "Huur",
     "tax": "Toeristenbelasting",
+    "lines": {
+      "rent": "{apartment}, {stay}",
+      "tax": "Toeristenbelasting"
+    },
     "terms": {
       "text": "Wie boekt, aanvaardt de {link}.",
       "link": {
