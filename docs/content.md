@@ -296,6 +296,11 @@ content. The application has no wording, no colour and no typeface of its own. T
   each with the hours Beds24 sets for the property in `times` (`both`, `from`, `until`, with
   `{from}` and `{until}`), and the total's two lines, `rent` and `tax`. `terms` is the line above
   the button, with the rental terms linked in place of `{link}`, by a path from the site's root.
+  `lines` words the invoice that Beds24's confirmation e-mail and Stripe's page show as they are:
+  `rent` with `{apartment}` and `{stay}` (its arrival and departure), and `tax`, whose count says
+  per how many adults and nights. After a post that booked nothing, `failed` says why above the
+  form: `busy` where Beds24 or Stripe failed, `limit` after more posts from one connection than an
+  hour takes, and `answers` where the server refused an answer the form had taken.
 - **The notice** (`notice` in a texts file) is an optional line above the header, with an optional
   link. Left out, no line is shown. A link within the site is a path from its root, such as
   `/en/apartments/ahorn`, which then carries the visitor's guests; any other is a full `https://`

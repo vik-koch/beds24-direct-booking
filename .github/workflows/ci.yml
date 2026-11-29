@@ -203,6 +203,8 @@ jobs:
           COMPOSE_PROFILES=sim
           BEDS24_URL=http://sim:4300/v2
           BEDS24_REFRESH_TOKEN=simulator
+          STRIPE_URL=http://sim:4300
+          STRIPE_KEY=simulator
           EOF
           SSH_OPTS="-i $RUNNER_TEMP/key -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o StrictHostKeyChecking=yes -o ConnectTimeout=10" \
             scripts/deploy.sh "$DEPLOY_HOST" "$RUNNER_TEMP/demo.env"
