@@ -58,10 +58,13 @@ slug is the same in both languages and comes from the deployment's content.
   step are deleted.
 - **Stripe Checkout's way back** leads to the booking step, with the stay and `cancelled=` and the
   tab's attempt in the query. The server frees the week, unless the payment went through meanwhile,
-  and redirects to the step without it. The step's answers are kept in the tab's `sessionStorage`
-  (`booking`) when the form is sent, so the guest finds them again, also after the browser's own
-  back button. The form sends the same attempt again, and a post first frees the week the tab's last
-  post holds, so the guest's own hold never makes it look taken.
+  and redirects to the step without it, or with `problem=busy` where Beds24 or Stripe failed, to try
+  again. A post first frees the week the tab's last post holds, and a step that shows the tab's last
+  posted week as taken goes the same way back once, so that the guest's own hold, after the
+  browser's back button, never makes the week look taken.
+- **The answers are kept in the tab** (`sessionStorage`, `booking`) as the guest types, and filled
+  in before the page is painted: a guest field in every apartment's form, a property's own question
+  where the same question is asked. They are deleted once the confirmation shows a booking.
 - **An apartment's own pages** are content pages that belong to it, below its address. Its page
   links them from folds of its own under "Good to know", after Beds24's, each with an icon, a title
   and a text the content gives.

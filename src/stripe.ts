@@ -53,8 +53,9 @@ export interface Checkout {
   cancel: string;
 }
 
-// A call on Checkout Sessions with the restricted key; null where Stripe has no such session. An
-// error names only what was asked.
+// A call on Checkout Sessions with the restricted key; a read answers null where Stripe has no
+// such session. An error names only what was asked, never a session's ID, which opens its
+// confirmation.
 async function call<T>(path: string, what: string, fields?: URLSearchParams): Promise<T | null> {
   const key = process.env['STRIPE_KEY'];
   if (!key) throw new Error('STRIPE_KEY is not set: the restricted key of the Stripe account');
@@ -69,7 +70,7 @@ async function call<T>(path: string, what: string, fields?: URLSearchParams): Pr
   ).catch(() => {
     throw new Error(`Stripe did not answer ${what}`);
   });
-  if (response.status === 404) return null;
+  if (response.status === 404 && !fields) return null;
   if (!response.ok) throw new Error(`Stripe answered ${response.status} to ${what}`);
   return response.json().catch(() => {
     throw new Error(`Stripe answered ${what} unreadably`);
@@ -134,18 +135,29 @@ export function holdOf({ metadata }: Session): Hold | null {
 
 // Only an ID of Stripe's shape is asked for, so the address cannot name another path.
 export const readSession = (id: string) =>
-  /^cs_\w+$/.test(id) ? call<Session>(`/${id}`, `session ${id}`) : Promise.resolve(null);
+  /^cs_\w+$/.test(id) ? call<Session>(`/${id}`, 'a returned session') : Promise.resolve(null);
 
-export const markSession = (id: string) =>
-  call(`/${id}`, `the mark of session ${id}`, new URLSearchParams({ 'metadata[recorded]': '1' }));
+// A mark in the session's metadata, such as that its payment is recorded.
+export const markSession = (id: string, mark: 'recorded' | 'released', booking: number) =>
+  call(
+    `/${id}`,
+    `the mark of booking ${booking}'s session`,
+    new URLSearchParams({ [`metadata[${mark}]`]: '1' }),
+  );
 
-// The open session of a tab's attempt. A session is open for 31 minutes, so one page of them
-// holds every open one at a few dozen bookings a year.
-export const openSession = async (attempt: string) =>
-  (await call<{ data: Session[] }>('?status=open&limit=100', 'the open sessions'))?.data.find(
-    ({ metadata }) => metadata['attempt'] === attempt,
+// The unpaid session of a tab's attempt whose week is not yet freed. A session is open for 31
+// minutes, so one page of the last hour's holds it at a few dozen bookings a year.
+export const heldSession = async (attempt: string) =>
+  (
+    await call<{ data: Session[] }>(
+      `?created[gte]=${Math.floor(Date.now() / 1000) - 3600}&limit=100`,
+      "the last hour's sessions",
+    )
+  )?.data.find(
+    ({ metadata, payment_status }) =>
+      metadata['attempt'] === attempt && payment_status === 'unpaid' && !metadata['released'],
   ) ?? null;
 
 // Stripe refuses a session that is no longer open, such as one paid meanwhile.
-export const expireSession = (id: string) =>
-  call(`/${id}/expire`, `the expiry of session ${id}`, new URLSearchParams());
+export const expireSession = (id: string, booking: number) =>
+  call(`/${id}/expire`, `the expiry of booking ${booking}'s session`, new URLSearchParams());

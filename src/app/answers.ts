@@ -178,15 +178,24 @@ export function keptAnswers(questions: Question[], answers: Answers, code: strin
   );
 }
 
-// What a tab keeps of its booking steps in sessionStorage, so that a guest back from Stripe
-// Checkout finds their answers again, and a post frees the week the tab's last post holds: the
-// answers by apartment and the tab's attempt. Kept until a booking is paid; where the browser
-// refuses the storage, the form starts empty.
-interface Tab {
+// What a tab keeps of its booking steps in sessionStorage, so that a guest who goes back, to
+// another week or apartment or from Stripe Checkout, finds their answers again: the answers as
+// typed, the tab's attempt, which frees the week its last post holds, and that post's apartment
+// and week. Kept until a booking is paid; where the browser refuses the storage, the form starts
+// empty.
+export interface Tab {
   attempt: string;
-  answers: Record<string, Answers | undefined>;
+  answers: Answers;
+  posted?: string;
 }
 const tabKey = 'booking';
+
+// The key an answer is kept under: a guest field's own, so that every apartment's form takes it,
+// and a property's question with its wording and choices, so that only the same question does.
+export const keptKey = (question: Question) =>
+  'type' in question
+    ? JSON.stringify([question.key, question.type, question.label, question.choices ?? null])
+    : question.key;
 
 export function keptInTab(browser: boolean): Tab {
   const fresh = { attempt: browser ? crypto.randomUUID() : '', answers: {} };
@@ -214,10 +223,23 @@ export function forgetTab() {
   }
 }
 
-// The blank answers, with each kept one that the questions still ask in the same kind.
+// The blank answers, with each kept one that the questions ask in the same kind.
 export function restored(questions: Question[], kept: Answers = {}): Answers {
   const answers = blank(questions);
-  for (const key of Object.keys(answers))
-    if (typeof kept[key] === typeof answers[key]) answers[key] = kept[key];
+  for (const question of questions) {
+    const value = kept[keptKey(question)];
+    if (typeof value === typeof answers[question.key]) answers[question.key] = value;
+  }
   return answers;
 }
+
+// The inline script that puts the kept answers into the server's fields before the page is
+// painted, as restored() takes them: each field by its element's ID and kept key, a tick box by
+// the state its look follows; its tick follows with the application.
+export const restoreScript = (fields: [id: string, key: string, box: boolean][]) =>
+  `(function(f){try{var a=JSON.parse(sessionStorage.getItem(${JSON.stringify(tabKey)})).answers;` +
+  `f.forEach(function(x){var v=a[x[1]],e=document.getElementById(x[0]);if(!e)return;` +
+  `if(x[2]){if(v===true)[e].concat([].slice.call(e.querySelectorAll("[data-state]")))` +
+  `.forEach(function(b){b.setAttribute("data-state","checked");` +
+  `if(b.getAttribute("role")==="checkbox")b.setAttribute("aria-checked","true")})}` +
+  `else if(typeof v==="string")e.value=v})}catch(e){}})(${JSON.stringify(fields)})`;

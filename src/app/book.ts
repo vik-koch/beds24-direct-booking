@@ -1,7 +1,9 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   PLATFORM_ID,
@@ -28,8 +30,10 @@ import {
   inputOf,
   keepInTab,
   keptInTab,
+  keptKey,
   phoneExample,
   restored,
+  restoreScript,
   type Answers,
 } from './answers';
 import { Choice, fits, seasonOf, taxed, taxFor } from './choice';
@@ -338,9 +342,11 @@ export class Book {
     .map((value) => ({ value, text: this.countryNames.of(value) ?? value }))
     .sort((a, b) => a.text.localeCompare(b.text, this.language.tag));
   // The tab's answers to this apartment's questions, as sent before, and its attempt.
-  protected readonly kept = keptInTab(isPlatformBrowser(inject(PLATFORM_ID)));
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly document = inject(DOCUMENT);
+  protected readonly kept = keptInTab(this.browser);
   protected readonly answers = form(
-    signal<Answers>(restored(this.questions, this.kept.answers[this.slug])),
+    signal<Answers>(restored(this.questions, this.kept.answers)),
     // The answers are checked once the button is pressed, then as the guest types. An error shown
     // on leaving a field would push the button down under a pointer pressing it, and the press
     // would be lost.
@@ -357,10 +363,8 @@ export class Book {
       submission: {
         // The server books the week and sends the guest on to pay.
         action: async () => {
-          keepInTab({
-            ...this.kept,
-            answers: { ...this.kept.answers, [this.slug]: this.answers().value() },
-          });
+          this.kept.posted = `${this.slug} ${this.arrival}`;
+          keepInTab(this.kept);
           this.element()!.nativeElement.submit();
           return undefined;
         },
@@ -389,10 +393,42 @@ export class Book {
       { label: this.texts.panel.total, amount: this.price + (tax ?? 0) },
     ];
     this.problem = this.problemOf(valid, limits, adults, children);
+    if (this.browser) this.keep();
+    else
+      // The kept answers, in the fields before the page is painted.
+      this.document.body.appendChild(
+        Object.assign(this.document.createElement('script'), {
+          textContent: restoreScript(
+            this.questions.map((question) => [
+              `answer-${question.key}`,
+              keptKey(question),
+              inputOf(question) === 'checkbox',
+            ]),
+          ),
+        }),
+      );
     // The apartment's panel shows the week chosen, as blocked where it is no longer free.
     const page = address(this.language, 'apartment', this.slug);
     // Its season is the one shown when it is followed.
     this.back = `${page}${valid ? `?arrival=${this.arrival}` : ''}#booking`;
+  }
+
+  // Every change is kept for the tab. A week this tab's last post holds, which the page shows as
+  // taken, is freed by the way back from Stripe Checkout, once.
+  private keep() {
+    effect(() => {
+      const value = this.answers().value();
+      for (const question of this.questions)
+        this.kept.answers[keptKey(question)] = value[question.key];
+      keepInTab(this.kept);
+    });
+    if (this.problem !== this.texts.book.taken || this.returned) return;
+    if (this.kept.posted !== `${this.slug} ${this.arrival}`) return;
+    delete this.kept.posted;
+    keepInTab(this.kept);
+    const url = new URL(this.document.location.href);
+    url.searchParams.set('cancelled', this.kept.attempt);
+    afterNextRender(() => this.document.location.replace(url));
   }
 
   // Why the stay cannot be booked here, if it cannot. Without Beds24 it goes unchecked, and the

@@ -7,7 +7,7 @@ import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import type { Language } from './content/schema';
 import { inventory } from './inventory';
-import { createCheckout, expireSession, holdOf, openSession } from './stripe';
+import { createCheckout, expireSession, heldSession, holdOf, markSession } from './stripe';
 
 const hour = 36e5;
 // Every post that reaches Beds24 holds a week until its session expires, so a client address
@@ -41,13 +41,15 @@ const allowed = (host: string) =>
     );
 
 // Frees the week that the tab's last post holds, unless its session was paid meanwhile: Stripe
-// expires only an open one.
+// expires only an open one. A session expired before is freed too, so that a cancellation Beds24
+// refused can be tried again; the mark says it is done.
 const release = async (attempt: string) => {
-  const session = await openSession(attempt);
+  const session = await heldSession(attempt);
   const hold = session && holdOf(session);
   if (!hold) return;
-  await expireSession(session.id);
+  if (session.status === 'open') await expireSession(session.id, hold.booking);
   await cancelBooking(hold.booking);
+  await markSession(session.id, 'released', hold.booking);
   // The step shows the week free again, which the cache may have taken as held.
   await inventory.renew().catch(() => undefined);
 };
@@ -60,9 +62,11 @@ export const cancelled = async (request: Request, response: Response, next: Next
   const attempt = query.get('cancelled');
   if (!attempt) return next();
   query.delete('cancelled');
-  await release(attempt).catch((error: unknown) =>
-    console.error(`A return from Stripe Checkout: ${(error as Error).message}`),
-  );
+  // The guest may try again, with the step's word that it failed.
+  await release(attempt).catch((error: unknown) => {
+    console.error(`A return from Stripe Checkout: ${(error as Error).message}`);
+    query.set('problem', 'busy');
+  });
   response.redirect(303, `${request.path}?${query}`);
 };
 
@@ -176,6 +180,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       return null;
     });
     if (!url) return back('busy');
+    // Every page shows the week held from now, the step too if the guest comes back to it.
+    void inventory.renew().catch(() => undefined);
     response.redirect(303, url);
   } catch (error) {
     console.error(`${what}: ${(error as Error).message}`);

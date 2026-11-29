@@ -595,7 +595,7 @@ export const textsSchema = z.strictObject({
     unknown: text,
     unreachable: text,
     paid: text,
-    number: text,
+    number: text.refine((value) => value.split('{number}').length === 2, 'needs {number} once'),
     home: text,
   }),
   placeholder: text,

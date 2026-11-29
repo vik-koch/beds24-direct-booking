@@ -356,11 +356,11 @@
   "confirmation": {
     "confirmed": {
       "title": "Ihre Buchung ist bestätigt",
-      "text": "Vielen Dank. Ihre Zahlung ist angekommen, und die Woche gehört Ihnen. Die Buchungsbestätigung ist per E-Mail zu Ihnen unterwegs."
+      "text": "Vielen Dank. Ihre Zahlung ist angekommen, und die Woche gehört Ihnen. Auf einer echten Website wäre die Buchungsbestätigung jetzt per E-Mail unterwegs; diese Demo verschickt keine, ihre Buchung ist simuliert."
     },
     "pending": {
       "title": "Ihre Zahlung ist angekommen",
-      "text": "Vielen Dank. Ihre Buchung wird noch abgeschlossen, danach folgt die Buchungsbestätigung per E-Mail. Ist sie bis morgen nicht da, schreiben Sie uns bitte."
+      "text": "Vielen Dank. Ihre Buchung wird noch abgeschlossen. Auf einer echten Website folgte die Buchungsbestätigung per E-Mail; diese Demo verschickt keine."
     },
     "unknown": "Unter dieser Adresse gibt es keine bezahlte Buchung.",
     "unreachable": "Ihre Zahlung lässt sich gerade nicht prüfen. Bitte laden Sie diese Seite in ein paar Minuten neu.",

@@ -494,12 +494,14 @@ const postFromOwnAddress = (page: Page) =>
 // choose, as a hold shows in every page while the site's cache keeps it.
 const holdable = async (page: Page, path: string) => (await weeksOf(page, path, 'free')).reverse();
 
-// Books a free week of the apartment through its form. Other tests book the same apartments, so a
-// week taken meanwhile gives way to the next. The summary's total, and the week.
+// Books a free week of the apartment through its form. Other tests book the same apartments at
+// the same time, so each takes the holdable weeks in an order of its own, and a week taken
+// meanwhile gives way to the next. The summary's total, and the week.
 async function book(page: Page, path: string, lang: 'de' | 'en') {
   const step = `${path}/${lang === 'de' ? 'buchen' : 'book'}`;
   await postFromOwnAddress(page);
-  for (const arrival of await holdable(page, path)) {
+  const weeks = (await holdable(page, path)).sort(() => Math.random() - 0.5);
+  for (const arrival of weeks) {
     await page.goto(`${step}?arrival=${arrival}&adults=2`);
     if (!(await page.locator('main form').count())) continue;
     await expect(page.locator('html')).toHaveAttribute('data-started', '');
@@ -881,5 +883,77 @@ test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers
     expect(await bookingOf(request, booking!)).toMatchObject({ status: 'confirmed', notified: 1 });
   } finally {
     await cancel(request, booking!);
+  }
+});
+
+test("the answers are kept as typed, in the fields before the page is painted, for another apartment's form too", async ({
+  page,
+}) => {
+  const { step } = await stepOf(page, '/en/apartments/ahorn');
+  await field(page, 'First name').fill('Ada');
+  await field(page, 'Arriving by').selectOption({ label: 'Train' });
+  await page.getByRole('checkbox', { name: 'I have read the house rules' }).click();
+  // Kept as the application next renders.
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('booking'))).toContain('true');
+  // Without the application, as the page is first painted.
+  await page.route(/\/main-[\w-]+\.js$/, () => undefined);
+  await page.goto(step, { waitUntil: 'commit' });
+  await expect(page.locator('#answer-firstName')).toHaveValue('Ada');
+  await expect(page.locator('#answer-custom1 option:checked')).toHaveText('Train');
+  await expect(
+    page.locator('#answer-custom6 [role=checkbox], [role=checkbox]#answer-custom6'),
+  ).toHaveAttribute('aria-checked', 'true');
+  await page.unroute(/\/main-[\w-]+\.js$/);
+  await page.goto(step);
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  await expect(page.getByRole('checkbox', { name: 'I have read the house rules' })).toBeChecked();
+  await expect(field(page, 'Arriving by')).toHaveValue('1');
+  // Haus Firn asks the guest's fields too, and none of Haus Farn's own questions.
+  await stepOf(page, '/en/apartments/laerche');
+  await expect(field(page, 'First name')).toHaveValue('Ada');
+  await expect(field(page, 'Surname')).toHaveValue('');
+});
+
+test('two tabs returning from one payment at once record it once', async ({ page, request }) => {
+  await book(page, '/en/apartments/laerche', 'en');
+  const id = checkoutId(page);
+  const booking = Number((await sessionOf(request, id)).metadata.booking);
+  try {
+    const paid = await request.post(`${sim}/simulated-checkout/${id}`, {
+      form: { action: 'pay' },
+      maxRedirects: 0,
+    });
+    const back = paid.headers()['location'];
+    const answers = await Promise.all([request.get(back), request.get(back)]);
+    expect(answers.map((answer) => answer.status())).toEqual([200, 200]);
+    const recorded = await bookingOf(request, booking);
+    expect(recorded).toMatchObject({ status: 'confirmed', notified: 1 });
+    expect(recorded.invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
+  } finally {
+    await cancel(request, booking);
+  }
+});
+
+test('a step that shows the week its tab holds as taken, as after Back, frees it once', async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const first = await sessionOf(request, checkoutId(page));
+  const step = `${path}/book?arrival=${arrival}&adults=2`;
+  try {
+    // The site's cache takes the hold in after the post.
+    await expect
+      .poll(async () => (await (await request.get(step)).text()).includes('no longer free'))
+      .toBe(true);
+    await page.goto(step);
+    await expect(page.locator('main form')).toBeVisible();
+    await expect(field(page, 'First name')).toHaveValue('Ada');
+    expect(new URL(page.url()).searchParams.has('cancelled')).toBe(false);
+    expect((await sessionOf(request, first.id)).metadata.released).toBe('1');
+    expect((await bookingOf(request, Number(first.metadata.booking))).status).toBe('cancelled');
+  } finally {
+    await cancel(request, Number(first.metadata.booking));
   }
 });

@@ -1,7 +1,5 @@
 import { afterNextRender, Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleCheck, lucideClock } from '@ng-icons/lucide';
 import { forgetTab } from './answers';
 import type { Booked } from './booked';
 import { Choice } from './choice';
@@ -12,18 +10,11 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
 // proven the payment; otherwise what can be said without details.
 @Component({
   selector: 'app-confirmation',
-  imports: [NgIcon, Summary],
-  providers: [provideIcons({ lucideCircleCheck, lucideClock })],
+  imports: [Summary],
   template: `
     <div class="column pt-(--space-section)">
       <div class="confirmation">
         <div class="confirmation-text">
-          @if (booked) {
-            <ng-icon
-              [name]="booked.recorded ? 'lucideCircleCheck' : 'lucideClock'"
-              aria-hidden="true"
-            />
-          }
           <h1 class="headline">{{ title }}</h1>
           <p class="text-ink-soft mt-6">{{ text }}</p>
         </div>
@@ -72,12 +63,6 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
 
       .confirmation-text {
         max-width: 36rem;
-
-        ng-icon {
-          --ng-icon__size: 2.5rem;
-          --ng-icon__color: var(--color-accent);
-          margin-bottom: 1rem;
-        }
       }
 
       .booking-number {
