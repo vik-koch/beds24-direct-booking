@@ -513,14 +513,17 @@ test('the card moves to the new rows’ own height, so nothing jumps at the end'
   }
 });
 
-// Under the header as after a jump to the apartments, or further down. The browser keeps the
-// heading in place by itself, so it may move by rounding, for a frame or for good, but not on
-// each frame of the change.
+// Under the header as after a jump to the apartments, or further down. The heading may move by
+// rounding, for a frame or for good, but not on each frame of the change. The summer's rows are
+// made short here: how many each season has changes with the day.
 test('a switch above the list keeps the sections below it still', async ({ page }) => {
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 700 });
     await page.goto('/en?season=winter');
     await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await page
+      .locator('.weeks-bodies [data-for=summer] .weeks-month:not(:first-child)')
+      .evaluateAll((months) => months.forEach((month) => month.remove()));
     for (const [id, below] of [
       ['apartments', 0],
       ['location', 300],
