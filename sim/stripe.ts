@@ -181,6 +181,14 @@ export const stripe = (publicUrl: string) => {
     return { status: 200, body: session };
   };
 
+  // Only an open session can be expired, as on Stripe.
+  const expire = (session: Session): Answer => {
+    if (session.status !== 'open')
+      return invalid('Only Checkout Sessions with a status in ["open"] can be expired.');
+    Object.assign(session, { status: 'expired', url: null });
+    return { status: 200, body: session };
+  };
+
   // Newest first, as Stripe lists; `created` takes gt, gte, lt and lte.
   const list = (query: Fields): Answer => {
     const created = strings(query['created']);
@@ -219,10 +227,12 @@ export const stripe = (publicUrl: string) => {
     const fields = decode(text);
     if (!fields) return invalid('A parameter is given both as a value and as a hash.');
     if (path === '/v1/checkout/sessions') return method === 'POST' ? create(fields) : list(fields);
-    const [, id] = path.match(/^\/v1\/checkout\/sessions\/([^/]+)$/) ?? [];
-    if (!id) return invalid('Unrecognized request URL.', undefined, 404);
+    const [, id, action] = path.match(/^\/v1\/checkout\/sessions\/([^/]+)(\/expire)?$/) ?? [];
+    if (!id || (action && method !== 'POST'))
+      return invalid('Unrecognized request URL.', undefined, 404);
     const session = read(id);
     if (!session) return invalid(`No such checkout.session: '${id}'`, 'id', 404);
+    if (action) return expire(session);
     return method === 'POST' ? update(session, fields) : { status: 200, body: session };
   };
 

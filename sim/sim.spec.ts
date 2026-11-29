@@ -429,6 +429,21 @@ describe('bookings', () => {
     expect(await nights(stay.arrival)).toBe(1);
   });
 
+  it('reads bookings by their IDs, their items only when asked', async () => {
+    const stay = await freeWeek();
+    const charge = { type: 'charge', description: 'Rent', qty: 1, amount: 980 };
+    const [{ new: created }] = await post([{ ...stay, price: 980, invoiceItems: [charge] }]);
+    const read = async (query: string) => (await (await get(`bookings?${query}`)).json()).data;
+    expect(await read(`id=${created.id}`)).toEqual([
+      { id: created.id, ...stay, status: 'new', price: 980, notified: 0 },
+    ]);
+    expect(await read(`id=${created.id}&includeInvoiceItems=true`)).toMatchObject([
+      { invoiceItems: [charge] },
+    ]);
+    expect(await read('id=1')).toEqual([]);
+    await post([{ id: created.id, status: 'cancelled' }]);
+  });
+
   it('answers 400 to a body that is not a list of bookings, and keeps running', async () => {
     const response = await fetch(at('bookings'), {
       method: 'POST',
@@ -678,6 +693,19 @@ describe('Stripe Checkout', () => {
     expect(page).not.toContain('<button');
     const past = await open({ expires_at: Math.floor(Date.now() / 1000) - 1 });
     expect((await read(past.id)).status).toBe('expired');
+  });
+
+  it('expires an open session, and refuses one that is not open', async () => {
+    const { id } = await open();
+    const expire = () => stripe(`/${id}/expire`, {});
+    expect(await (await expire()).json()).toMatchObject({ id, status: 'expired', url: null });
+    expect((await press(id, 'pay')).status).toBe(200);
+    expect((await read(id)).payment_status).toBe('unpaid');
+    expect((await expire()).status).toBe(400);
+    const paid = await open();
+    await press(paid.id, 'pay');
+    expect((await stripe(`/${paid.id}/expire`, {})).status).toBe(400);
+    expect((await stripe(`/${id}/expire`)).status).toBe(404);
   });
 
   it('merges metadata into a session, an empty value removing its key', async () => {

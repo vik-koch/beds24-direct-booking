@@ -110,6 +110,20 @@ export const sim = (publicUrl = 'http://localhost:4300') => {
       if (!Array.isArray(items)) return fail(400, 'A list of bookings is required');
       return send(201, book.post(items), 1.1);
     }
+    // The bookings made through the API, by `id`, with their invoice and info items, and how often
+    // the guest was notified, which Beds24 does not tell.
+    if (url.pathname === '/v2/bookings' && request.method === 'GET') {
+      const ids = url.searchParams.getAll('id').map(Number);
+      const data = [...book.saved]
+        .filter(([id]) => ids.includes(id))
+        .map(([id, { invoiceItems, infoItems, ...booking }]) => ({
+          id,
+          ...booking,
+          ...(url.searchParams.get('includeInvoiceItems') === 'true' && { invoiceItems }),
+          ...(url.searchParams.get('includeInfoItems') === 'true' && { infoItems }),
+        }));
+      return send(200, { success: true, type: 'booking', count: data.length, data }, 1);
+    }
     const route = routes[url.pathname];
     if (!route || request.method !== 'GET') return fail(404, 'Not found');
     if (offersFail && route.type === 'offer') return fail(500, 'Simulated failure');
