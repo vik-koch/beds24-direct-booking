@@ -14,10 +14,13 @@ export function swapper() {
   ) => {
     moves.forEach((one) => one.cancel());
     box.querySelectorAll('[data-leaving]').forEach((one) => one.removeAttribute('data-leaving'));
-    // Above the view as it was, under the header too, the box changes at once: the browser keeps
-    // what is read below in place, and step by step it would shake by a pixel on each step.
+    // Above the view as it was, under the header too, the box changes at once, as step by step
+    // it would shake by a pixel on each step, and the page scrolls by its change: Chromium keeps
+    // what is read below in place by itself, but Firefox and Safari anchor on the box.
     const header = document.querySelector('app-header')!.getBoundingClientRect().bottom;
     const above = before.bottom <= header;
+    if (above)
+      scrollBy({ top: box.getBoundingClientRect().bottom - before.bottom, behavior: 'instant' });
     if (above || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     old.setAttribute('data-leaving', '');
     const after = next.offsetHeight;
