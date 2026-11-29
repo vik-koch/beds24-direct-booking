@@ -1018,13 +1018,19 @@ test('a way back the step takes on its own after Back, refused by Beds24, offers
     await expect
       .poll(async () => (await (await request.get(step)).text()).includes('no longer free'))
       .toBe(true);
-    // The step's own way back reaches the site whose Beds24 refuses its token, once.
+    // The step's own way back reaches the site whose Beds24 refuses its token, once. WebKit's
+    // driver fulfils no redirect, so a page that refreshes to the answer's address stands in.
     await page.route(
       /cancelled=/,
       async (route) => {
         const url = new URL(route.request().url());
         url.port = '4001';
-        await route.fulfill({ response: await route.fetch({ url: url.href, maxRedirects: 0 }) });
+        const refused = await request.get(url.href, { maxRedirects: 0 });
+        const busy = refused.headers()['location'];
+        await route.fulfill({
+          contentType: 'text/html',
+          body: `<meta http-equiv="refresh" content="0; url=${busy}">`,
+        });
       },
       { times: 1 },
     );
