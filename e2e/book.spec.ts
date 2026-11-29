@@ -484,12 +484,22 @@ const posted = {
   'answers.countrySelect': 'GB',
 };
 
-// Books a free week of the apartment through its form. Tests in other engines book the same
-// apartments, so a week taken meanwhile gives way to the next. The summary's total, and the
-// address the post led to.
+// A client address of the test's own, as the proxy forwards it, so that the step's limit on
+// posts from one address counts no other test's.
+const ownAddress = () => `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 250)).join('.')}`;
+const postFromOwnAddress = (page: Page) =>
+  page.setExtraHTTPHeaders({ 'X-Forwarded-For': ownAddress() });
+
+// The free weeks a test may hold: the later season's last first, away from the weeks other tests
+// choose, as a hold shows in every page while the site's cache keeps it.
+const holdable = async (page: Page, path: string) => (await weeksOf(page, path, 'free')).reverse();
+
+// Books a free week of the apartment through its form. Other tests book the same apartments, so a
+// week taken meanwhile gives way to the next. The summary's total, and the week.
 async function book(page: Page, path: string, lang: 'de' | 'en') {
   const step = `${path}/${lang === 'de' ? 'buchen' : 'book'}`;
-  for (const arrival of await weeksOf(page, path, 'free')) {
+  await postFromOwnAddress(page);
+  for (const arrival of await holdable(page, path)) {
     await page.goto(`${step}?arrival=${arrival}&adults=2`);
     if (!(await page.locator('main form').count())) continue;
     await expect(page.locator('html')).toHaveAttribute('data-started', '');
@@ -541,25 +551,30 @@ test('a week taken between the form and its post is named, and the form gives wa
   page,
   request,
 }) => {
-  const { arrival } = await stepOf(page, '/en/apartments/laerche');
-  await fillIn(page, 'en');
-  // Held by another booking, which may be another engine's test.
-  const held = await beds24(request, [
-    {
-      roomId: 9001012,
-      status: 'new',
-      arrival,
-      departure: weekAfter(arrival),
-      actions: { checkAvailability: true },
-    },
-  ]);
+  const path = '/en/apartments/laerche';
+  // Taken by a hold of the test's own: one another test holds may be freed before the post.
+  let held: number | null = null;
+  await postFromOwnAddress(page);
+  for (const arrival of await holdable(page, path)) {
+    await page.goto(`${path}/book?arrival=${arrival}&adults=2`);
+    if (!(await page.locator('main form').count())) continue;
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await fillIn(page, 'en');
+    const departure = weekAfter(arrival);
+    held = await beds24(request, [
+      { roomId: 9001012, status: 'new', arrival, departure, actions: { checkAvailability: true } },
+    ]);
+    if (held) break;
+  }
+  expect(held).not.toBeNull();
   try {
+    const arrival = new URL(page.url()).searchParams.get('arrival');
     await page.getByRole('button', { name: 'Book and pay' }).click();
     await expect(page.locator('main p').first()).toHaveText('This week is no longer free.');
     await expect(page.locator('main form')).toHaveCount(0);
     expect(new URL(page.url()).searchParams.get('arrival')).toBe(arrival);
   } finally {
-    if (held) await cancel(request, held);
+    await cancel(request, held!);
   }
 });
 
@@ -583,6 +598,7 @@ test(
   async ({ page }) => {
     await stepOf(page, '/de/wohnungen/laerche');
     await fillIn(page, 'de');
+    await postFromOwnAddress(page);
     // The post goes to the site whose Beds24 refuses it; its answer comes back to this one.
     await page.route(/\/buchen\?/, async (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
@@ -605,7 +621,7 @@ test(
     const path = '/en/apartments/laerche';
     // A week booked already: each post reaches Beds24 and holds nothing.
     const step = `http://localhost:4000${path}/book?arrival=${await weekOf(page, path, 'full')}`;
-    const address = `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 250)).join('.')}`;
+    const address = ownAddress();
     const problem = async (form: Record<string, string>) => {
       const answer = await request.post(step, {
         form,
