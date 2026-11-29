@@ -495,12 +495,15 @@ const postFromOwnAddress = (page: Page) =>
 const holdable = async (page: Page, path: string) => (await weeksOf(page, path, 'free')).reverse();
 
 // Books a free week of the apartment through its form. Other tests book the same apartments at
-// the same time, so each takes the holdable weeks in an order of its own, and a week taken
-// meanwhile gives way to the next. The summary's total, and the week.
+// the same time, so each takes the later half of the holdable weeks in an order of its own, away
+// from the first free week other tests take, and a week taken meanwhile gives way to the next.
+// The summary's total, and the week.
 async function book(page: Page, path: string, lang: 'de' | 'en') {
   const step = `${path}/${lang === 'de' ? 'buchen' : 'book'}`;
   await postFromOwnAddress(page);
-  const weeks = (await holdable(page, path)).sort(() => Math.random() - 0.5);
+  const all = await holdable(page, path);
+  const later = all.slice(0, Math.ceil(all.length / 2)).sort(() => Math.random() - 0.5);
+  const weeks = [...later, ...all.slice(later.length)];
   for (const arrival of weeks) {
     await page.goto(`${step}?arrival=${arrival}&adults=2`);
     if (!(await page.locator('main form').count())) continue;
