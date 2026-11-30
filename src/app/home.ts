@@ -68,7 +68,6 @@ import { address, LANGUAGE, TEXTS } from './texts';
     <section class="column weeks-section pt-(--space-section)" [id]="anchors.weeks">
       <app-free-weeks [weeks]="weeks" />
     </section>
-    <!-- The anchor is the heading: a jump places it below the header. -->
     <section class="column pt-(--space-section)">
       <h2 class="headline" [id]="anchors.apartments">{{ texts.nav.apartments }}</h2>
       <app-teasers [weeks]="weeks" />
