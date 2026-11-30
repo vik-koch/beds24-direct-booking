@@ -65,11 +65,13 @@ import { address, LANGUAGE, pageLinks, TEXTS } from './texts';
               </ul>
             </hlm-navigation-menu-content>
           </li>
-          <li hlmNavigationMenuItem>
-            <a hlmNavigationMenuLink active="false" [href]="choice.link(location.href)">{{
-              location.text
-            }}</a>
-          </li>
+          @if (location) {
+            <li hlmNavigationMenuItem>
+              <a hlmNavigationMenuLink active="false" [href]="choice.link(location.href)">{{
+                location.text
+              }}</a>
+            </li>
+          }
           @for (page of pages; track page.path) {
             <li hlmNavigationMenuItem>
               <a
@@ -157,11 +159,13 @@ import { address, LANGUAGE, pageLinks, TEXTS } from './texts';
                   }
                 </ul>
               </li>
-              <li>
-                <a (click)="follow(menu)" [href]="choice.link(location.href)">{{
-                  location.text
-                }}</a>
-              </li>
+              @if (location) {
+                <li>
+                  <a (click)="follow(menu)" [href]="choice.link(location.href)">{{
+                    location.text
+                  }}</a>
+                </li>
+              }
               @for (page of pages; track page.path) {
                 <li>
                   <a
@@ -230,7 +234,7 @@ export class Header {
   protected readonly home = address(this.language, 'home');
   protected readonly allApartments = `${this.home}#${this.language.anchors.apartments}`;
   protected readonly weeks = this.section('weeks');
-  protected readonly location = this.section('location');
+  protected readonly location = site.map && this.section('location');
   protected readonly apartments = site.apartments.map(({ name, slug }) => ({
     name,
     path: address(this.language, 'apartment', slug),

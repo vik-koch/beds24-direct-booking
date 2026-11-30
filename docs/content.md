@@ -186,8 +186,8 @@ content. The application has no wording, no colour and no typeface of its own. T
   its gallery in that season, cut from the middle to 1,200 × 630 and served as a JPEG at
   `/pictures/previews/`. A prerendered page names the season of the day it was built.
 - **The header's links** (`header` in `site.json`) are up to two content pages, in their order,
-  after the header's own links to the free weeks, the apartments and the location. The page shown is
-  marked there, and the footer does not link to it again.
+  after the header's own links to the free weeks, the apartments and, with a map, the location. The
+  page shown is marked there, and the footer does not link to it again.
 - **The footer's links** (`footer` in `site.json`) are content pages or `credits`, the picture
   credits page, in their order.
 - **An apartment** is a file of its own, named by its slug: `site.json` lists
