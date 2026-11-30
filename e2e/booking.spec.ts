@@ -902,9 +902,9 @@ test(
     // By a link that carries only the guests, then an apartment's from the header.
     await page.getByRole('contentinfo').getByRole('link', { name: 'Imprint' }).click();
     await expect(page).toHaveURL(/\/en\/imprint$/);
+    await openMenu(page, 'Apartments');
     const [response] = await Promise.all([
       page.waitForResponse(/\/en\/apartments\/ahorn$/),
-      page.getByRole('button', { name: 'Apartments' }).click(),
       page
         .getByRole('navigation', { name: 'Apartments' })
         .getByRole('link', { name: 'Ahorn' })
