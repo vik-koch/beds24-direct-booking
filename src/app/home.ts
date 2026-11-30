@@ -68,30 +68,23 @@ import { address, LANGUAGE, TEXTS } from './texts';
     <section class="column weeks-section pt-(--space-section)" [id]="anchors.weeks">
       <app-free-weeks [weeks]="weeks" />
     </section>
-    @for (section of sections; track section) {
-      <!-- The anchor is the heading: a jump places it below the header. The map runs edge to
-           edge, its heading stays in the column. -->
-      @if (section === 'location' && hasMap) {
-        <section class="pt-(--space-section)">
-          <h2 class="headline column mb-6" [id]="anchors[section]">{{ texts.nav[section] }}</h2>
-          <!-- The server renders the panel, which a page without JavaScript shows; the map's code
-               loads when the section comes into view. A map the last page left shows at once. -->
-          @defer (on viewport; when handover.drawn; hydrate on viewport) {
-            <app-location-map />
-          } @placeholder {
-            <div class="map-size"></div>
-          }
-        </section>
-      } @else {
-        <section class="column pt-(--space-section)">
-          <h2 class="headline" [id]="anchors[section]">{{ texts.nav[section] }}</h2>
-          @if (section === 'apartments') {
-            <app-teasers [weeks]="weeks" />
-          } @else {
-            <p class="text-ink-soft mt-6">{{ texts.placeholder }}</p>
-          }
-        </section>
-      }
+    <!-- The anchor is the heading: a jump places it below the header. -->
+    <section class="column pt-(--space-section)">
+      <h2 class="headline" [id]="anchors.apartments">{{ texts.nav.apartments }}</h2>
+      <app-teasers [weeks]="weeks" />
+    </section>
+    @if (hasMap) {
+      <!-- The map runs edge to edge, its heading stays in the column. -->
+      <section class="pt-(--space-section)">
+        <h2 class="headline column mb-6" [id]="anchors.location">{{ texts.nav.location }}</h2>
+        <!-- The server renders the panel, which a page without JavaScript shows; the map's code
+             loads when the section comes into view. A map the last page left shows at once. -->
+        @defer (on viewport; when handover.drawn; hydrate on viewport) {
+          <app-location-map />
+        } @placeholder {
+          <div class="map-size"></div>
+        }
+      </section>
     }
   `,
 })
@@ -101,7 +94,6 @@ export class Home {
   protected readonly anchors = this.language.anchors;
   protected readonly lucideName = lucideName;
   protected readonly features = site.features;
-  protected readonly sections = ['apartments', 'location'] as const;
   protected readonly hasMap = !!site.map;
   protected readonly handover = handover;
   protected readonly weeksLink = `${address(this.language, 'home')}#${this.anchors.weeks}`;

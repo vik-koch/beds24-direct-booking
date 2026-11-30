@@ -600,7 +600,6 @@ export const textsSchema = z.strictObject({
     number: text.refine((value) => value.split('{number}').length === 2, 'needs {number} once'),
     home: text,
   }),
-  placeholder: text,
   notFound: z.strictObject({ title: text, text, home: text }),
   footer: z.strictObject({ label: text, contact: text, more: text }),
 });

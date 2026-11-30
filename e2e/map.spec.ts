@@ -1063,3 +1063,19 @@ test('a page without a map shows none', { tag: '@any-engine' }, async ({ page })
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('app-location-map, .map-size')).toHaveCount(0);
 });
+
+// The wide header stays in the page while folded, so the open sheet shows both menus' links.
+test('a site without a map has no location section and no link to it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const [path, name, anchor] of [
+    ['/it', 'Posizione', 'posizione'],
+    ['/nl', 'Ligging', 'ligging'],
+  ]) {
+    await page.goto(`http://localhost:4002${path}`);
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.locator('.sheet-nav')).toBeVisible();
+    await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+    await expect(page.locator(`[href*="#${anchor}"], #${anchor}`)).toHaveCount(0);
+  }
+});
