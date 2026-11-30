@@ -215,6 +215,13 @@ test("the map's hint is a pill clear of its controls, the map not dimmed", async
 const folded = (page: Page) =>
   page.waitForFunction(() => !document.querySelector('.map-more')!.getAnimations().length);
 
+// The other places unfolded and still: a place pressed while they grow is missed.
+const unfold = async (page: Page) => {
+  await panel(page).locator('.map-unfold').click();
+  await expect(panel(page).locator('.map-unfold')).toHaveAttribute('aria-expanded', 'true');
+  await folded(page);
+};
+
 test('the arrow unfolds the other places with their pins, and leaves the view', async ({
   page,
 }) => {
@@ -490,7 +497,7 @@ test("the reset button returns to the view of the choices, a chosen place's too"
 
 test('a chosen place among the other places is cleared when they fold', async ({ page }) => {
   await openMap(page);
-  await panel(page).locator('.map-unfold').click();
+  await unfold(page);
   const line = places(page).filter({ hasText: 'Supermarket' }).getByRole('button');
   await line.click();
   await expect(line).toHaveAttribute('aria-pressed', 'true');
@@ -586,7 +593,7 @@ test('a change of language keeps the map, its view and the choices; a load start
     });
   const first = await pins();
   await panel(page).getByText('Lärche').click();
-  await panel(page).locator('.map-unfold').click();
+  await unfold(page);
   const line = places(page).filter({ hasText: 'Supermarket' }).getByRole('button');
   await line.click();
   await expect(line).toHaveAttribute('aria-pressed', 'true');
@@ -688,8 +695,10 @@ test('without WebGL the panel stands alone and works', async ({ page }) => {
   await expect(page.locator('.map-pin').first()).toBeHidden();
   await expect(page.getByRole('button', { name: 'Zoom in' })).toBeHidden();
   // A change of language keeps the panel's choices.
-  await panel(page).locator('.map-unfold').click();
-  await places(page).filter({ hasText: 'Supermarket' }).getByRole('button').click();
+  await unfold(page);
+  const line = places(page).filter({ hasText: 'Supermarket' }).getByRole('button');
+  await line.click();
+  await expect(line).toHaveAttribute('aria-pressed', 'true');
   await toLanguage(page, 'Language: English', 'Deutsch');
   await expect(panel(page).getByRole('radio', { name: 'Ahorn' })).toBeChecked();
   await expect(panel(page).locator('.map-unfold')).toHaveAttribute('aria-expanded', 'true');
