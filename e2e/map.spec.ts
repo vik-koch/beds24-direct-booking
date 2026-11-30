@@ -723,6 +723,20 @@ test('without WebGL the panel stands alone and works', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a reload shows no apartment chosen, also before the map starts', async ({ page }) => {
+  await page.goto('/en');
+  await scrollToMap(page);
+  await expect(page.locator('link[href^="/map/maplibre-gl.css"]')).toHaveCount(1);
+  await panel(page).getByText('Lärche').click();
+  await expect(panel(page).getByRole('radio', { name: 'Lärche' })).toBeChecked();
+  // Firefox restores a radio's state while it parses the page, before the application starts.
+  await page.route(/\/main-[\w-]+\.js$/, () => undefined);
+  await page.reload({ waitUntil: 'commit' });
+  await page.locator('footer').waitFor({ state: 'attached' });
+  await expect(panel(page).getByRole('radio')).toHaveCount(3);
+  await expect(panel(page).getByRole('radio', { checked: true })).toHaveCount(0);
+});
+
 test("the map's own texts are the page's language", async ({ page }) => {
   await openMap(page, '/de');
   await expect(page.getByRole('button', { name: 'Vergrößern' })).toBeVisible();
