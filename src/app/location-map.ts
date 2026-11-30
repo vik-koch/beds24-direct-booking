@@ -278,9 +278,11 @@ function flavor(p: ReturnType<typeof palette>): Flavor {
             <div class="map-choices">
               @for (apartment of apartments(); track apartment.slug) {
                 <label>
+                  <!-- Firefox keeps a reloaded page's choice until the map starts. -->
                   <input
                     type="radio"
                     name="map-apartment"
+                    autocomplete="off"
                     [checked]="chosen() === apartment.slug"
                     (click)="choose(apartment.slug)"
                   />
