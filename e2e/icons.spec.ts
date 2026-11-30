@@ -1,18 +1,21 @@
 import { expect, test, type Locator } from '@playwright/test';
 
 // How far an icon's centre lies below the middle of the capitals on the first line of the text
-// beside it, and how many lines that text has.
+// beside it, and how many lines that text has; while the text is not laid out yet, no lines and an
+// endless offset, so that a poll tries again.
 const offset = (icon: Locator) =>
   icon.evaluate((icon) => {
     const walker = document.createTreeWalker(icon.parentElement!, NodeFilter.SHOW_TEXT);
     let text: Node | null;
     while ((text = walker.nextNode()))
       if (text.textContent!.trim() && !text.parentElement!.closest('ng-icon, svg')) break;
+    if (!text) return { offset: Infinity, lines: 0 };
     const range = document.createRange();
-    range.selectNodeContents(text!);
+    range.selectNodeContents(text);
     const lines = range.getClientRects();
+    if (!lines.length) return { offset: Infinity, lines: 0 };
     // The font's ascent and cap height, measured on a line of the same font.
-    const { fontWeight, fontSize, fontFamily } = getComputedStyle(text!.parentElement!);
+    const { fontWeight, fontSize, fontFamily } = getComputedStyle(text.parentElement!);
     const probe = document.createElement('div');
     probe.style.cssText = `position: absolute; font: ${fontWeight} ${fontSize} ${fontFamily}`;
     probe.innerHTML = 'H<i style="display: inline-block"></i><i style="display: inline-block"></i>';
