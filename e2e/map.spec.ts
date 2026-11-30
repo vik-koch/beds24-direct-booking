@@ -49,6 +49,18 @@ const places = (page: Page) => panel(page).locator('.map-places:not([inert]) li'
 const scrollToMap = (page: Page) =>
   page.getByRole('heading', { name: /^(Location|Lage)$/ }).scrollIntoViewIfNeeded();
 
+// Back to a page with the map, drawn anew. The router restores Back's scroll after the page shows,
+// which can leave the map, or the place it waits for to come into view, below the fold.
+async function backToMap(page: Page) {
+  await page.goBack();
+  const drawn = () =>
+    page.getByRole('heading', { name: /^(Location|Lage)$/ }).evaluate((heading) => {
+      heading.nextElementSibling!.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return !!heading.parentElement!.querySelector('.location-map[data-drawn]');
+    });
+  await expect.poll(drawn, { timeout: 20000 }).toBe(true);
+}
+
 // A content page's map follows its text, just before the footer.
 const scrollToPageMap = (page: Page) => page.locator('footer').scrollIntoViewIfNeeded();
 
@@ -578,6 +590,8 @@ const lost = (page: Page) => page.evaluate(() => (window as unknown as { lost: n
 test('a change of language keeps the map, its view and the choices; a load starts afresh', async ({
   page,
 }) => {
+  // Two maps drawn from nothing, each allowed 20 s, and a language change allowed 15 s.
+  test.slow();
   // Without motion the view stands still once reached.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -662,6 +676,8 @@ test("a change of language keeps the pins' size", async ({ page }) => {
 test('a page without the map lets it go with its choices: Back opens the first view', async ({
   page,
 }) => {
+  // Two maps drawn from nothing, each allowed 20 s.
+  test.slow();
   await countLost(page);
   await openMap(page);
   await panel(page).getByText('Lärche').click();
@@ -669,9 +685,7 @@ test('a page without the map lets it go with its choices: Back opens the first v
   await page.locator('footer a[href^="/en/imprint"]').click();
   await expect(page).toHaveURL(/\/en\/imprint/);
   await expect.poll(() => lost(page)).toBe(1);
-  await page.goBack();
-  await scrollToMap(page);
-  await expect(page.locator('.location-map[data-drawn]')).toBeVisible({ timeout: 20000 });
+  await backToMap(page);
   await expect(panel(page).getByRole('radio', { checked: true })).toHaveCount(0);
 });
 
@@ -913,9 +927,7 @@ test("an apartment's map goes with a change of language, not to another page", a
   await page.locator('footer a[href^="/de/impressum"]').click();
   await expect(page).toHaveURL(/\/de\/impressum/);
   await expect.poll(() => lost(page)).toBe(1);
-  await page.goBack();
-  await scrollToMap(page);
-  await expect(page.locator('.location-map[data-drawn]')).toBeVisible({ timeout: 20000 });
+  await backToMap(page);
   await expect(page.locator('canvas[data-old]')).toHaveCount(0);
   await expect(page.locator('.location-map').getByRole('img', { name: 'Lärche' })).toBeVisible();
 });
