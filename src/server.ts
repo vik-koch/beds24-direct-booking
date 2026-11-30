@@ -10,6 +10,7 @@ import express from 'express';
 import { address, fallback, indexed } from './app/texts';
 import { bookingStep, cancelled } from './booking-step';
 import site from './content/generated/site';
+import { startSettling } from './settle';
 
 const app = express();
 // The headers the proxy replaces on every request; Angular drops any other forwarded header.
@@ -104,6 +105,8 @@ app.use((req, res, next) => {
 if (isMainModule(import.meta.url)) {
   const port = process.env['PORT'] || 4000;
   app.listen(port, () => console.log(`Listening on http://localhost:${port}`));
+  // Payments whose guest did not come back, on the server's Stripe account (ADR 18, decision 5).
+  if (process.env['STRIPE_KEY']) startSettling();
 }
 
 // The Angular CLI's dev server and build import this handler.

@@ -864,6 +864,7 @@ test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers
         'metadata[adults]': '3',
         'metadata[children]': '0',
         'metadata[attempt]': 'e2e-attempt',
+        'metadata[language]': 'en',
         success_url: 'http://localhost:4000/en/booking-confirmation?session={CHECKOUT_SESSION_ID}',
       },
     });

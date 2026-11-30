@@ -22,6 +22,7 @@ describe('a session returned from Checkout', () => {
     amount_total: 137_450,
     currency: 'eur',
     payment_intent: 'pi_1',
+    expires_at: 0,
     metadata,
     url: null,
   });
@@ -32,6 +33,7 @@ describe('a session returned from Checkout', () => {
     adults: '2',
     children: '1',
     attempt: 'a1b2c3d4',
+    language: 'en',
   };
 
   it('names the hold the server created it for, and nothing for another', () => {
@@ -42,6 +44,7 @@ describe('a session returned from Checkout', () => {
       adults: 2,
       children: 1,
       attempt: 'a1b2c3d4',
+      language: 'en',
     });
     expect(holdOf(session({ booking: '70000001' }))).toBeNull();
   });
