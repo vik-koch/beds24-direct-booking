@@ -30,19 +30,14 @@ Der Server ist bei einem Hosting-Anbieter gemietet, der für uns als Auftragsver
 
 ## Was in Ihrem Browser bleibt
 
-Die Website merkt sich zwei Einstellungen in Ihrem Browser: die Saison, wenn Sie sie wechseln oder
-einen Link zu einer Woche einer anderen Saison öffnen, und die Kalenderansicht, wenn Sie sie wählen.
-Beide braucht sie, um die Website so zu zeigen, wie Sie sie aufgerufen haben, daher fragen wir nicht
-um Einwilligung (§ 165 Abs. 3 Telekommunikationsgesetz 2021).
+Die Website behält in Ihrem Browser, was sie braucht, um sich so zu zeigen, wie Sie sie aufgerufen
+haben, daher fragen wir nicht um Einwilligung (§ 165 Abs. 3 Telekommunikationsgesetz 2021):
 
-| Name     | Art              | Was es enthält                                                | Wie lange                                                           |
-| -------- | ---------------- | ------------------------------------------------------------- | ------------------------------------------------------------------- |
-| „season“ | Lokaler Speicher | Die gezeigte Saison und den Tag, an dem sie gespeichert wurde | 30 Tage beachtet, danach beim nächsten Besuch ersetzt oder gelöscht |
-| „view“   | Cookie           | Dass Sie im Buchungsfeld den Kalender gewählt haben           | Höchstens 30 Tage                                                   |
-
-Wählen Sie wieder die Liste, löscht die Website das Cookie. Beides bleibt in Ihrem Browser und wird
-an niemanden sonst geschickt; das Cookie liest neben der Seite selbst nur unser Server, um sie
-gleich in Ihrer Ansicht zu zeigen.
+| Name      | Art              | Was es enthält                                                                                                              | Wie lange                                                           |
+| --------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| „season“  | Lokaler Speicher | Die gezeigte Saison und den Tag, an dem sie gespeichert wurde                                                               | 30 Tage beachtet, danach beim nächsten Besuch ersetzt oder gelöscht |
+| „view“    | Cookie           | Dass Sie im Buchungsfeld den Kalender gewählt haben                                                                         | Höchstens 30 Tage                                                   |
+| „booking“ | Sitzungsspeicher | Ihre Angaben im Buchungsformular und eine zufällige Kennung, mit der unser Server eine nicht bezahlte Woche wieder freigibt | Bis die Buchung bezahlt ist oder Sie den Tab schließen              |
 
 ## Wenn Sie buchen
 

@@ -1,16 +1,19 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  PLATFORM_ID,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { form, FormField, FormRoot, validate } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  lucideArrowLeft,
-  lucideBedDouble,
-  lucideCalendar,
-  lucideChevronDown,
-  lucideClock,
-  lucideRuler,
-  lucideSparkles,
-} from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideCalendar, lucideChevronDown, lucideClock } from '@ng-icons/lucide';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
@@ -19,22 +22,24 @@ import type { Listing } from '../beds24/client';
 import type { Question } from '../beds24/questions';
 import type { Capacity, FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
-import { placesOf, srcset } from '../content/names';
 import type { Texts } from '../content/schema';
 import {
   answerRules,
-  blank,
   countries,
   guestFields,
   inputOf,
+  keepInTab,
+  keptInTab,
+  keptKey,
   phoneExample,
+  restored,
+  restoreScript,
   type Answers,
 } from './answers';
 import { Choice, fits, seasonOf, taxed, taxFor } from './choice';
-import { Files } from './files';
-import { Season } from './season';
 import { heading } from './shell';
-import { addDays, address, fill, formatMoney, isDay, LANGUAGE, TEXTS } from './texts';
+import { Summary } from './summary';
+import { address, count, fill, isDay, LANGUAGE, TEXTS } from './texts';
 
 // A date and a time are short: each takes half a row.
 const pickerIcons: Record<string, string> = { date: 'lucideCalendar', time: 'lucideClock' };
@@ -53,7 +58,7 @@ const pairs = [
   selector: 'app-book',
   imports: [
     NgIcon,
-    Files,
+    Summary,
     FormRoot,
     FormField,
     HlmFieldImports,
@@ -61,17 +66,7 @@ const pairs = [
     HlmTextarea,
     HlmCheckbox,
   ],
-  providers: [
-    provideIcons({
-      lucideArrowLeft,
-      lucideBedDouble,
-      lucideCalendar,
-      lucideChevronDown,
-      lucideClock,
-      lucideRuler,
-      lucideSparkles,
-    }),
-  ],
+  providers: [provideIcons({ lucideArrowLeft, lucideCalendar, lucideChevronDown, lucideClock })],
   template: `
     <div class="column apartment">
       <a class="back" [href]="choice.link(back)"
@@ -81,7 +76,15 @@ const pairs = [
       >
       <h1 class="headline">{{ heading }}</h1>
       @if (problem) {
+        @if (retry()) {
+          <p class="spartan-field-error mt-6" role="alert">{{ failed }}</p>
+        }
         <p class="text-ink-soft mt-6">{{ problem }}</p>
+        @if (retry(); as retry) {
+          <p class="mt-6">
+            <a class="button" [href]="retry">{{ texts.book.retry }}</a>
+          </p>
+        }
       } @else {
         @if (failed) {
           <!-- An error's look, as the fields' own. -->
@@ -182,95 +185,30 @@ const pairs = [
               }
             }
           </div>
-          <div class="summary">
-            <div class="summary-picture">
-              @for (shown of place; track $index) {
-                @let picture = shown.picture;
-                <img
-                  class="season-picture"
-                  [attr.data-for]="shown.season"
-                  [appFiles]="{
-                    sizes: '(min-width: 64rem) 24rem, 100vw',
-                    srcset: srcset(picture),
-                    src: picture.sources[0].url,
-                  }"
-                  [width]="picture.width"
-                  [height]="picture.height"
-                  [alt]="picture.alt[language.code]"
-                  loading="lazy"
-                />
-                @if (picture.generated) {
-                  <span class="ai-label season-picture" [attr.data-for]="shown.season"
-                    ><ng-icon name="lucideSparkles" aria-hidden="true" />{{
-                      texts.apartment.generated
-                    }}</span
-                  >
-                }
-              }
-            </div>
-            <div class="summary-text">
-              <h2>{{ name }}</h2>
-              @if (listing; as listing) {
-                <ul class="facts">
-                  @if (listing.bedrooms) {
-                    <li>
-                      <ng-icon name="lucideBedDouble" aria-hidden="true" />{{
-                        count(texts.apartment.bedrooms, listing.bedrooms)
-                      }}
-                    </li>
-                  }
-                  <li>
-                    <ng-icon name="lucideRuler" aria-hidden="true" />{{
-                      fill(texts.weeks.size.shown, { size: listing.size })
-                    }}
-                  </li>
-                </ul>
-              }
-              <dl class="dates card-part">
-                @for (end of ends; track end.label) {
-                  <div>
-                    <dt>{{ end.label }}</dt>
-                    <dd>{{ end.day }}</dd>
-                    @if (end.time) {
-                      <dd class="time">{{ end.time }}</dd>
-                    }
-                  </div>
-                }
-                <div class="guests">
-                  <dt>{{ texts.panel.guests }}</dt>
-                  <dd>{{ guests }}</dd>
-                </div>
-              </dl>
-              <dl class="total card-part">
-                <div>
-                  <dt>{{ texts.book.rent }}</dt>
-                  <dd>{{ money(price) }}</dd>
-                </div>
-                @if (tax !== null) {
-                  <div>
-                    <dt>{{ texts.book.tax }}</dt>
-                    <dd>{{ money(tax) }}</dd>
-                  </div>
-                }
-                <div class="sum">
-                  <dt>{{ texts.panel.total }}</dt>
-                  <dd>{{ money(price + (tax ?? 0)) }}</dd>
-                </div>
-              </dl>
-              @let terms = texts.book.terms.text.split('{link}');
-              <p class="terms">
-                {{ terms[0]
-                }}<a [href]="choice.link(texts.book.terms.link.href)">{{
-                  texts.book.terms.link.text
-                }}</a
-                >{{ terms[1] }}
-              </p>
-              <!-- Enter in a field presses it too. -->
-              <button type="submit" class="button wide" (click)="pressed.set(true)">
-                {{ texts.book.submit }}
-              </button>
-            </div>
-          </div>
+          <app-summary
+            [slug]="slug"
+            [arrival]="arrival"
+            [adults]="choice.adults()"
+            [children]="choice.children()"
+            [asksChildren]="limits?.asksChildren ?? true"
+            [listing]="listing"
+            [currency]="weeks!.currency"
+            [lines]="lines"
+          >
+            @let terms = texts.book.terms.text.split('{link}');
+            <p class="terms">
+              {{ terms[0]
+              }}<a [href]="choice.link(texts.book.terms.link.href)">{{
+                texts.book.terms.link.text
+              }}</a
+              >{{ terms[1] }}
+            </p>
+            <!-- Enter in a field presses it too. -->
+            <button type="submit" class="button wide" (click)="pressed.set(true)">
+              {{ texts.book.submit }}
+            </button>
+          </app-summary>
+          <input type="hidden" name="attempt" [value]="kept.attempt" />
         </form>
       }
     </div>
@@ -352,55 +290,10 @@ const pairs = [
         white-space: pre-wrap;
       }
 
-      .summary {
-        overflow: clip;
-      }
-
-      .summary-picture {
-        aspect-ratio: 5 / 2;
-        border-radius: 0;
-      }
-
-      .summary-text {
-        h2 {
-          margin: 0;
-          line-height: 1.2;
-        }
-
-        .facts {
-          margin-top: 0.5rem;
-        }
-
-        .terms {
-          margin-top: 1rem;
-          color: var(--color-ink-soft);
-          font-size: 0.875rem;
-        }
-      }
-
-      /* Arrival and departure side by side, each its day and its hours; the guests below. */
-      .dates {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.75rem 1rem;
-        font-size: 0.9375rem;
-
-        dt,
-        .time {
-          color: var(--color-ink-soft);
-        }
-
-        dt + dd {
-          font-weight: var(--font-weight-medium);
-        }
-
-        .guests {
-          grid-column: 1 / -1;
-
-          dd {
-            font-weight: var(--font-weight-normal);
-          }
-        }
+      .terms {
+        margin-top: 1rem;
+        color: var(--color-ink-soft);
+        font-size: 0.875rem;
       }
     }
   `,
@@ -411,25 +304,15 @@ export class Book {
   protected readonly inputOf = inputOf;
   protected readonly pickerIcons = pickerIcons;
   protected readonly language = inject(LANGUAGE);
-  protected readonly srcset = srcset;
   protected readonly choice = inject(Choice);
   private readonly route = inject(ActivatedRoute).snapshot;
   protected readonly heading = heading(this.texts, this.route);
-  private readonly slug: string = this.route.params['slug'];
-  private readonly apartment = site.apartments.find(({ slug }) => slug === this.slug)!;
-  protected readonly name = this.apartment.name;
-  // The first place's pictures, of one season each where the gallery has two.
-  protected readonly place = placesOf(this.apartment.pictures, inject(Season).names)[0];
+  protected readonly slug: string = this.route.params['slug'];
+  protected readonly name = site.apartments.find(({ slug }) => slug === this.slug)!.name;
+  private readonly count = count(this.language.tag);
 
-  private readonly plural = new Intl.PluralRules(this.language.tag);
-  // A count and its noun stay on one line.
-  protected readonly count = (forms: { one: string; other: string }, count: number) =>
-    fill(this.plural.select(count) === 'one' ? forms.one : forms.other, { count }).replaceAll(
-      ' ',
-      ' ',
-    );
-
-  private readonly weeks: FreeWeeks | null = this.route.data['weeks'];
+  protected readonly weeks: FreeWeeks | null = this.route.data['weeks'];
+  protected readonly limits = this.weeks?.capacities[this.slug];
   protected readonly questions: Question[] = this.route.data['questions'] ?? [];
   protected readonly listing: Listing | null = this.route.data['listing'];
   // Fields that share a row when Beds24 asks them one after the other, the first starting it: a
@@ -448,28 +331,32 @@ export class Book {
       this.questions[this.questions.findIndex((q) => q.key === key) + 1].key,
     ]),
   );
-  private readonly arrival = this.route.queryParamMap.get('arrival') ?? '';
+  protected readonly arrival = this.route.queryParamMap.get('arrival') ?? '';
   // What the server says of a post that booked nothing; a week taken meanwhile replaces the form.
   private readonly returned = this.route.queryParamMap.get('problem') ?? '';
   protected readonly failed = Object.hasOwn(this.texts.book.failed, this.returned)
     ? this.texts.book.failed[this.returned as keyof Texts['book']['failed']]
     : null;
-  protected readonly ends: { label: string; day: string; time: string | null }[];
-  protected readonly guests: string;
-  protected readonly price: number;
-  protected readonly tax: number | null;
+  private readonly price: number;
+  protected readonly lines: { label: string; amount: number }[];
   protected readonly problem: string | null;
   protected readonly back: string;
 
   private readonly element = viewChild<ElementRef<HTMLFormElement>>('element');
   protected readonly pressed = signal(false);
+  // The way back to try again, where it failed for a week this tab holds.
+  protected readonly retry = signal<string | null>(null);
   private readonly countryNames = new Intl.DisplayNames(this.language.tag, { type: 'region' });
   // The countries by their names in the page's language, the value Beds24's code.
   private readonly countryOptions = countries
     .map((value) => ({ value, text: this.countryNames.of(value) ?? value }))
     .sort((a, b) => a.text.localeCompare(b.text, this.language.tag));
+  // The tab's answers to this apartment's questions, as sent before, and its attempt.
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly document = inject(DOCUMENT);
+  protected readonly kept = keptInTab(this.browser);
   protected readonly answers = form(
-    signal<Answers>(blank(this.questions)),
+    signal<Answers>(restored(this.questions, this.kept.answers)),
     // The answers are checked once the button is pressed, then as the guest types. An error shown
     // on leaving a field would push the button down under a pointer pressing it, and the press
     // would be lost.
@@ -486,6 +373,9 @@ export class Book {
       submission: {
         // The server books the week and sends the guest on to pay.
         action: async () => {
+          this.kept.posted = `${this.slug} ${this.arrival}`;
+          delete this.kept.tried;
+          keepInTab(this.kept);
           this.element()!.nativeElement.submit();
           return undefined;
         },
@@ -500,58 +390,67 @@ export class Book {
   );
 
   constructor() {
-    const limits = this.weeks?.capacities[this.slug];
+    const { limits } = this;
     const [adults, children] = [this.choice.adults(), this.choice.children()];
-    // Where the apartment asks for no children, they are guests like the adults.
-    const plain = limits && !limits.asksChildren;
-    this.guests = plain
-      ? this.count(this.texts.weeks.guests, adults + children)
-      : new Intl.ListFormat(this.language.tag).format([
-          this.count(this.texts.panel.adults, adults),
-          ...(children ? [this.count(this.texts.book.children, children)] : []),
-        ]);
     const season = this.weeks && seasonOf(this.weeks, this.arrival);
     const valid = this.weeks ? !!season : isDay(this.arrival);
     this.price =
       season?.weeks.find(({ arrival }) => arrival === this.arrival)?.prices[0] ?? Number.NaN;
-    this.tax =
+    const tax =
       this.weeks?.tax && limits ? taxFor(this.weeks.tax, taxed(limits, adults, children)) : null;
-    const dates = new Intl.DateTimeFormat(this.language.tag, {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
-    const { from, until } = this.listing?.checkIn ?? { from: null, until: null };
-    const times = this.texts.book.times;
-    const checkOut = this.listing?.checkOut;
-    this.ends = valid
-      ? [
-          {
-            label: this.texts.book.arrival,
-            day: dates.format(new Date(this.arrival)),
-            time:
-              from && until
-                ? fill(times.both, { from, until })
-                : from
-                  ? fill(times.from, { from })
-                  : until
-                    ? fill(times.until, { until })
-                    : null,
-          },
-          {
-            label: this.texts.book.departure,
-            day: dates.format(new Date(addDays(this.arrival, 7))),
-            time: checkOut ? fill(times.until, { until: checkOut }) : null,
-          },
-        ]
-      : [];
+    this.lines = [
+      { label: this.texts.book.rent, amount: this.price },
+      ...(tax === null ? [] : [{ label: this.texts.book.tax, amount: tax }]),
+      { label: this.texts.panel.total, amount: this.price + (tax ?? 0) },
+    ];
     this.problem = this.problemOf(valid, limits, adults, children);
+    if (this.browser) this.keep();
+    else
+      // The kept answers, in the fields before the page is painted.
+      this.document.body.appendChild(
+        Object.assign(this.document.createElement('script'), {
+          textContent: restoreScript(
+            this.questions.map((question) => [
+              `answer-${question.key}`,
+              keptKey(question),
+              inputOf(question) === 'checkbox',
+            ]),
+          ),
+        }),
+      );
     // The apartment's panel shows the week chosen, as blocked where it is no longer free.
     const page = address(this.language, 'apartment', this.slug);
     // Its season is the one shown when it is followed.
     this.back = `${page}${valid ? `?arrival=${this.arrival}` : ''}#booking`;
+  }
+
+  // Every change is kept for the tab. A week this tab's last post holds, which the page shows as
+  // taken, is freed by the way back from Stripe Checkout: at once, or by the guest's retry where
+  // that way back failed.
+  private keep() {
+    effect(() => {
+      const value = this.answers().value();
+      for (const question of this.questions)
+        this.kept.answers[keptKey(question)] = value[question.key];
+      keepInTab(this.kept);
+    });
+    if (this.kept.posted !== `${this.slug} ${this.arrival}`) return;
+    // A post answered with a problem holds nothing, unless it is the way back that failed.
+    if (this.returned && this.returned !== 'busy') {
+      delete this.kept.posted;
+      return keepInTab(this.kept);
+    }
+    if (this.problem !== this.texts.book.taken) return;
+    const url = new URL(this.document.location.href);
+    url.searchParams.delete('problem');
+    url.searchParams.set('cancelled', this.kept.attempt);
+    if (this.returned) return void afterNextRender(() => this.retry.set(url.pathname + url.search));
+    // Once on its own, so that a hold of someone else's, of which there is nothing to free, does
+    // not send the step round again; the hold stays the tab's for a retry.
+    if (this.kept.tried === this.kept.posted) return;
+    this.kept.tried = this.kept.posted;
+    keepInTab(this.kept);
+    afterNextRender(() => this.document.location.replace(url));
   }
 
   // Why the stay cannot be booked here, if it cannot. Without Beds24 it goes unchecked, and the
@@ -572,10 +471,6 @@ export class Book {
         guests: this.count(this.texts.weeks.guests, limits.maxPeople),
       });
     return null;
-  }
-
-  protected money(amount: number) {
-    return formatMoney(this.language.tag, this.weeks!.currency, amount);
   }
 
   protected labelOf(question: Question) {

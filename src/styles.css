@@ -717,10 +717,10 @@
     }
   }
 
-  /* The headings of an apartment's page and its booking step, and a map's section after an
-     apartment's or a content page's text: the map runs edge to edge, its heading stays in the
-     column. */
-  :is(.apartment, .map-section) {
+  /* The headings of an apartment's page, its booking step and the confirmation, and a map's
+     section after an apartment's or a content page's text: the map runs edge to edge, its heading
+     stays in the column. */
+  :is(.apartment, .confirmation, .map-section) {
     --size-heading: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
 
     h2 {
@@ -766,7 +766,8 @@
     }
   }
 
-  /* A stay's price, its tax and their total: in the booking panel and on the booking step. */
+  /* A stay's price, its tax and their total: in the booking panel and on the booking step; the
+     amount paid on the confirmation. */
   .total {
     font-size: 0.9375rem;
 
@@ -794,6 +795,12 @@
 
       dt {
         color: var(--color-ink);
+      }
+
+      /* Alone, as the amount paid, below the card's line already. */
+      &:only-child {
+        margin-top: 0;
+        border-top: 0;
       }
     }
   }

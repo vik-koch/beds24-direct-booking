@@ -541,6 +541,8 @@ export const textsSchema = z.strictObject({
     failed: z.strictObject({ busy: text, limit: text, answers: text }),
     // The apartment takes no booking on the site, or Beds24 cannot be reached.
     unavailable: text,
+    // The button that tries the way back from Stripe Checkout again, where it failed.
+    retry: text,
     back: text,
     // Beside an optional field's label.
     optional: text,
@@ -576,15 +578,27 @@ export const textsSchema = z.strictObject({
     rent: text,
     tax: text,
     // The invoice's lines, which Beds24's confirmation and Stripe's page show as they are: the
-    // rent of the {apartment} for its {stay}, arrival to departure, and the tourist tax, whose
-    // count says per how many adults and nights.
-    lines: z.strictObject({ rent: text, tax: text }),
+    // rent of the {apartment} for its {stay}, arrival to departure, the tourist tax, whose count
+    // says per how many adults and nights, and the payment, which only Beds24's shows.
+    lines: z.strictObject({ rent: text, tax: text, payment: text }),
     // A line beside the button with the rental terms linked in place of {link}.
     terms: z.strictObject({
       text: text.refine((value) => value.split('{link}').length === 2, 'needs {link} once'),
       link: z.strictObject({ text, href }),
     }),
     submit: text,
+  }),
+  // The return from Stripe Checkout: a booking paid and confirmed; one paid but not yet recorded
+  // in Beds24, which the server retries on a reload; an address that proves no paid booking; and
+  // Stripe out of reach. Below the stay, the amount paid and Beds24's {number} of the booking.
+  confirmation: z.strictObject({
+    confirmed: z.strictObject({ title: text, text }),
+    pending: z.strictObject({ title: text, text }),
+    unknown: text,
+    unreachable: text,
+    paid: text,
+    number: text.refine((value) => value.split('{number}').length === 2, 'needs {number} once'),
+    home: text,
   }),
   placeholder: text,
   notFound: z.strictObject({ title: text, text, home: text }),

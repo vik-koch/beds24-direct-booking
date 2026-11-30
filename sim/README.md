@@ -30,10 +30,12 @@ is described in [`data.json`](data.json); the decisions behind the simulator are
 | `GET /v2/authentication/token` | For the header `refreshToken: simulator`, a new access token valid for 24 hours. |
 | `GET /v2/inventory/rooms/calendar` | Per room the compressed date ranges between `startDate` and `endDate`, with the fields whose `include*` parameter is passed; `roomId` and `propertyId` filter. A held booking takes its nights out. |
 | `GET /v2/inventory/rooms/offers` | Per room, for `arrival` and `departure`, one offer when the stay is a Saturday-to-Saturday week, every night free and priced, beyond the lead time and within the room's guest limits (`numAdults`, `numChildren`); otherwise the room without `offers`. The price is the sum of the nights times the booking page multiplier, whatever the mix of guests. `roomId` and `propertyId` filter. |
+| `GET /v2/bookings` | The bookings made through the API whose `id` is given, with `invoiceItems` and `infoItems` when their `include*` parameter is `true`. Each also says how often Beds24 would have sent the guest a confirmation (`notified`), which Beds24 does not. |
 | `POST /v2/bookings` | Per item, a new booking or a change to one by its `id`: status, price, invoice and info items, `notifyGuest` counted. A `new` or `confirmed` booking holds its nights; with `checkAvailability` a night already taken refuses it. |
 | `POST /v1/checkout/sessions` | A Stripe Checkout Session from a form-encoded body: `mode`, `success_url` and `line_items` with `price_data` are required; `amount_total` is their sum. It is open for 24 hours or until `expires_at`, and its `url` is the simulated checkout page. |
 | `GET /v1/checkout/sessions/{id}` | The session, `expired` once its expiry time has passed. |
 | `POST /v1/checkout/sessions/{id}` | Merges `metadata` into the session's; an empty value removes its key. |
+| `POST /v1/checkout/sessions/{id}/expire` | Expires an open session; any other answers 400, as Stripe does. |
 | `GET /v1/checkout/sessions` | The sessions, newest first, by `status` and `created` (`gt`, `gte`, `lt`, `lte`), in pages of `limit` (10, at most 100) after `starting_after`. |
 | `GET /simulated-checkout/{id}` | The guest's checkout page, plainly marked as simulated, in German or English by the session's `locale`. Paying completes the session and redirects to `success_url`, with `{CHECKOUT_SESSION_ID}` replaced; cancelling redirects to `cancel_url` and leaves the session open; letting it expire shows it expired. |
 

@@ -400,6 +400,11 @@ talks to Stripe directly; Beds24 is told afterwards.
   gives `status: complete`, `payment_status: paid`, `amount_total` and the metadata. A plain test
   card and a 3-D Secure test card, its challenge passed, both worked. From the booking to
   `confirmed` in Beds24 took about ten seconds.
+- **The way back** (documented, not checked): Stripe fills in `{CHECKOUT_SESSION_ID}` only in
+  `success_url`, not in `cancel_url`, so the site gives the cancel address a token of its own, which
+  it also sets in the session's metadata. An open session can be expired
+  (`POST /v1/checkout/sessions/{id}/expire`); Stripe refuses one that is no longer open, such as one
+  paid meanwhile.
 
 ## What follows for the site
 
@@ -420,9 +425,9 @@ talks to Stripe directly; Beds24 is told afterwards.
 - **One token does everything,** with the five scopes above, renewed from a refresh token. It can
   change any booking, so Beds24's IP allowlist limits it to the server's address.
 - **The simulator's surface is small:** `authentication/details` and the token refresh,
-  `properties`, `calendar`, `offers`, `POST /bookings`, and Stripe's Checkout Sessions with a fake
-  checkout page. Its data includes a week with unequal daily prices, a taken week and a week inside
-  the lead time.
+  `properties`, `calendar`, `offers`, `GET` and `POST /bookings`, and Stripe's Checkout Sessions
+  with a fake checkout page. Its data includes a week with unequal daily prices, a taken week and a
+  week inside the lead time.
 
 ## Not verified
 

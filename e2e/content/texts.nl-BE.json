@@ -201,6 +201,7 @@
       "answers": "Sommige antwoorden konden niet worden overgenomen; er is niets geboekt. Vul het formulier opnieuw in."
     },
     "unavailable": "Dit appartement is op dit moment niet online te boeken.",
+    "retry": "Opnieuw proberen",
     "back": "Terug naar {apartment}",
     "optional": "optioneel",
     "choose": "Kies…",
@@ -292,7 +293,8 @@
     "tax": "Toeristenbelasting",
     "lines": {
       "rent": "{apartment}, {stay}",
-      "tax": "Toeristenbelasting"
+      "tax": "Toeristenbelasting",
+      "payment": "Betaald met kaart"
     },
     "terms": {
       "text": "Wie boekt, aanvaardt de {link}.",
@@ -302,6 +304,21 @@
       }
     },
     "submit": "Boeken en betalen"
+  },
+  "confirmation": {
+    "confirmed": {
+      "title": "Uw boeking is bevestigd",
+      "text": "Dank u. Uw betaling is binnen en de week is van u. De boekingsbevestiging is per e-mail onderweg."
+    },
+    "pending": {
+      "title": "Uw betaling is binnen",
+      "text": "Dank u. Uw boeking wordt nog afgerond; daarna volgt de boekingsbevestiging per e-mail. Is ze er morgen nog niet, schrijf ons dan."
+    },
+    "unknown": "Op dit adres staat geen betaalde boeking.",
+    "unreachable": "Uw betaling kan nu niet worden gecontroleerd. Laad deze pagina over een paar minuten opnieuw.",
+    "paid": "Betaald",
+    "number": "Boekingsnummer {number}",
+    "home": "Naar de startpagina"
   },
   "placeholder": "Deze pagina wordt nog gemaakt.",
   "notFound": {

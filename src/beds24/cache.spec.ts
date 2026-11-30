@@ -25,6 +25,19 @@ describe('cached', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('renews on request with an answer asked after the request, also behind a running call', async () => {
+    let calls = 0;
+    const get = cached(async () => ++calls, 100, 1000, 50, now);
+    expect(await get()).toBe(1);
+    expect(await get.renew()).toBe(2);
+    expect(await get()).toBe(2);
+    // A stale answer starts a call behind it, which may predate the change.
+    time = 150;
+    expect(await get()).toBe(2);
+    expect(await get.renew()).toBe(4);
+    expect(await get()).toBe(4);
+  });
+
   it('keeps the last good answer while Beds24 fails, until it is too old', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let fail = false;

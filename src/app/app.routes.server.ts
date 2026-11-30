@@ -4,7 +4,7 @@ import site from '../content/generated/site';
 // Pages with listings are rendered per request, the others once at build time.
 export const serverRoutes: ServerRoute[] = [
   ...site.languages.flatMap(({ code, paths }) =>
-    ['confirmation', 'credits', ...site.pages].map((page) => ({
+    ['credits', ...site.pages].map((page) => ({
       path: `${code}/${paths[page]}`,
       renderMode: RenderMode.Prerender as const,
     })),
@@ -22,6 +22,12 @@ export const serverRoutes: ServerRoute[] = [
     path: `${code}/${paths.apartments}/*`,
     renderMode: RenderMode.Server as const,
     headers: { Vary: 'Cookie' },
+  })),
+  // It records a payment, and shows a booking no cache may keep.
+  ...site.languages.map(({ code, paths }) => ({
+    path: `${code}/${paths.confirmation}`,
+    renderMode: RenderMode.Server as const,
+    headers: { 'Cache-Control': 'no-store' },
   })),
   { path: '**', renderMode: RenderMode.Server },
 ];

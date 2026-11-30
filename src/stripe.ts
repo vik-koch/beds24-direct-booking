@@ -8,17 +8,40 @@ const locales = (
 export const localeOf = (tag: string) =>
   [tag, tag.split('-')[0]].find((one) => locales.includes(one)) ?? 'auto';
 
-// An amount in the currency's smallest unit, as Stripe takes it: cents, or yen as they are.
-export const minorUnits = (amount: number, currency: string) => {
-  const { maximumFractionDigits = 2 } = new Intl.NumberFormat('en', {
-    style: 'currency',
-    currency,
-  }).resolvedOptions();
-  return Math.round(amount * 10 ** maximumFractionDigits);
-};
+// An amount in the currency's smallest unit, as Stripe takes it, and back: cents, or yen as
+// they are.
+const scale = (currency: string) =>
+  10 **
+  (new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+    .maximumFractionDigits ?? 2);
+export const minorUnits = (amount: number, currency: string) =>
+  Math.round(amount * scale(currency));
+export const majorUnits = (amount: number, currency: string) => amount / scale(currency);
+
+// What the server sets in a session's metadata, so that the return can trust it: the booking, its
+// stay with the guests as chosen, and the attempt, the token of the guest's tab.
+export interface Hold {
+  booking: number;
+  roomId: number;
+  arrival: string;
+  adults: number;
+  children: number;
+  attempt: string;
+}
+
+export interface Session {
+  id: string;
+  status: 'open' | 'complete' | 'expired';
+  payment_status: 'paid' | 'unpaid' | 'no_payment_required';
+  amount_total: number;
+  currency: string;
+  payment_intent: string | null;
+  metadata: Record<string, string | undefined>;
+  url: string | null;
+}
 
 export interface Checkout {
-  booking: number;
+  hold: Hold;
   currency: string;
   charges: Charge[];
   // The page's language tag, such as de-AT.
@@ -30,10 +53,34 @@ export interface Checkout {
   cancel: string;
 }
 
+// A call on Checkout Sessions with the restricted key; a read answers null where Stripe has no
+// such session. An error names only what was asked, never a session's ID, which opens its
+// confirmation.
+async function call<T>(path: string, what: string, fields?: URLSearchParams): Promise<T | null> {
+  const key = process.env['STRIPE_KEY'];
+  if (!key) throw new Error('STRIPE_KEY is not set: the restricted key of the Stripe account');
+  const response = await fetch(
+    `${process.env['STRIPE_URL'] || 'https://api.stripe.com'}/v1/checkout/sessions${path}`,
+    {
+      method: fields ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${key}` },
+      body: fields,
+      signal: AbortSignal.timeout(10_000),
+    },
+  ).catch(() => {
+    throw new Error(`Stripe did not answer ${what}`);
+  });
+  if (response.status === 404 && !fields) return null;
+  if (!response.ok) throw new Error(`Stripe answered ${response.status} to ${what}`);
+  return response.json().catch(() => {
+    throw new Error(`Stripe answered ${what} unreadably`);
+  }) as Promise<T>;
+}
+
 // A Checkout Session for the booking's charges, by card, open for about 30 minutes (ADR 18): the
-// address of Stripe's page. An error names only the booking.
+// address of Stripe's page.
 export async function createCheckout({
-  booking,
+  hold,
   currency,
   charges,
   language,
@@ -41,15 +88,18 @@ export async function createCheckout({
   success,
   cancel,
 }: Checkout) {
-  const key = process.env['STRIPE_KEY'];
-  if (!key) throw new Error('STRIPE_KEY is not set: the restricted key of the Stripe account');
   const fields = new URLSearchParams({
     mode: 'payment',
     'payment_method_types[0]': 'card',
     locale: localeOf(language),
     customer_email: email,
-    client_reference_id: String(booking),
-    'metadata[booking]': String(booking),
+    client_reference_id: String(hold.booking),
+    'metadata[booking]': String(hold.booking),
+    'metadata[room]': String(hold.roomId),
+    'metadata[arrival]': hold.arrival,
+    'metadata[adults]': String(hold.adults),
+    'metadata[children]': String(hold.children),
+    'metadata[attempt]': hold.attempt,
     // Stripe takes 30 minutes at least, counted from its own clock: a minute more.
     expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
     success_url: `${success}?session={CHECKOUT_SESSION_ID}`,
@@ -62,20 +112,52 @@ export async function createCheckout({
     fields.set(`${line}[price_data][unit_amount]`, String(minorUnits(amount, currency)));
     fields.set(`${line}[price_data][product_data][name]`, description);
   });
-  const what = `a checkout for booking ${booking}`;
-  const response = await fetch(
-    `${process.env['STRIPE_URL'] || 'https://api.stripe.com'}/v1/checkout/sessions`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}` },
-      body: fields,
-      signal: AbortSignal.timeout(10_000),
-    },
-  ).catch(() => {
-    throw new Error(`Stripe did not answer ${what}`);
-  });
-  if (!response.ok) throw new Error(`Stripe answered ${response.status} to ${what}`);
-  const { url } = (await response.json().catch(() => ({}))) as { url?: string };
-  if (!url) throw new Error(`Stripe answered ${what} without its page`);
-  return url;
+  const what = `a checkout for booking ${hold.booking}`;
+  const session = await call<Session>('', what, fields);
+  if (!session?.url) throw new Error(`Stripe answered ${what} without its page`);
+  return session.url;
 }
+
+// The hold a session was created for, where the server created it.
+export function holdOf({ metadata }: Session): Hold | null {
+  const { booking, room, arrival, adults, children, attempt } = metadata;
+  return booking && room && arrival && adults && children && attempt
+    ? {
+        booking: Number(booking),
+        roomId: Number(room),
+        arrival,
+        adults: Number(adults),
+        children: Number(children),
+        attempt,
+      }
+    : null;
+}
+
+// Only an ID of Stripe's shape is asked for, so the address cannot name another path.
+export const readSession = (id: string) =>
+  /^cs_\w+$/.test(id) ? call<Session>(`/${id}`, 'a returned session') : Promise.resolve(null);
+
+// A mark in the session's metadata, such as that its payment is recorded.
+export const markSession = (id: string, mark: 'recorded' | 'released', booking: number) =>
+  call(
+    `/${id}`,
+    `the mark of booking ${booking}'s session`,
+    new URLSearchParams({ [`metadata[${mark}]`]: '1' }),
+  );
+
+// The unpaid session of a tab's attempt whose week is not yet freed. A session is open for 31
+// minutes, so one page of the last hour's holds it at a few dozen bookings a year.
+export const heldSession = async (attempt: string) =>
+  (
+    await call<{ data: Session[] }>(
+      `?created[gte]=${Math.floor(Date.now() / 1000) - 3600}&limit=100`,
+      "the last hour's sessions",
+    )
+  )?.data.find(
+    ({ metadata, payment_status }) =>
+      metadata['attempt'] === attempt && payment_status === 'unpaid' && !metadata['released'],
+  ) ?? null;
+
+// Stripe refuses a session that is no longer open, such as one paid meanwhile.
+export const expireSession = (id: string, booking: number) =>
+  call(`/${id}/expire`, `the expiry of booking ${booking}'s session`, new URLSearchParams());

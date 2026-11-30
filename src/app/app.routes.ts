@@ -5,12 +5,12 @@ import { loadPage } from '../content/generated/pages';
 import site from '../content/generated/site';
 import { loadTexts } from '../content/generated/texts';
 import type { Language } from '../content/schema';
+import { booked } from './booked';
 import { Credits } from './credits';
 import { weeks } from './free-weeks';
 import { Home } from './home';
 import { listing } from './listing';
 import { NotFound } from './not-found';
-import { Placeholder } from './placeholder';
 import { questions } from './questions';
 import { Shell } from './shell';
 import { TextPage } from './text-page';
@@ -54,7 +54,12 @@ const pages = ({ code, paths }: Language): Routes => [
       },
     ],
   },
-  { path: paths.confirmation, component: Placeholder, data: { page: 'confirmation' } },
+  {
+    path: paths.confirmation,
+    loadComponent: () => import('./confirmation').then((m) => m.Confirmation),
+    resolve: { booked },
+    data: { page: 'confirmation' },
+  },
   { path: paths.credits, component: Credits, data: { page: 'credits' } },
   ...site.pages.map((page) => ({
     path: paths[page],

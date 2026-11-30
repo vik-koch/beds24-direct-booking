@@ -177,3 +177,72 @@ export function keptAnswers(questions: Question[], answers: Answers, code: strin
     }),
   );
 }
+
+// What a tab keeps of its booking steps in sessionStorage, so that a guest who goes back, to
+// another week or apartment or from Stripe Checkout, finds their answers again: the answers as
+// typed, the tab's attempt, which frees the week its last post holds, that post's apartment and
+// week, and whether the step has gone the way back for it on its own. Kept until a booking is
+// paid; where the browser refuses the storage, the form starts empty.
+export interface Tab {
+  attempt: string;
+  answers: Answers;
+  posted?: string;
+  tried?: string;
+}
+const tabKey = 'booking';
+
+// The key an answer is kept under: a guest field's own, so that every apartment's form takes it,
+// and a property's question by its kind, wording and choices, so that the same question takes it
+// in any property, whichever of Beds24's slots it is in.
+export const keptKey = (question: Question) =>
+  'type' in question
+    ? JSON.stringify([question.type, question.label, question.choices ?? null])
+    : question.key;
+
+export function keptInTab(browser: boolean): Tab {
+  const fresh = { attempt: browser ? crypto.randomUUID() : '', answers: {} };
+  try {
+    const kept = browser && (JSON.parse(sessionStorage.getItem(tabKey) ?? 'null') as Tab | null);
+    return kept && kept.attempt ? kept : fresh;
+  } catch {
+    return fresh;
+  }
+}
+
+export function keepInTab(tab: Tab) {
+  try {
+    sessionStorage.setItem(tabKey, JSON.stringify(tab));
+  } catch {
+    // The form is sent all the same.
+  }
+}
+
+export function forgetTab() {
+  try {
+    sessionStorage.removeItem(tabKey);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+// The blank answers, with each kept one that the questions ask in the same kind.
+export function restored(questions: Question[], kept: Answers = {}): Answers {
+  const answers = blank(questions);
+  for (const question of questions) {
+    const value = kept[keptKey(question)];
+    if (typeof value === typeof answers[question.key]) answers[question.key] = value;
+  }
+  return answers;
+}
+
+// The inline script that puts the kept answers into the server's fields before the page is
+// painted, as restored() takes them: each field by its element's ID and kept key, a tick box by
+// the state its look follows; its tick follows with the application. Beds24's wording in the keys
+// cannot end the script.
+export const restoreScript = (fields: [id: string, key: string, box: boolean][]) =>
+  `(function(f){try{var a=JSON.parse(sessionStorage.getItem(${JSON.stringify(tabKey)})).answers;` +
+  `f.forEach(function(x){var v=a[x[1]],e=document.getElementById(x[0]);if(!e)return;` +
+  `if(x[2]){if(v===true)[e].concat([].slice.call(e.querySelectorAll("[data-state]")))` +
+  `.forEach(function(b){b.setAttribute("data-state","checked");` +
+  `if(b.getAttribute("role")==="checkbox")b.setAttribute("aria-checked","true")})}` +
+  `else if(typeof v==="string")e.value=v})}catch(e){}})(${JSON.stringify(fields).replaceAll('<', '\\u003c')})`;

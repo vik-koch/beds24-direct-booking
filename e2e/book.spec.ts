@@ -492,14 +492,22 @@ const postFromOwnAddress = (page: Page) =>
 
 // The free weeks a test may hold: the later season's last first, away from the weeks other tests
 // choose, as a hold shows in every page while the site's cache keeps it.
-const holdable = async (page: Page, path: string) => (await weeksOf(page, path, 'free')).reverse();
+// The page lists a week in more than one place.
+const holdable = async (page: Page, path: string) => [
+  ...new Set((await weeksOf(page, path, 'free')).reverse()),
+];
 
-// Books a free week of the apartment through its form. Other tests book the same apartments, so a
-// week taken meanwhile gives way to the next. The summary's total, and the week.
+// Books a free week of the apartment through its form. Other tests book the same apartments at
+// the same time, so each takes the later half of the holdable weeks in an order of its own, away
+// from the first free week other tests take, and a week taken meanwhile gives way to the next.
+// The summary's total, and the week.
 async function book(page: Page, path: string, lang: 'de' | 'en') {
   const step = `${path}/${lang === 'de' ? 'buchen' : 'book'}`;
   await postFromOwnAddress(page);
-  for (const arrival of await holdable(page, path)) {
+  const all = await holdable(page, path);
+  const later = all.slice(0, Math.ceil(all.length / 2)).sort(() => Math.random() - 0.5);
+  const weeks = [...later, ...all.slice(later.length)];
+  for (const arrival of weeks) {
     await page.goto(`${step}?arrival=${arrival}&adults=2`);
     if (!(await page.locator('main form').count())) continue;
     await expect(page.locator('html')).toHaveAttribute('data-started', '');
@@ -540,7 +548,9 @@ for (const [lang, path, confirmation] of [
         client_reference_id: String(booking),
         success_url: `http://localhost:4000${confirmation}?session={CHECKOUT_SESSION_ID}`,
       });
-      expect(session.cancel_url).toMatch(new RegExp(`^http://localhost:4000${path}\\?arrival=`));
+      const cancel = new URL(session.cancel_url);
+      expect(cancel.pathname).toBe(`${path}/${lang === 'de' ? 'buchen' : 'book'}`);
+      expect(cancel.searchParams.get('cancelled')).toBe(session.metadata.attempt);
       await expect(page.locator('.total strong')).toBeVisible();
     } finally {
       await cancel(request, booking);
@@ -658,3 +668,382 @@ test(
     }
   },
 );
+
+// A Checkout Session on the simulator, and a booking in its Beds24, as a test reads them.
+const sessionOf = async (request: APIRequestContext, id: string) =>
+  (
+    await request.get(`${sim}/v1/checkout/sessions/${id}`, {
+      headers: { Authorization: 'Bearer simulator' },
+    })
+  ).json();
+const bookingOf = async (request: APIRequestContext, id: number) => {
+  const answer = await request.get(`${sim}/v2/bookings?id=${id}&includeInvoiceItems=true`, {
+    headers: await token(request),
+  });
+  return ((await answer.json()) as { data: object[] }).data[0] as {
+    status: string;
+    invoiceItems: { type: string; amount: number; description: string }[];
+    notified: number;
+  };
+};
+const checkoutId = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;
+
+for (const [lang, path, heading, guests, paid] of [
+  ['de', '/de/wohnungen/laerche', 'Ihre Buchung ist bestätigt', '2 Erwachsene', 'Bezahlt'],
+  ['en', '/en/apartments/laerche', 'Your booking is confirmed', '2 adults', 'Paid'],
+] as const)
+  test(`a paid booking is confirmed once, however often its page loads (${lang})`, async ({
+    page,
+    request,
+  }) => {
+    const { arrival, total } = await book(page, path, lang);
+    const id = checkoutId(page);
+    const booking = Number((await sessionOf(request, id)).metadata.booking);
+    try {
+      await page.getByRole('button', { name: lang === 'de' ? /^Bezahlen/ : /^Pay/ }).click();
+      await page.waitForURL(/\?session=/);
+      expect(new URL(page.url()).searchParams.get('session')).toBe(id);
+      await expect(page.locator('main h1')).toHaveText(heading);
+      const card = page.locator('main .summary');
+      await expect(card.locator('h2')).toHaveText('Lärche');
+      await expect(card.locator('.guests dd')).toHaveText(guests);
+      await expect(card.locator('.dates')).toContainText(arrival.slice(0, 4));
+      await expect(card.locator('.sum dt')).toHaveText(paid);
+      expect(amountOf(await card.locator('.sum dd').innerText(), lang)).toBe(total);
+      await expect(card.locator('.booking-number')).toContainText(String(booking));
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await expect(page.locator('html')).toHaveAttribute('data-started', '');
+      expect(await page.evaluate(() => sessionStorage.getItem('booking'))).toBeNull();
+
+      const recorded = {
+        status: 'confirmed',
+        notified: 1,
+        invoiceItems: expect.arrayContaining([
+          expect.objectContaining({
+            type: 'payment',
+            amount: total,
+            description: lang === 'de' ? 'Kartenzahlung' : 'Paid by card',
+          }),
+        ]),
+      };
+      expect(await bookingOf(request, booking)).toMatchObject(recorded);
+      expect((await sessionOf(request, id)).metadata.recorded).toBe('1');
+      const reloaded = await page.reload();
+      expect(reloaded?.status()).toBe(200);
+      expect(reloaded?.headers()['cache-control']).toBe('no-store');
+      await expect(page.locator('main h1')).toHaveText(heading);
+      const after = await bookingOf(request, booking);
+      expect(after).toMatchObject(recorded);
+      expect(after.invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
+    } finally {
+      await cancel(request, booking);
+    }
+  });
+
+test("Checkout's way back frees the week and finds the step with the guest's answers", async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const id = checkoutId(page);
+  const booking = Number((await sessionOf(request, id)).metadata.booking);
+  try {
+    await page.getByRole('button', { name: 'Cancel and go back' }).click();
+    await page.waitForURL(/\/book\?/);
+    expect(new URL(page.url()).searchParams.has('cancelled')).toBe(false);
+    expect(new URL(page.url()).searchParams.get('arrival')).toBe(arrival);
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await expect(field(page, 'First name')).toHaveValue('Ada');
+    await expect(field(page, 'Country')).toHaveValue('GB');
+    expect((await sessionOf(request, id)).status).toBe('expired');
+    // The form stands again, the week not taken by the guest's own hold.
+    expect((await bookingOf(request, booking)).status).toBe('cancelled');
+  } finally {
+    await cancel(request, booking);
+  }
+});
+
+test("a guest back by the browser's button books the same week again", async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const first = await sessionOf(request, checkoutId(page));
+  let second: { metadata: { booking: string } } | null = null;
+  try {
+    await page.goBack();
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    await expect(field(page, 'Surname')).toHaveValue('Lovelace');
+    await page.locator('main button[type=submit]').click();
+    await page.waitForURL(/simulated-checkout/);
+    second = await sessionOf(request, checkoutId(page));
+    expect(second!.metadata).toMatchObject({ arrival, attempt: first.metadata.attempt });
+    expect((await sessionOf(request, first.id)).status).toBe('expired');
+    expect((await bookingOf(request, Number(first.metadata.booking))).status).toBe('cancelled');
+  } finally {
+    await cancel(request, Number(first.metadata.booking));
+    if (second) await cancel(request, Number(second.metadata.booking));
+  }
+});
+
+test(
+  'an unpaid, forged or missing session names no booking',
+  { tag: '@any-engine' },
+  async ({ page, request }) => {
+    const created = await request.post(`${sim}/v1/checkout/sessions`, {
+      headers: { Authorization: 'Bearer simulator' },
+      form: {
+        mode: 'payment',
+        'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': 100,
+        'metadata[booking]': '70000001',
+        success_url: 'http://localhost:4000/en/booking-confirmation',
+      },
+    });
+    const { id } = await created.json();
+    for (const query of [`?session=${id}`, '?session=cs_test_forged', '?session=../v2', '']) {
+      const answer = await page.goto(`/en/booking-confirmation${query}`);
+      expect(answer?.status()).toBe(200);
+      await expect(page.locator('main h1')).toHaveText('Booking confirmation');
+      await expect(page.locator('main p').first()).toHaveText(
+        'This address names no paid booking.',
+      );
+      await expect(page.locator('main .summary')).toHaveCount(0);
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  },
+);
+
+test(
+  'while Stripe cannot be reached the confirmation asks for a reload',
+  { tag: '@any-engine' },
+  async ({ page }) => {
+    const answer = await page.goto(
+      'http://localhost:4005/de/buchungsbestaetigung?session=cs_test_1',
+    );
+    expect(answer?.status()).toBe(503);
+    await expect(page.locator('main p').first()).toHaveText(
+      'Ihre Zahlung lässt sich gerade nicht prüfen. Bitte laden Sie diese Seite in ein paar Minuten neu.',
+    );
+  },
+);
+
+test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers', async ({
+  page,
+  request,
+}) => {
+  // A week of the test's own, held as the booking step holds it, and paid on the simulator.
+  const path = '/en/apartments/laerche';
+  let booking: number | null = null;
+  let arrival = '';
+  for (arrival of await holdable(page, path)) {
+    booking = await beds24(request, [
+      {
+        roomId: 9001012,
+        status: 'new',
+        arrival,
+        departure: weekAfter(arrival),
+        actions: { checkAvailability: true },
+      },
+    ]);
+    if (booking) break;
+  }
+  expect(booking).not.toBeNull();
+  try {
+    const created = await request.post(`${sim}/v1/checkout/sessions`, {
+      headers: { Authorization: 'Bearer simulator' },
+      form: {
+        mode: 'payment',
+        'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': 120_000,
+        'metadata[booking]': String(booking),
+        'metadata[room]': '9001012',
+        'metadata[arrival]': arrival,
+        'metadata[adults]': '3',
+        'metadata[children]': '0',
+        'metadata[attempt]': 'e2e-attempt',
+        success_url: 'http://localhost:4000/en/booking-confirmation?session={CHECKOUT_SESSION_ID}',
+      },
+    });
+    const { id } = await created.json();
+    await request.post(`${sim}/simulated-checkout/${id}`, {
+      form: { action: 'pay' },
+      maxRedirects: 0,
+    });
+    // The site whose Beds24 refuses its token.
+    await page.setViewportSize({ width: 320, height: 800 });
+    const answer = await page.goto(`http://localhost:4001/en/booking-confirmation?session=${id}`);
+    expect(answer?.status()).toBe(200);
+    await expect(page.locator('main h1')).toHaveText('Your payment has arrived');
+    await expect(page.locator('main .summary .sum dd')).toHaveText('€1,200');
+    await expect(page.locator('main .summary .guests dd')).toHaveText('3 adults');
+    expect(await page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth)).toBe(
+      0,
+    );
+    expect((await bookingOf(request, booking!)).status).toBe('new');
+
+    await page.goto(`/en/booking-confirmation?session=${id}`);
+    await expect(page.locator('main h1')).toHaveText('Your booking is confirmed');
+    expect(await bookingOf(request, booking!)).toMatchObject({ status: 'confirmed', notified: 1 });
+  } finally {
+    await cancel(request, booking!);
+  }
+});
+
+test("the answers are kept as typed, in the fields before the page is painted, for another apartment's form too", async ({
+  page,
+}) => {
+  const { step } = await stepOf(page, '/en/apartments/ahorn');
+  await field(page, 'First name').fill('Ada');
+  await field(page, 'Arriving by').selectOption({ label: 'Train' });
+  await page.getByRole('checkbox', { name: 'I have read the house rules' }).click();
+  // Kept as the application next renders.
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('booking'))).toContain('true');
+  // Without the application, as the page is first painted.
+  await page.route(/\/main-[\w-]+\.js$/, () => undefined);
+  await page.goto(step, { waitUntil: 'commit' });
+  await expect(page.locator('#answer-firstName')).toHaveValue('Ada');
+  await expect(page.locator('#answer-custom1 option:checked')).toHaveText('Train');
+  await expect(
+    page.locator('#answer-custom6 [role=checkbox], [role=checkbox]#answer-custom6'),
+  ).toHaveAttribute('aria-checked', 'true');
+  await page.unroute(/\/main-[\w-]+\.js$/);
+  await page.goto(step);
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  await expect(page.getByRole('checkbox', { name: 'I have read the house rules' })).toBeChecked();
+  await expect(field(page, 'Arriving by')).toHaveValue('1');
+  // Haus Firn asks the guest's fields too, and none of Haus Farn's own questions.
+  await stepOf(page, '/en/apartments/laerche');
+  await expect(field(page, 'First name')).toHaveValue('Ada');
+  await expect(field(page, 'Surname')).toHaveValue('');
+});
+
+test('two tabs returning from one payment at once record it once', async ({ page, request }) => {
+  await book(page, '/en/apartments/laerche', 'en');
+  const id = checkoutId(page);
+  const booking = Number((await sessionOf(request, id)).metadata.booking);
+  try {
+    const paid = await request.post(`${sim}/simulated-checkout/${id}`, {
+      form: { action: 'pay' },
+      maxRedirects: 0,
+    });
+    const back = paid.headers()['location'];
+    const answers = await Promise.all([request.get(back), request.get(back)]);
+    expect(answers.map((answer) => answer.status())).toEqual([200, 200]);
+    const recorded = await bookingOf(request, booking);
+    expect(recorded).toMatchObject({ status: 'confirmed', notified: 1 });
+    expect(recorded.invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
+  } finally {
+    await cancel(request, booking);
+  }
+});
+
+test('a step that shows the week its tab holds as taken, as after Back, frees it once', async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const first = await sessionOf(request, checkoutId(page));
+  const step = `${path}/book?arrival=${arrival}&adults=2`;
+  try {
+    // The site's cache takes the hold in after the post.
+    await expect
+      .poll(async () => (await (await request.get(step)).text()).includes('no longer free'))
+      .toBe(true);
+    await page.goto(step);
+    await expect(page.locator('main form')).toBeVisible();
+    await expect(field(page, 'First name')).toHaveValue('Ada');
+    expect(new URL(page.url()).searchParams.has('cancelled')).toBe(false);
+    expect((await sessionOf(request, first.id)).metadata.released).toBe('1');
+    expect((await bookingOf(request, Number(first.metadata.booking))).status).toBe('cancelled');
+  } finally {
+    await cancel(request, Number(first.metadata.booking));
+  }
+});
+
+test('a way back that Beds24 refused is tried again from the step, which then frees the week', async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const session = await sessionOf(request, checkoutId(page));
+  const booking = Number(session.metadata.booking);
+  const step = `${path}/book?arrival=${arrival}&adults=2`;
+  try {
+    await expect
+      .poll(async () => (await (await request.get(step)).text()).includes('no longer free'))
+      .toBe(true);
+    // The site whose Beds24 refuses its token shares the simulator's Stripe: the session expires,
+    // and the booking stays.
+    const refused = await request.get(
+      `http://localhost:4001${step}&cancelled=${session.metadata.attempt}`,
+      { maxRedirects: 0 },
+    );
+    const back = new URL(refused.headers()['location'], 'http://localhost:4001');
+    expect(back.searchParams.get('problem')).toBe('busy');
+    expect(back.searchParams.has('cancelled')).toBe(false);
+    expect((await sessionOf(request, session.id)).status).toBe('expired');
+    expect((await bookingOf(request, booking)).status).toBe('new');
+
+    await page.goto(`${step}&problem=busy`);
+    await expect(page.locator('main p[role=alert]')).toHaveText(
+      'The booking could not be completed just now, and no payment was started. Please try again in a few minutes.',
+    );
+    await expect(page.locator('main p.text-ink-soft')).toHaveText('This week is no longer free.');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole('link', { name: 'Try again' }).click();
+    await expect(page.locator('main form')).toBeVisible();
+    await expect(field(page, 'First name')).toHaveValue('Ada');
+    expect((await bookingOf(request, booking)).status).toBe('cancelled');
+    expect((await sessionOf(request, session.id)).metadata.released).toBe('1');
+  } finally {
+    await cancel(request, booking);
+  }
+});
+
+test('a way back the step takes on its own after Back, refused by Beds24, offers the retry too', async ({
+  page,
+  request,
+}) => {
+  const path = '/en/apartments/laerche';
+  const { arrival } = await book(page, path, 'en');
+  const session = await sessionOf(request, checkoutId(page));
+  const booking = Number(session.metadata.booking);
+  const step = `${path}/book?arrival=${arrival}&adults=2`;
+  try {
+    await expect
+      .poll(async () => (await (await request.get(step)).text()).includes('no longer free'))
+      .toBe(true);
+    // The step's own way back reaches the site whose Beds24 refuses its token, once. WebKit's
+    // driver fulfils no redirect, so a page that refreshes to the answer's address stands in.
+    await page.route(
+      /cancelled=/,
+      async (route) => {
+        const url = new URL(route.request().url());
+        url.port = '4001';
+        const refused = await request.get(url.href, { maxRedirects: 0 });
+        const busy = refused.headers()['location'];
+        await route.fulfill({
+          contentType: 'text/html',
+          body: `<meta http-equiv="refresh" content="0; url=${busy}">`,
+        });
+      },
+      { times: 1 },
+    );
+    await page.goto(step);
+    await expect(page.locator('main p[role=alert]')).toHaveText(
+      'The booking could not be completed just now, and no payment was started. Please try again in a few minutes.',
+    );
+    expect((await bookingOf(request, booking)).status).toBe('new');
+    await page.getByRole('link', { name: 'Try again' }).click();
+    await expect(page.locator('main form')).toBeVisible();
+    await expect(field(page, 'First name')).toHaveValue('Ada');
+    expect((await bookingOf(request, booking)).status).toBe('cancelled');
+  } finally {
+    await cancel(request, booking);
+  }
+});

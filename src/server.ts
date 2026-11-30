@@ -8,7 +8,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { address, fallback, indexed } from './app/texts';
-import { bookingStep } from './booking-step';
+import { bookingStep, cancelled } from './booking-step';
 import site from './content/generated/site';
 
 const app = express();
@@ -80,11 +80,9 @@ app.get('/sitemap.xml', (_req, res) => {
 
 for (const language of site.languages) {
   const { code, paths } = language;
-  app.post(
-    `/${code}/${paths.apartments}/:slug/${paths.book}`,
-    express.urlencoded({ extended: false }),
-    bookingStep(language),
-  );
+  const step = `/${code}/${paths.apartments}/:slug/${paths.book}`;
+  app.post(step, express.urlencoded({ extended: false }), bookingStep(language));
+  app.get(step, cancelled);
 }
 
 app.use(

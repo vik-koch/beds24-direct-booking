@@ -250,6 +250,7 @@
       "answers": "Einige Ihrer Angaben ließen sich nicht übernehmen; es wurde nichts gebucht. Bitte füllen Sie das Formular noch einmal aus."
     },
     "unavailable": "Diese Wohnung lässt sich derzeit nicht online buchen.",
+    "retry": "Erneut versuchen",
     "back": "Zurück zu {apartment}",
     "optional": "optional",
     "choose": "Bitte wählen",
@@ -341,7 +342,8 @@
     "tax": "Ortstaxe",
     "lines": {
       "rent": "{apartment}, {stay}",
-      "tax": "Ortstaxe"
+      "tax": "Ortstaxe",
+      "payment": "Kartenzahlung"
     },
     "terms": {
       "text": "Mit der Buchung akzeptieren Sie die {link}.",
@@ -351,6 +353,21 @@
       }
     },
     "submit": "Buchen und bezahlen"
+  },
+  "confirmation": {
+    "confirmed": {
+      "title": "Ihre Buchung ist bestätigt",
+      "text": "Vielen Dank. Ihre Zahlung ist angekommen, und die Woche gehört Ihnen. Auf einer echten Website wäre die Buchungsbestätigung jetzt per E-Mail unterwegs; diese Demo verschickt keine, ihre Buchung ist simuliert."
+    },
+    "pending": {
+      "title": "Ihre Zahlung ist angekommen",
+      "text": "Vielen Dank. Ihre Buchung wird noch abgeschlossen. Auf einer echten Website folgte die Buchungsbestätigung per E-Mail; diese Demo verschickt keine."
+    },
+    "unknown": "Unter dieser Adresse gibt es keine bezahlte Buchung.",
+    "unreachable": "Ihre Zahlung lässt sich gerade nicht prüfen. Bitte laden Sie diese Seite in ein paar Minuten neu.",
+    "paid": "Bezahlt",
+    "number": "Buchungsnummer {number}",
+    "home": "Zur Startseite"
   },
   "placeholder": "Diese Seite entsteht noch.",
   "notFound": {

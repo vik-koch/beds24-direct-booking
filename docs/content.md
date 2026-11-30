@@ -298,9 +298,18 @@ content. The application has no wording, no colour and no typeface of its own. T
   the button, with the rental terms linked in place of `{link}`, by a path from the site's root.
   `lines` words the invoice that Beds24's confirmation e-mail and Stripe's page show as they are:
   `rent` with `{apartment}` and `{stay}` (its arrival and departure), and `tax`, whose count says
-  per how many adults and nights. After a post that booked nothing, `failed` says why above the
-  form: `busy` where Beds24 or Stripe failed, `limit` after more posts from one connection than an
-  hour takes, and `answers` where the server refused an answer the form had taken.
+  per how many adults and nights, and `payment`, the line Beds24's alone shows for the payment.
+  After a post that booked nothing, `failed` says why above the form: `busy` where Beds24 or Stripe
+  failed, also on the way back from Stripe, `limit` after more posts from one connection than an
+  hour takes, and `answers` where the server refused an answer the form had taken. `retry` is the
+  button that tries the way back from Stripe again, where it failed for a week the guest's tab
+  holds.
+- **The confirmation** (`confirmation` in a texts file) is where Stripe returns the guest: the
+  `title` and `text` of a booking `confirmed`, and of one `pending` that is paid but not yet
+  recorded in Beds24, whose confirmation e-mail follows; `unknown` for an address that names no paid
+  booking and `unreachable` while Stripe cannot be reached, below the page's own name. Below the
+  stay, `paid` labels the amount and `number` takes `{number}` exactly once, the booking's number in
+  Beds24; `home` is the button back to the home page.
 - **The notice** (`notice` in a texts file) is an optional line above the header, with an optional
   link. Left out, no line is shown. A link within the site is a path from its root, such as
   `/en/apartments/ahorn`, which then carries the visitor's guests; any other is a full `https://`
