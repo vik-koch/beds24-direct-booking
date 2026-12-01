@@ -146,10 +146,9 @@
     },
     "small": "{name} biedt plaats aan maximaal {guests}.",
     "from": "vanaf {price} per week",
-    "week": "Week {stay}",
     "tax": {
-      "night": "Toeristenbelasting: {guests} × {nights} nachten × {amount}",
-      "stay": "Toeristenbelasting: {guests} × {amount}"
+      "night": "{guests} × {nights} nachten × {amount}",
+      "stay": "{guests} × {amount}"
     },
     "total": "Totaal",
     "book": "Verder naar boeken",

@@ -93,283 +93,286 @@ const shownMonths = new InjectionToken('booking panel months', {
     }),
   ],
   template: `
-    <!-- The section's name is the title's and the season's. -->
-    <section
-      id="booking"
-      class="panel"
-      aria-labelledby="booking-title booking-season"
-      [attr.data-blocked]="blocked() ? '' : null"
-    >
-      <div class="panel-line">
-        <h2 id="booking-title" class="panel-title" tabindex="-1">{{ texts.panel.title }}</h2>
-        @if (weeks && limits) {
-          <div
-            class="views"
-            role="radiogroup"
-            [attr.aria-label]="texts.panel.views.label"
-            [attr.data-view]="view()"
-          >
-            <span class="views-knob" aria-hidden="true"></span>
-            @for (name of views; track name) {
-              <label [title]="texts.panel.views[name]">
-                <input
-                  type="radio"
-                  name="view"
-                  [checked]="view() === name"
-                  (change)="show(name)"
-                  [attr.aria-label]="texts.panel.views[name]"
-                />
-                <ng-icon [name]="name === 'list' ? 'lucideList' : 'lucideCalendar'" />
-              </label>
-            }
-          </div>
-        }
-      </div>
-      @if (weeks?.seasons?.[0]?.years) {
-        <p id="booking-season" class="weeks-season stack">
-          @for (season of weeks!.seasons; track season.name) {
-            <span [attr.data-for]="season.name">{{ dated(season) }}</span>
-          }
-        </p>
-        @if (limits && weeks!.seasons.length === 2) {
-          <!-- One button whose label follows the season, so that it keeps the focus. -->
-          <button type="button" class="other-season stack" (click)="slide()">
-            @for (season of weeks!.seasons; track season.name) {
-              <span [attr.data-for]="season.name">
-                @if ($first) {
-                  {{ dated(other(season.name)) }}
-                  <ng-icon name="lucideArrowRight" aria-hidden="true" />
-                } @else {
-                  <ng-icon name="lucideArrowLeft" aria-hidden="true" />
-                  {{ dated(other(season.name)) }}
-                }
-              </span>
-            }
-          </button>
-        }
+    <!-- The season is shown by the header's switch, the month and the other season's button; the
+         section's name says it. -->
+    <section id="booking" aria-labelledby="booking-title booking-season">
+      <h2 id="booking-title" tabindex="-1">{{ texts.panel.title }}</h2>
+      @if (shownSeason(); as shown) {
+        <span id="booking-season" hidden>{{ dated(shown) }}</span>
       }
-      @if (weeks && limits) {
-        <p class="sr-only" aria-live="polite">{{ announced() }}</p>
-        <div class="panel-seasons">
-          @for (season of weeks.seasons; track season.name) {
-            <div class="panel-season" [attr.data-for]="season.name">
-              @if (season.state === 'open') {
-                @let shown = month(season);
-                @let months = monthsOf(season);
-                <!-- The buttons stay over the months, whose names move with them. -->
-                <div class="month-head">
-                  <button
-                    type="button"
-                    class="icon-button"
-                    [attr.aria-label]="texts.panel.previous"
-                    [disabled]="shown === 0"
-                    (click)="page(season, -1)"
-                  >
-                    <ng-icon name="lucideChevronLeft" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    class="icon-button"
-                    [attr.aria-label]="texts.panel.next"
-                    [disabled]="shown === months.length - 1"
-                    (click)="page(season, 1)"
-                  >
-                    <ng-icon name="lucideChevronRight" aria-hidden="true" />
-                  </button>
-                </div>
-                <div class="months">
-                  @for (month of months; track month.key) {
-                    <div
-                      class="month"
-                      [attr.data-month]="$index"
-                      [attr.data-current]="$index === shown ? '' : null"
+      <div class="panel" [attr.data-blocked]="blocked() ? '' : null">
+        @if (weeks && limits) {
+          <div class="panel-line">
+            @if (weeks.seasons[0].years && weeks.seasons.length === 2) {
+              <!-- One button whose label follows the season, so that it keeps the focus. -->
+              <button type="button" class="other-season stack" (click)="slide()">
+                @for (season of weeks.seasons; track season.name) {
+                  <span [attr.data-for]="season.name">
+                    @if ($first) {
+                      {{ dated(other(season.name)) }}
+                      <ng-icon name="lucideArrowRight" aria-hidden="true" />
+                    } @else {
+                      <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+                      {{ dated(other(season.name)) }}
+                    }
+                  </span>
+                }
+              </button>
+            }
+            <div
+              class="views"
+              role="radiogroup"
+              [attr.aria-label]="texts.panel.views.label"
+              [attr.data-view]="view()"
+            >
+              <span class="views-knob" aria-hidden="true"></span>
+              @for (name of views; track name) {
+                <label [title]="texts.panel.views[name]">
+                  <input
+                    type="radio"
+                    name="view"
+                    [checked]="view() === name"
+                    (change)="show(name)"
+                    [attr.aria-label]="texts.panel.views[name]"
+                  />
+                  <ng-icon [name]="name === 'list' ? 'lucideList' : 'lucideCalendar'" />
+                </label>
+              }
+            </div>
+          </div>
+          <p class="sr-only" aria-live="polite">{{ announced() }}</p>
+          <div class="panel-seasons">
+            @for (season of weeks.seasons; track season.name) {
+              <div class="panel-season" [attr.data-for]="season.name">
+                @if (season.state === 'open') {
+                  @let shown = month(season);
+                  @let months = monthsOf(season);
+                  <!-- The buttons stay over the months, whose names move with them. -->
+                  <div class="month-head">
+                    <button
+                      type="button"
+                      class="icon-button"
+                      [attr.aria-label]="texts.panel.previous"
+                      [disabled]="shown === 0"
+                      (click)="page(season, -1)"
                     >
-                      @let name = 'month-' + season.name + '-' + $index;
-                      <h3 class="month-name" [id]="name">{{ month.name }}</h3>
-                      <!-- As on the home page: a grid whose cells choose a week, and choose it no
+                      <ng-icon name="lucideChevronLeft" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-button"
+                      [attr.aria-label]="texts.panel.next"
+                      [disabled]="shown === months.length - 1"
+                      (click)="page(season, 1)"
+                    >
+                      <ng-icon name="lucideChevronRight" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div class="months">
+                    @for (month of months; track month.key) {
+                      <div
+                        class="month"
+                        [attr.data-month]="$index"
+                        [attr.data-current]="$index === shown ? '' : null"
+                      >
+                        @let name = 'month-' + season.name + '-' + $index;
+                        <h3 class="month-name" [id]="name">{{ month.name }}</h3>
+                        <!-- As on the home page: a grid whose cells choose a week, and choose it no
                            more when it is chosen. A row or a day of the month before or after
                            leads to that month. -->
-                      @let stop = stopIn(season.name, month);
-                      @if (view() === 'list') {
-                        <div
-                          class="month-weeks"
-                          ngGrid
-                          enableSelection
-                          selectionMode="explicit"
-                          rowWrap="nowrap"
-                          colWrap="nowrap"
-                          [attr.aria-labelledby]="name"
-                        >
-                          @for (stay of month.stays; track stay.arrival) {
-                            <div
-                              class="week"
-                              ngGridRow
-                              [class.full]="stay.price === null"
-                              [class.outside]="!stay.arrival.startsWith(month.key)"
-                              [class.chosen]="isChosen(season.name, stay)"
-                            >
-                              <!-- Every week starts on the same weekday, so a row leaves it
+                        @let stop = stopIn(season.name, month);
+                        @if (view() === 'list') {
+                          <div
+                            class="month-weeks"
+                            ngGrid
+                            enableSelection
+                            selectionMode="explicit"
+                            rowWrap="nowrap"
+                            colWrap="nowrap"
+                            [attr.aria-labelledby]="name"
+                          >
+                            @for (stay of month.stays; track stay.arrival) {
+                              <div
+                                class="week"
+                                ngGridRow
+                                [class.full]="stay.price === null"
+                                [class.outside]="!stay.arrival.startsWith(month.key)"
+                                [class.chosen]="isChosen(season.name, stay)"
+                              >
+                                <!-- Every week starts on the same weekday, so a row leaves it
                                    out; the row header's label says it. -->
-                              <span
-                                role="rowheader"
-                                aria-colindex="1"
-                                [attr.aria-label]="stayText(stay, spoken)"
-                                >{{ stayText(stay, short) }}</span
-                              >
-                              <span
-                                ngGridCell
-                                class="week-cell"
-                                [colIndex]="2"
-                                [selectable]="stay.price !== null || isChosen(season.name, stay)"
-                                [selected]="isChosen(season.name, stay)"
-                                (selectedChange)="select($event, season, stay)"
-                                [tabindex]="stop ? (stop === stay.arrival ? 0 : -1) : undefined"
-                                [attr.data-date]="stay.arrival"
-                                (click)="guard($event, open(season.name, stay))"
-                                (keydown)="keys($event, season, open(season.name, stay))"
-                                >{{
-                                  stay.price === null ? texts.weeks.taken : money(stay.price)
-                                }}</span
-                              >
-                            </div>
-                          }
-                        </div>
-                      } @else {
-                        <div
-                          class="calendar"
-                          ngGrid
-                          enableSelection
-                          selectionMode="explicit"
-                          rowWrap="nowrap"
-                          colWrap="nowrap"
-                          [attr.aria-labelledby]="name"
-                        >
-                          <div class="calendar-row" role="row" aria-rowindex="1">
-                            @for (name of weekdays; track $index) {
-                              <span
-                                role="columnheader"
-                                class="weekday-name"
-                                [attr.aria-label]="name.long"
-                                >{{ name.short }}</span
-                              >
-                            }
-                          </div>
-                          @for (row of month.rows; track $index) {
-                            <div class="calendar-row" ngGridRow [rowIndex]="$index + 2">
-                              @for (cell of row; track cell.date) {
-                                @let band = bandOf(season.name, cell.date);
+                                <span
+                                  role="rowheader"
+                                  aria-colindex="1"
+                                  [attr.aria-label]="stayText(stay, spoken)"
+                                  >{{ stayText(stay, short) }}</span
+                                >
                                 <span
                                   ngGridCell
-                                  class="day"
-                                  [class.outside]="!cell.date.startsWith(month.key)"
-                                  [class.in-band]="band.in"
-                                  [class.band-start]="band.start"
-                                  [class.band-end]="band.end"
-                                  [selectable]="!!cell.start || band.start"
-                                  [selected]="band.start"
-                                  (selectedChange)="
-                                    cell.start && select($event, season, cell.start)
-                                  "
-                                  [attr.aria-label]="cell.label"
-                                  [tabindex]="stop ? (stop === cell.date ? 0 : -1) : undefined"
-                                  [attr.data-date]="cell.date"
-                                  (click)="
-                                    guard($event, !!cell.start && open(season.name, cell.start))
-                                  "
-                                  (keydown)="
-                                    keys(
-                                      $event,
-                                      season,
-                                      !!cell.start && open(season.name, cell.start)
-                                    )
-                                  "
-                                  ><span [class.start]="cell.start" [class.booked]="cell.booked">{{
-                                    cell.day
-                                  }}</span></span
+                                  class="week-cell"
+                                  [colIndex]="2"
+                                  [selectable]="stay.price !== null || isChosen(season.name, stay)"
+                                  [selected]="isChosen(season.name, stay)"
+                                  (selectedChange)="select($event, season, stay)"
+                                  [tabindex]="stop ? (stop === stay.arrival ? 0 : -1) : undefined"
+                                  [attr.data-date]="stay.arrival"
+                                  (click)="guard($event, open(season.name, stay))"
+                                  (keydown)="keys($event, season, open(season.name, stay))"
+                                  >{{
+                                    stay.price === null ? texts.weeks.taken : money(stay.price)
+                                  }}</span
+                                >
+                              </div>
+                            }
+                          </div>
+                        } @else {
+                          <div
+                            class="calendar"
+                            ngGrid
+                            enableSelection
+                            selectionMode="explicit"
+                            rowWrap="nowrap"
+                            colWrap="nowrap"
+                            [attr.aria-labelledby]="name"
+                          >
+                            <div class="calendar-row" role="row" aria-rowindex="1">
+                              @for (name of weekdays; track $index) {
+                                <span
+                                  role="columnheader"
+                                  class="weekday-name"
+                                  [attr.aria-label]="name.long"
+                                  >{{ name.short }}</span
                                 >
                               }
                             </div>
-                          }
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-              } @else {
-                <p class="panel-empty">
-                  {{ fill(texts.weeks[season.state], { season: dated(season) }) }}
-                </p>
-              }
-            </div>
-          }
-        </div>
-        <div class="guests card-part">
-          <h3>{{ texts.panel.guests }}</h3>
-          <app-guest-counts [asked]="asked()" />
-          <!-- Beside the counts that would make the apartment fit. -->
-          <p class="too-small" role="status">
-            @if (!fitting()) {
-              <ng-icon name="lucideInfo" aria-hidden="true" />{{ small() }}
-            }
-          </p>
-        </div>
-        <!-- A season with no week to choose has no total and no button, unless a link's week
-             of it is chosen, which shows as blocked. -->
-        @for (season of weeks.seasons; track season.name) {
-          @if (season.state === 'open' || pickIn(season.name)) {
-            <div class="outcome card-part" [attr.data-for]="season.name">
-              @if (pickIn(season.name); as stay) {
-                <dl class="total">
-                  <div>
-                    <dt>{{ fill(texts.panel.week, { stay: stayText(stay) }) }}</dt>
-                    <dd>{{ stay.price === null ? texts.weeks.taken : money(stay.price) }}</dd>
-                  </div>
-                  <!-- A week booked or passed since has no price, and so no total. -->
-                  @if (stay.price !== null) {
-                    @if (taxLine(); as tax) {
-                      <div>
-                        <dt>{{ tax.text }}</dt>
-                        <dd>{{ money(tax.amount) }}</dd>
+                            @for (row of month.rows; track $index) {
+                              <div class="calendar-row" ngGridRow [rowIndex]="$index + 2">
+                                @for (cell of row; track cell.date) {
+                                  @let band = bandOf(season.name, cell.date);
+                                  <span
+                                    ngGridCell
+                                    class="day"
+                                    [class.outside]="!cell.date.startsWith(month.key)"
+                                    [class.in-band]="band.in"
+                                    [class.band-start]="band.start"
+                                    [class.band-end]="band.end"
+                                    [selectable]="!!cell.start || band.start"
+                                    [selected]="band.start"
+                                    (selectedChange)="
+                                      cell.start && select($event, season, cell.start)
+                                    "
+                                    [attr.aria-label]="cell.label"
+                                    [tabindex]="stop ? (stop === cell.date ? 0 : -1) : undefined"
+                                    [attr.data-date]="cell.date"
+                                    (click)="
+                                      guard($event, !!cell.start && open(season.name, cell.start))
+                                    "
+                                    (keydown)="
+                                      keys(
+                                        $event,
+                                        season,
+                                        !!cell.start && open(season.name, cell.start)
+                                      )
+                                    "
+                                    ><span
+                                      [class.start]="cell.start"
+                                      [class.booked]="cell.booked"
+                                      >{{ cell.day }}</span
+                                    ></span
+                                  >
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
                       </div>
                     }
-                    <div class="sum">
-                      <dt>{{ texts.panel.total }}</dt>
-                      <dd>{{ money(stay.price + (taxLine()?.amount ?? 0)) }}</dd>
-                    </div>
-                  }
-                </dl>
-                @if (bookable && !blocked() && choice.ages().includes(null)) {
-                  <!-- No address to open elsewhere until every age is chosen. -->
-                  <button type="button" class="button wide" (click)="ask()">
-                    {{ texts.panel.book }}<ng-icon name="lucideArrowRight" aria-hidden="true" />
-                  </button>
-                } @else if (bookable && !blocked()) {
-                  <a class="button wide" [href]="bookingLink(stay)"
-                    >{{ texts.panel.book }}<ng-icon name="lucideArrowRight" aria-hidden="true"
-                  /></a>
-                } @else if (bookable) {
-                  <button type="button" class="button wide" disabled>{{ texts.panel.book }}</button>
+                  </div>
+                } @else {
+                  <p class="panel-empty">
+                    {{ fill(texts.weeks[season.state], { season: dated(season) }) }}
+                  </p>
                 }
-                @if (blocked()) {
-                  <!-- The bar and its cross are not there on a desktop. -->
-                  <button type="button" class="text-button clear-week" (click)="clear()">
-                    {{ texts.weeks.clear }}
-                  </button>
+              </div>
+            }
+          </div>
+          <!-- Beside the weeks on a tablet. -->
+          <div class="panel-side">
+            <div class="guests card-part">
+              <h3>{{ texts.panel.guests }}</h3>
+              <app-guest-counts [asked]="asked()" />
+              <!-- Beside the counts that would make the apartment fit. -->
+              <p class="too-small" role="status">
+                @if (!fitting()) {
+                  <ng-icon name="lucideInfo" aria-hidden="true" />{{ small() }}
                 }
-              } @else {
-                @let from = texts.panel.from.split('{price}');
-                <p class="from">
-                  {{ from[0] }}<strong>{{ money(lowest(season)) }}</strong
-                  >{{ from[1] }}
-                </p>
-                <button type="button" class="button wide" disabled>{{ texts.panel.choose }}</button>
-              }
+              </p>
             </div>
-          }
+            <!-- A season with no week to choose has no total and no button, unless a link's week
+             of it is chosen, which shows as blocked. -->
+            @for (season of weeks.seasons; track season.name) {
+              @if (season.state === 'open' || pickIn(season.name)) {
+                <div class="outcome card-part" [attr.data-for]="season.name">
+                  @if (pickIn(season.name); as stay) {
+                    <dl class="total">
+                      <div>
+                        <dt>{{ stayText(stay) }}</dt>
+                        <dd>{{ stay.price === null ? texts.weeks.taken : money(stay.price) }}</dd>
+                      </div>
+                      <!-- A week booked or passed since has no price, and so no total. -->
+                      @if (stay.price !== null) {
+                        @if (taxLine(); as tax) {
+                          <div>
+                            <dt>
+                              {{ texts.book.tax }}&ngsp;<span class="basis">{{ tax.text }}</span>
+                            </dt>
+                            <dd>{{ money(tax.amount) }}</dd>
+                          </div>
+                        }
+                        <div class="sum">
+                          <dt>{{ texts.panel.total }}</dt>
+                          <dd>{{ money(stay.price + (taxLine()?.amount ?? 0)) }}</dd>
+                        </div>
+                      }
+                    </dl>
+                    @if (bookable && !blocked() && choice.ages().includes(null)) {
+                      <!-- No address to open elsewhere until every age is chosen. -->
+                      <button type="button" class="button wide" (click)="ask()">
+                        {{ texts.panel.book }}<ng-icon name="lucideArrowRight" aria-hidden="true" />
+                      </button>
+                    } @else if (bookable && !blocked()) {
+                      <a class="button wide" [href]="bookingLink(stay)"
+                        >{{ texts.panel.book }}<ng-icon name="lucideArrowRight" aria-hidden="true"
+                      /></a>
+                    } @else if (bookable) {
+                      <button type="button" class="button wide" disabled>
+                        {{ texts.panel.book }}
+                      </button>
+                    }
+                    @if (blocked()) {
+                      <!-- The bar and its cross are not there on a desktop. -->
+                      <button type="button" class="text-button clear-week" (click)="clear()">
+                        {{ texts.weeks.clear }}
+                      </button>
+                    }
+                  } @else {
+                    @let from = texts.panel.from.split('{price}');
+                    <p class="from">
+                      {{ from[0] }}<strong>{{ money(lowest(season)) }}</strong
+                      >{{ from[1] }}
+                    </p>
+                    <button type="button" class="button wide" disabled>
+                      {{ texts.panel.choose }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </div>
+        } @else {
+          <p class="panel-empty">{{ texts.weeks.unavailable }}</p>
         }
-      } @else {
-        <p class="panel-empty">{{ texts.weeks.unavailable }}</p>
-      }
+      </div>
     </section>
     @if (weeks && limits) {
       <app-booking-bar
@@ -397,11 +400,18 @@ const shownMonths = new InjectionToken('booking panel months', {
         }
 
         /* Beside the content it stays in view, and one taller than the window scrolls with the
-           page until its foot shows (--height, measured). */
+           page until its foot shows (--height, measured). The page aligns it, never stretched. */
         @media (min-width: 64rem) {
           position: sticky;
           top: min(5.5rem, 100dvh - var(--height, 0px) - 1rem);
-          align-self: start;
+        }
+      }
+
+      /* Beside the content the panel stands at the page's top: a jump to it, as from the booking
+         step's way back, leaves the page there. */
+      @media (min-width: 64rem) {
+        #booking {
+          scroll-margin-top: 100vh;
         }
       }
 
@@ -410,7 +420,7 @@ const shownMonths = new InjectionToken('booking panel months', {
         --pill: var(--color-accent);
         --on-pill: var(--color-on-accent);
         --band: var(--color-accent-soft);
-        /* The phone bar brings the panel's foot as far from the screen's foot as from its sides. */
+        /* The phone bar brings the panel's foot where its own foot was, 1rem above the screen's. */
         scroll-margin-bottom: 1rem;
 
         &[data-blocked] {
@@ -419,21 +429,13 @@ const shownMonths = new InjectionToken('booking panel months', {
           --band: color-mix(in srgb, var(--color-line) 50%, transparent);
         }
 
-        /* Sized as the page's other headings. */
-        .panel-title {
-          margin: 0;
-          line-height: 1.2;
-        }
-
         h3 {
           font-size: 1.0625rem;
           font-weight: var(--font-weight-medium);
         }
       }
 
-      /* The title with the view's switch, which reaches a little past the line so that the
-         season's name stands as close below as a heading's second line; then the way to the
-         other season. */
+      /* The way to the other season, and the view's switch at the end of the line. */
       .panel-line {
         display: flex;
         align-items: center;
@@ -441,24 +443,12 @@ const shownMonths = new InjectionToken('booking panel months', {
         column-gap: 1rem;
       }
 
-      .panel > .weeks-season {
-        display: grid;
-        font-size: var(--size-heading);
-        letter-spacing: -0.01em;
-        line-height: 1.2;
-      }
-
       .panel .other-season {
-        margin-top: 0.125rem;
+        justify-items: start;
         font-size: 0.9375rem;
-
-        @media (min-width: 48rem) {
-          justify-items: start;
-        }
       }
 
       .booking .views {
-        margin-block: -0.3125rem;
         margin-left: auto;
         background: var(--color-ground);
       }
@@ -692,8 +682,19 @@ const shownMonths = new InjectionToken('booking panel months', {
       }
 
       /* The months' last line has some air below it already. */
-      .panel-seasons + .guests {
+      .panel-side > .guests {
         margin-top: 0.5rem;
+      }
+
+      /* The tax's calculation on a line of its own below its name, the amount beside it, as its
+         result; the two lines as close as a button's. */
+      .basis {
+        display: block;
+      }
+
+      .total div:has(.basis) {
+        align-items: last baseline;
+        line-height: 1.25;
       }
 
       .guests h3 {
@@ -708,6 +709,44 @@ const shownMonths = new InjectionToken('booking panel months', {
         display: flex;
         width: fit-content;
         margin: 0.5rem auto 0;
+      }
+
+      /* Where the panel spans a tablet's page: the weeks on the left, the guests, the total and
+         the button on the right. */
+      @media (48rem <= width < 64rem) {
+        .panel:has(.panel-side) {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          column-gap: 2.5rem;
+        }
+
+        /* The button at the card's foot, below the weeks' last line. */
+        .panel-side {
+          display: flex;
+          flex-direction: column;
+          grid-column: 2;
+          grid-row: 1 / span 2;
+
+          > .guests {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: 0;
+          }
+
+          .outcome {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+
+            > :is(.total, .from) {
+              margin-bottom: 1rem;
+            }
+
+            > .button {
+              margin-top: auto;
+            }
+          }
+        }
       }
     }
   `,
@@ -860,7 +899,8 @@ export class BookingPanel {
       const script = this.document.createElement('script');
       script.textContent =
         '{let b=document.querySelector(".booking-bar");' +
-        'if(b&&document.getElementById("booking").getBoundingClientRect().top<innerHeight)b.hidden=true}';
+        'let p=document.querySelector("#booking .panel");' +
+        'if(b&&p.getBoundingClientRect().top<innerHeight)b.hidden=true}';
       this.document.body.appendChild(script);
     }
     const destroyRef = inject(DestroyRef);
@@ -961,6 +1001,12 @@ export class BookingPanel {
       0,
     );
   }
+
+  protected readonly shownSeason = computed(() =>
+    this.weeks?.seasons[0].years
+      ? this.weeks.seasons.find(({ name }) => name === this.season.current())
+      : undefined,
+  );
 
   protected dated(season: SeasonWeeks) {
     const name = this.texts.seasons[season.name]!;

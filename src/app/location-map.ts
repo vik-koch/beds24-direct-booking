@@ -676,6 +676,14 @@ function flavor(p: ReturnType<typeof palette>): Flavor {
         background: var(--color-surface);
         box-shadow: var(--shadow-card);
 
+        /* On a phone it joins the map, edge to edge, as the cards on the page's ground do. */
+        @media (width < 30rem) {
+          margin: 0;
+          padding-inline: 1rem;
+          border-radius: 0;
+          box-shadow: none;
+        }
+
         @media (min-width: 48rem) {
           position: absolute;
           /* Over the map and its controls. */

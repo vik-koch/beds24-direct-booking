@@ -13,11 +13,9 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
   imports: [Summary],
   template: `
     <div class="column pt-(--space-section)">
-      <div class="confirmation">
-        <div class="confirmation-text">
-          <h1 class="headline">{{ title }}</h1>
-          <p class="text-ink-soft mt-6">{{ text }}</p>
-        </div>
+      <h1 class="headline">{{ title }}</h1>
+      <div class="confirmation side-columns">
+        <p class="text-ink-soft">{{ text }}</p>
         @if (booked) {
           <app-summary
             [slug]="booked.slug"
@@ -42,27 +40,20 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
   `,
   styles: `
     @layer components {
-      /* The text, the stay and the way home, one below the other; from 64rem the stay beside the
-         others, as on the booking step. */
+      /* Below the title, as on the booking step: the text, the stay and the way home, one below the
+         other; from 64rem the stay beside the others. */
       .confirmation {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2.5rem;
+        row-gap: 2.5rem;
+        margin-top: 1.25rem;
 
         @media (min-width: 64rem) {
-          grid-template-columns: minmax(0, 1fr) 24rem;
           grid-template-rows: auto 1fr;
-          column-gap: 3rem;
 
           .summary {
             grid-column: 2;
             grid-row: 1 / span 2;
           }
         }
-      }
-
-      .confirmation-text {
-        max-width: 36rem;
       }
 
       .booking-number {

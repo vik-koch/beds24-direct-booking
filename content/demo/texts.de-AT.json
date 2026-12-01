@@ -163,10 +163,9 @@
     },
     "small": "{name} hat Platz für bis zu {guests}.",
     "from": "ab {price} pro Woche",
-    "week": "Woche {stay}",
     "tax": {
-      "night": "Ortstaxe: {guests} × {nights} Nächte × {amount}",
-      "stay": "Ortstaxe: {guests} × {amount}"
+      "night": "{guests} × {nights} Nächte × {amount}",
+      "stay": "{guests} × {amount}"
     },
     "total": "Gesamt",
     "book": "Weiter zur Buchung",

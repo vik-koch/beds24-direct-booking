@@ -206,7 +206,8 @@ hierarchy; weight barely does.
   from 48rem up, placed as every icon beside text is (Shapes › Icons).
 - **Title** (500, 1.1875rem, 1.2): a column's name, the amount of a card's lowest price, the booking
   panel's total. A price in a week list is body text at weight 500.
-- **Body** (400, 1.125rem, 1.5): running text and list rows. Paragraphs stay under about 45rem.
+- **Body** (400, 1.125rem, 1.5): running text and list rows. A content page's text is at most 44rem
+  wide, an apartment's description 40rem.
 - **Label** (500, 0.9375rem): switches, small buttons, the back link and the booking panel's link to
   the other season. A text button within a page's content ("Mehr lesen", the list's link to the
   other season) takes body size, as the text it stands in.
@@ -232,6 +233,24 @@ amounts can be compared down a column.
   reflows.
 - **Column:** content sits in a centred column of 72rem with a gutter of 1rem on a phone and 2rem
   from 48rem up. The hero photo and, later, the map run edge to edge up to 120rem.
+- **Side card:** an apartment's page, the booking step and the confirmation hold their card (the
+  booking panel or the stay's summary) in a 20rem column beside the content from 64rem up, 4rem
+  apart: at the full column 704 + 64 + 320 px, as wide as the home page's 1088 px, the content as
+  wide as a content page's text. Below 64rem the card follows the content. It keeps one look at
+  every width, 1.5rem inside and the phone's sizes; below 30rem 1rem, see Cards on a phone. On an
+  apartment's page the panel's heading, "Choose a week" in one line, stands on the name's baseline,
+  and the card starts as far below the name as the booking step's summary below its title, so the
+  card stands at one height on the three pages. The season is named by the header's switch, the
+  month and the button to the other season, which shares the card's first line with the view's
+  toggle. Where the panel spans the page, from 48rem to 64rem, it holds the weeks on the left and
+  the guests and the total on the right, with the button at the card's foot.
+- **Cards on a phone:** below 30rem, every phone held upright, the cards on the page's ground (the
+  free weeks' sheet, the booking panel, a summary) and the map's panel run from one edge of the
+  screen to the other, without corners or shadow, the map's panel joined to the map's foot. Their
+  content is 1rem in, as the column's, so it lines up with the headings above them; only the free
+  weeks keep 1.25rem, where a chosen price's pill and its focus ring reach into it. From 30rem they
+  are cards in the column. The hero's card lies over its photo and stays a card. A desktop browser
+  narrower than 30rem keeps a scrollbar's gutter beside such a card; a phone keeps none.
 - **Hero:** the photo fills the first screen, the header lying over its top, which fades to the
   ground colour behind the header's text. The text is a white card near the bottom of the screen,
   1rem from the sides on a phone and with its left edge on the column's left edge and a width of up
@@ -259,6 +278,26 @@ amounts can be compared down a column.
   with tabs above the list.
 - **Low windows:** under 30rem of height, bars that stay in view go back into the page.
 
+### Breakpoints
+
+Widths are in rem, so that a larger font moves the layout as a narrower screen would; only the
+narrowest is in px (see Width).
+
+| From         | What changes                                                                                                                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 300 px       | The narrowest layout; narrower, the page scrolls sideways. From 320 px the page keeps a scrollbar's gutter.                                                                                                                                                                                                        |
+| 22.5rem      | Below it the week lists, the booking panel's weeks and the booking bar take 1rem instead of body size, the button to the other season a smaller label, and the free weeks leave out the weekday.                                                                                                                   |
+| 24rem        | The season switch names the chosen season; below, both show their icon only.                                                                                                                                                                                                                                       |
+| 30rem        | Cards on the page's ground and the map's panel are cards in the column; below, they run edge to edge. A side card 1.5rem inside, 1rem below.                                                                                                                                                                       |
+| 40rem        | The booking step's paired fields share a row; the guests' pills above the free weeks are as wide as their words; two or four teasers stand in two columns, one or three with the picture beside the text.                                                                                                          |
+| 48rem        | The column's gutter 2rem; sections further apart; the hero's card beside the column's edge; the free weeks one column per apartment, without tabs; the gallery's grid and its viewer's thumbnails; the map's panel over the map; the booking panel's weeks beside its guests and total; the footer in two columns. |
+| 48rem–56rem  | Four apartments' columns in the free weeks take the narrow text step.                                                                                                                                                                                                                                              |
+| 64rem        | The side column beside the content, the panel staying in view; three teasers in three columns.                                                                                                                                                                                                                     |
+| 66rem, hover | The header in one line; below, or without hover, its menu button opens a sheet.                                                                                                                                                                                                                                    |
+
+Heights: below 30rem the bars that stay in view go back into the page, and the viewer leaves out its
+thumbnails; the booking step's summary stays in view from 52rem.
+
 ## Elevation & Depth
 
 Surfaces are told apart by tone first: white on warm white. A card adds one soft shadow that falls
@@ -267,7 +306,8 @@ downwards, so it reads as lying on the page rather than floating.
 ### Shadow Vocabulary
 
 - **Card** (`box-shadow: 0 1.5rem 3rem -1.5rem rgb(39 50 58 / 0.25)`): the hero card, the list's
-  sheet, the booking panel, an open menu. The booking bars have none: their accent sets them apart.
+  sheet, the booking panel, the stay's summary, an open menu; on a phone only the hero card and the
+  menu (see Cards on a phone). The booking bars have none: their accent sets them apart.
 - **Button hover** (`box-shadow: 0 0.5rem 1.25rem -0.5rem <accent>`): under a primary button while
   the pointer is on it.
 - **Control** (`box-shadow: 0 0.25rem 0.75rem -0.25rem rgb(39 50 58 / 0.35)`): under the white pills
@@ -328,7 +368,8 @@ downwards, so it reads as lying on the page rather than floating.
 - **Background:** white on the warm ground.
 - **Shadow Strategy:** the card shadow, see Elevation & Depth.
 - **Border:** none.
-- **Internal Padding:** 1.5rem 1.25rem on a phone; 2.25rem 2.5rem from 48rem up.
+- **Internal Padding:** the hero card 1.5rem 1.25rem on a phone, 2.25rem 2.5rem from 48rem up; a
+  side card 1.5rem, 1.5rem 1rem below 30rem.
 - **A content page's note** (a quote that opens with an icon) is a sheet like the questions': white,
   no shadow, 1rem 1.25rem inside, its icon in soft ink beside the text.
 
@@ -460,11 +501,11 @@ keyboard. In the sheet the apartments are indented under their entry at weight 4
   in soft ink and thinner, drag lifts dashed in soft ink, their names beside them; places of
   interest as a Lucide icon in their group's colour, filled white, with their name, a bus stop
   without its name. Every name has a halo of what it lies on.
-- **Panel:** a card over the map's upper left from 48rem, below the map on a phone, with no scroll
-  of its own. The apartments are accent text that becomes an accent pill once chosen, as a price
-  does; the places are lines that choose a place, the chosen one on the ground colour. An arrow at
-  its foot unfolds the other places without moving the map. Without JavaScript it lists the places
-  shown by default.
+- **Panel:** a card over the map's upper left from 48rem, below the map on a phone, joined to it
+  below 30rem, with no scroll of its own. The apartments are accent text that becomes an accent pill
+  once chosen, as a price does; the places are lines that choose a place, the chosen one on the
+  ground colour. An arrow at its foot unfolds the other places without moving the map. Without
+  JavaScript it lists the places shown by default.
 - **Pins:** a teardrop whose tip stands on its point, its icon in the head and its label beside it,
   the head 1.5rem while the whole town shows and 1.75rem closer in, easing between the two in 0.2 s,
   the icon three fifths of it: an apartment white with an accent icon and outline, filled in the

@@ -392,6 +392,11 @@ for (const [lang, path, invalid, taken, back] of [
     await link.click();
     await expect(page).toHaveURL(new RegExp(`arrival=${arrival}&adults=3#booking$`));
     await expect(page.locator('.panel')).toHaveAttribute('data-blocked', '');
+    // On a phone the page opens at the panel; beside the content, where the panel stands at the
+    // page's top, it stays there.
+    await expect(page.locator('#booking-title')).toBeInViewport();
+    if (page.viewportSize()!.width >= 1024)
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   });
 
 test('a child without an age is asked for, and the server books no such stay', async ({ page }) => {
