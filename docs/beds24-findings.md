@@ -402,6 +402,11 @@ talks to Stripe directly; Beds24 is told afterwards.
 - **Without `payment_method_types`** the page offers whatever the account has switched on; the test
   account had Klarna, Bancontact and EPS beside cards. Such methods can complete after the guest has
   returned.
+- **The API version matters** (checked on 2026-12-01): a call without a `Stripe-Version` header
+  takes the account's default, `2025-06-30.basil` on the test account. On `2026-11-18.endive` the
+  same session answers 400, "The `payment_method_types` parameter is no longer supported when
+  creating a Checkout Session", and points to `allowed_payment_method_types`. The site sends the
+  version it was tried on, so a newer account default changes nothing.
 - **After the payment** Stripe redirects to `success_url` with the session's ID. Reading the session
   gives `status: complete`, `payment_status: paid`, `amount_total` and the metadata. A plain test
   card and a 3-D Secure test card, its challenge passed, both worked. From the booking to

@@ -106,5 +106,5 @@ Within the chosen option, for a question the site does not support:
   or not, so a field switched on in Beds24 never lacks one.
 - **The simulator's properties carry `bookingQuestions`** and custom question texts, with each usage
   and type the tests need.
-- **The setup guide (#352)** names the settings the site follows, the ones it requires and the ones
-  it ignores.
+- **[The setup guide](../setting-up-booking.md)** names the settings the site follows, the ones it
+  requires and the ones it ignores.

@@ -67,7 +67,8 @@ async function call<T>(path: string, what: string, fields?: URLSearchParams): Pr
     `${process.env['STRIPE_URL'] || 'https://api.stripe.com'}/v1/checkout/sessions${path}`,
     {
       method: fields ? 'POST' : 'GET',
-      headers: { Authorization: `Bearer ${key}` },
+      // The version the flow was tried on; from 2026-09-30 Stripe refuses payment_method_types.
+      headers: { Authorization: `Bearer ${key}`, 'Stripe-Version': '2025-06-30.basil' },
       body: fields,
       signal: AbortSignal.timeout(10_000),
     },

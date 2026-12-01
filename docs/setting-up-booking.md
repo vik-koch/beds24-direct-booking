@@ -1,0 +1,200 @@
+# Setting up Beds24 and Stripe for booking
+
+A deployment books through its own Beds24 account and takes the payment on its own Stripe account
+([ADR 18](adr/0018-booking-through-the-api-and-stripe-checkout.md)). This guide goes from a new
+account at each to a test booking on the site. The machine and the repository come first, as
+[deploying a site](deploying-a-site.md) describes them; this guide fills in their `BEDS24_*` and
+`STRIPE_KEY` secrets.
+
+Each step says what it rests on. **Tried** means the maintainer did it on the business's accounts
+during the spikes of November 2026, recorded in [the Beds24 findings](beds24-findings.md).
+**Documented** means it is taken from Beds24's wiki or Stripe's documentation, read on 2026-12-01,
+and not yet done by us. Control-panel menus move: where a path below no longer matches, the
+setting's name still does.
+
+## Beds24
+
+On a trial account, Beds24's own booking page answered "An error has occured" to a booking and
+created none (tried); whether the API books on a trial account is not checked. The account the
+booking step was tried on had a plan that books.
+
+1. **The properties and their rooms.** Each apartment is one room type with one unit, in a property
+   of its own or beside others; the site does not support several units of one type. Its facts,
+   texts and prices are what the site shows, as the list below says. The room's ID goes into the
+   apartment's file in the content (`roomId`).
+2. **The languages.** Every language the site has is switched on in Beds24 (documented: Settings,
+   Booking Engine, Internationalization), and each room's and property's texts are written in it.
+   The site matches them by the language's first part: `de-AT` reads Beds24's `de`.
+3. **Weeks and prices.** Minimum stay 7 on every date, and the override "No check in or out" on
+   every day but the arrival weekday (tried). Each night of a week to be sold needs a daily price
+   (Price 1) and the room free: a week shows on the site only when both its ends allow arrival and
+   departure and its seven nights are free and priced. For the test booking below, price and open a
+   week in a season the site shows, or one for each of its checks. Beds24 checks the chosen week
+   again when it is booked.
+4. **The booking rules.** The booking type "confirmed with deposit collection 1", with deposit 1 at
+   100 % and no fixed amount, deposit 2 at nothing, and the near-term and exceptional types off or
+   the same (tried; [ADR 19](adr/0019-the-booking-form-asks-what-beds24-asks.md), decision 6).
+   Otherwise the site closes the property's booking and logs why. The payment gateways Beds24 offers
+   stay as they are: the site does not use them.
+5. **The booking questions** (optional). Which guest fields the form asks, which must be answered,
+   their order, and up to ten questions of the host's own, each with its text in every language of
+   the site and a choice's options in brackets: `Arriving by [Car][Train]` (tried; ADR 19). A
+   question the site cannot ask is logged when the server loads the property: an optional one is
+   left out, a compulsory one closes the property's booking. First name, surname and e-mail are
+   always asked and must be answered, as Stripe and the confirmation need them. Where Beds24 makes
+   one optional, it keeps its place and is required; where Beds24 leaves one out, it comes first, in
+   that order.
+6. **The tourist tax** (optional). One upsell item of type "obligatory" or "obligatory tax", per
+   adult, per night or once per stay (tried); where a property has several, the first counts. The
+   site takes its amount and basis only, adds it to the price and books it as a line of its own. Its
+   name on the site, on Stripe's page and in the confirmation is the content's (`book.tax` and
+   `book.lines.tax`), not the item's name in Beds24.
+7. **The token.** Under Settings, Marketplace, API (documented), generate an invite code:
+   - **Scopes:** `read:inventory` and `read:properties` for the listings; `write:bookings`,
+     `write:bookings-personal` and `write:bookings-financial` for booking (tried: these five run the
+     whole booking step). Scopes cannot be changed later (documented): a code with the wrong ones is
+     replaced by a new one.
+   - **IP whitelisting:** the machine's public address, IPv6 too if it uses one (documented, not
+     tried). The token can change any booking by its number, so it must not work from anywhere else.
+   - **Exchange the code on the machine, at once,** as it expires after 24 hours (documented):
+     `curl -H "code: <invite code>" https://api.beds24.com/v2/authentication/setup` answers a
+     `refreshToken` (tried, without a whitelist). It goes into the secret `BEDS24_REFRESH_TOKEN`. A
+     refresh token lives while it is used within 30 days (documented), so a site stopped for longer
+     needs a new code. Whitelist no other address, not even for the exchange.
+8. **Beds24's own booking page goes to the site,** so that its form never takes a booking past the
+   site's rules (ADR 18, decision 9). Settings, Booking Engine, Property Booking Page, Behaviour
+   (documented, not tried): "Booking Redirect" set to "Immediately" and "Booking Redirect Url" to
+   the site's address. Check it afterwards by opening the property's booking page link from the
+   control panel.
+9. **The guest's confirmation.** The site has Beds24 send its confirmation e-mail once the payment
+   is recorded, in the booking's language (tried). It is set up under Settings, Guest Management,
+   Confirmation Messages (documented): a first and a last part, per language, beside messages per
+   booking type and period. The confirmation of an API booking listed the site's invoice lines word
+   for word (tried); which of the type and period messages it carries is not checked. So:
+   - write each part in each of the site's languages;
+   - leave out what an API booking does not fill in: a field the form does not ask (see the booking
+     questions above), a cancellation link if guests should not cancel on their own, and any text
+     about paying by Beds24's gateway, since the guest has paid on the site already;
+   - preview it with the Confirmation Messages simulator (documented: it takes a booking number) on
+     the test booking below. Whether the parts can be HTML is not documented; the simulator shows
+     what the guest gets.
+10. **Sending from the deployment's domain.** Without this, Beds24 sends from its own server and a
+    confirmation at the demo's domain landed in spam (tried). Under Settings, Account, Outgoing
+    Email (documented), choose the own address and the mail provider that sends it, by SMTP or
+    Mailgun. Then, at the domain's DNS:
+    - **SPF:** Beds24 names `v=spf1 include:mail.beds24.com ~all` for mail its server sends; with
+      SMTP or Mailgun, the provider's own `include` is the one that counts. A domain has one SPF
+      record, so the includes go into the same one.
+    - **DKIM and DMARC:** Beds24's wiki says nothing of them. With SMTP or Mailgun the provider
+      signs and names its DKIM record. A DMARC record, the TXT value `v=DMARC1; p=none` at
+      `_dmarc.<domain>`, then tells receivers what to do with mail that fails. Not tried.
+    - **Check it** with the page's "Send Test Email" and with the test booking's confirmation: it
+      must arrive in the inbox, and its headers must show `dmarc=pass` for the deployment's From
+      domain. SPF and DKIM can pass for the provider's own domain while DMARC fails.
+
+## Stripe
+
+1. **The account,** for the business that lets the apartments. Its public business name, support
+   contact and the address of the rental terms are set under Settings, Public business information;
+   the icon, logo and accent colour Checkout shows under Settings, Branding (documented).
+2. **The statement descriptor** (Settings, Business details: 5 to 22 Latin characters) is what the
+   guest's card statement shows; a line in the terms or the FAQ saying what it is helps against
+   disputes ([Stripe's review](stripe-review.md)).
+3. **The restricted key.** Under Developers, API keys, "Create restricted key": a name, and
+   "Checkout Sessions" set to "Write", every other resource left at "None" (documented; such a key
+   creates, reads and lists sessions and is refused for customers, charges and the balance, tried).
+   It goes into the secret `STRIPE_KEY`. Copy it at once: a live key cannot be shown again
+   (documented). Test mode and live mode have their own keys, `rk_test_…` and `rk_live_…`.
+4. **Payment methods.** The site asks Stripe for cards only, whatever the account has switched on
+   (tried: without it, the test account offered Klarna, Bancontact and EPS too). Whether Apple Pay
+   and Google Pay come with cards is not checked.
+5. **The API version** is the site's: it names the version it was tried on in every call, so the
+   account's default does not matter (tried on 2026-12-01: Stripe's current version refuses the
+   site's sessions).
+6. **No webhook.** The site settles a payment whose guest never returned by listing recent sessions
+   every five minutes (ADR 18, decision 5); the account needs no endpoint and no signing secret.
+
+## A test booking
+
+With the test key in `STRIPE_KEY`, the token in `BEDS24_REFRESH_TOKEN` and `SIM_IMAGE` unset, deploy
+the site with `SITE_PASSWORD` set ([deploying a site](deploying-a-site.md)). It stays set while the
+test key is in and booking is open: anyone else reaching the site could book real weeks in Beds24
+with a test card. Each paid check takes its week: cancel the booking in Beds24 and wait until the
+week shows free on the site again before the next check, unless it has a week of its own. Then, on
+the site:
+
+1. **Book a week** that is free, with a child if the room asks for children, and answer the form.
+2. **Pay** with Stripe's test card `4242 4242 4242 4242`, any future date and any CVC. A second
+   booking with `4000 0000 0000 3220` goes through 3-D Secure (documented).
+3. **The site** shows the confirmation with the booking's number.
+4. **Beds24** has the booking `confirmed`, the price, an invoice line per charge in the guest's
+   language, the payment as a line of its own, the children's ages as the info item `CHILDREN` and
+   Stripe's payment as `STRIPE_PAYMENT`. The week is taken on the site after its next refresh.
+5. **Stripe** has the session paid, in the dashboard's test mode.
+6. **The guest's confirmation** arrives in the inbox, in the language booked in, as step 9 of Beds24
+   set it up.
+7. **A cancelled payment:** start a booking, and leave Stripe's page by its back link. The site
+   shows the form again, and Beds24 has that booking cancelled.
+8. **Clean up:** cancel the test bookings in Beds24. A test payment needs no refund.
+
+## Going live
+
+1. **Close booking,** while the test key is still in place: set the properties' booking type in
+   Beds24 to anything but "confirmed with deposit collection 1". The site then closes their booking,
+   their apartments show no booking button, and the server logs it at each refresh (ADR 19, decision
+   6).
+2. **Open the site** once every apartment shows no booking button: unset `SITE_PASSWORD` and deploy.
+   Stripe's review needs the site without a password, with its terms, privacy page and contact
+   ([Stripe's review](stripe-review.md)).
+3. **Apply** for live payments in Stripe, and wait for the approval.
+4. **Open booking:** create the restricted key again in live mode, with the same permission, put it
+   into `STRIPE_KEY` and deploy, then set the booking type back as in step 4 of Beds24. Booking
+   opens at the server's next refresh of the listings.
+
+Never test with a real card in live mode: Stripe's terms forbid it (documented). The first real
+guest's payment shows the live path. Refunds are always made by hand, in Stripe and in Beds24 (ADR
+18).
+
+## What the site reads, requires and ignores
+
+Every Beds24 setting the site depends on, so that Beds24 and the site can be kept in step.
+**Required:** the site does not book, or shows no price, without it. **Followed:** the site does
+what the setting says, and works without it. **Ignored:** the site does not read it, whatever it
+says. The findings say how each behaves on the wire.
+
+<!-- prettier-ignore -->
+| Setting in Beds24 | The site | How it behaves |
+|---|---|---|
+| One unit per room type | Required. Several units of one type are not supported | [Listing data](beds24-findings.md#listing-data) |
+| The booking type "confirmed with deposit collection 1", deposit 1 at 100 %, deposit 2 at nothing, near-term and exceptional types off, past or the same | Required. Otherwise the property's booking is closed and the reason logged | [Booking questions](beds24-findings.md#booking-questions) |
+| The token's five scopes and the IP whitelist | Required. Without a scope a call answers 401 | [Access and limits](beds24-findings.md#access-and-limits) |
+| Daily prices, availability and the override that opens the arrival day | Required. A week is bookable when both its ends allow arrival and departure and its seven nights are free and priced | [Bookable weeks](beds24-findings.md#bookable-weeks) |
+| Minimum stay 7 | Required. Beds24 checks it when the week is booked | [Bookable weeks](beds24-findings.md#bookable-weeks) |
+| The booking page multiplier, written `*0.9`, or empty | Required in this form. Written otherwise, the property shows no price and the reason is logged | [Prices](beds24-findings.md#prices) |
+| The site's languages switched on, with texts in each | Required for the texts. A text missing in a language shows nothing there | [Listing data](beds24-findings.md#listing-data) |
+| The lead time (a price rule's minimum days until check-in) | Followed. The smallest among a room's rules counts | [Bookable weeks](beds24-findings.md#bookable-weeks) |
+| The guests: `maxPeople`, and `maxAdult` and `maxChildren` | Followed by the total. A room limiting adults or children apart from its total is logged and taken by its total | [Guests](beds24-findings.md#guests) |
+| The booking questions: the 16 guest fields and the 10 questions of the host's own | Followed: shown, required and ordered as Beds24 sets them, except first name, surname and e-mail, which are always required. One the site cannot ask is left out if optional and closes the booking if compulsory | [Booking questions](beds24-findings.md#booking-questions) |
+| The tourist tax: an obligatory upsell item per adult, per night or once | Followed: the first such item, its amount and basis. Its name and a tax per room are ignored | [Prices](beds24-findings.md#prices), [Guests](beds24-findings.md#guests) |
+| One currency for every property | Required. Every price on the site shows in the first listed room's currency, while Stripe charges the booked room's | [Prices](beds24-findings.md#prices) |
+| Address, city, check-in and check-out times, registration number, size, feature codes | Followed, on the apartment's page | [Listing data](beds24-findings.md#listing-data) |
+| Room headline, Booking Engine Room Description 1, house rules | Followed, on the apartment's page; the description's HTML passes a sanitiser | [Listing data](beds24-findings.md#listing-data) |
+| The guest confirmation, Outgoing Email | Followed: Beds24 sends it when the site asks | [Booking through the API](beds24-findings.md#booking-through-the-api) |
+| Booking Redirect | Followed by Beds24's page, not read by the site | [The booking page](beds24-findings.md#the-booking-page) |
+| Beds24's payment gateways, and what happens to an unpaid deposit | Ignored. The guest pays on the site's Stripe Checkout | [Paying through Stripe Checkout](beds24-findings.md#paying-through-stripe-checkout) |
+| Booking Return URL and Booking Failed URL | Ignored. Only Beds24's own booking page uses them | [The booking page](beds24-findings.md#the-booking-page) |
+| The booking page's design, custom CSS and guest verification | Ignored | [The booking page](beds24-findings.md#the-booking-page) |
+| Other upsell items, the cleaning fee, a room's tax per person or percentage | Ignored. Cleaning belongs in the daily price | [Prices](beds24-findings.md#prices) |
+| Property descriptions, location, directions, general and cancellation policy | Ignored. The site's own pages and terms say these | [Listing data](beds24-findings.md#listing-data) |
+| Pictures | Ignored: not in the API. The content lists them | [Listing data](beds24-findings.md#listing-data) |
+| The property's webhook URL | Ignored | [The calls](beds24-findings.md#the-calls) |
+
+What a deployment sets in its own content instead ([content](content.md)):
+
+- **`site.json`:** the languages, the apartments in their order, the babies' age and number, and the
+  contact.
+- **An apartment's file:** its Beds24 room ID, its name and its pictures.
+- **The texts files:** the labels of the guest fields (`book.fields`), the invoice lines that
+  Beds24's confirmation and Stripe's page show as they are (`book.lines`), and the line linking the
+  rental terms (`book.terms`).
+- **The pages:** the rental terms and the privacy page, which say how booking and paying work.
