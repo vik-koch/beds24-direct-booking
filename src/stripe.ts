@@ -19,14 +19,14 @@ export const minorUnits = (amount: number, currency: string) =>
 export const majorUnits = (amount: number, currency: string) => amount / scale(currency);
 
 // What the server sets in a session's metadata, so that the return can trust it: the booking, its
-// stay with the guests as chosen, the attempt, the token of the guest's tab, and the language code
-// the guest booked in.
+// stay with the guests as chosen, each child by its age, the attempt, the token of the guest's
+// tab, and the language code the guest booked in.
 export interface Hold {
   booking: number;
   roomId: number;
   arrival: string;
   adults: number;
-  children: number;
+  ages: number[];
   attempt: string;
   language: string;
 }
@@ -101,7 +101,7 @@ export async function createCheckout({
     'metadata[room]': String(hold.roomId),
     'metadata[arrival]': hold.arrival,
     'metadata[adults]': String(hold.adults),
-    'metadata[children]': String(hold.children),
+    'metadata[children]': hold.ages.join(','),
     'metadata[attempt]': hold.attempt,
     'metadata[language]': hold.language,
     // Stripe takes 30 minutes at least, counted from its own clock: a minute more.
@@ -125,13 +125,13 @@ export async function createCheckout({
 // The hold a session was created for, where the server created it.
 export function holdOf({ metadata }: Session): Hold | null {
   const { booking, room, arrival, adults, children, attempt, language } = metadata;
-  return booking && room && arrival && adults && children && attempt && language
+  return booking && room && arrival && adults && children !== undefined && attempt && language
     ? {
         booking: Number(booking),
         roomId: Number(room),
         arrival,
         adults: Number(adults),
-        children: Number(children),
+        ages: children ? children.split(',').map(Number) : [],
         attempt,
         language,
       }

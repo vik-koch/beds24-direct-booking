@@ -342,9 +342,11 @@ export const offerPrice = async ({ roomId, arrival, departure, adults, children 
 };
 
 // Holds the stay as a new booking, priced by its charges, unless Beds24 has it taken. Beds24's
-// confirmation is in the language given, a Beds24 code such as de.
+// confirmation is in the language given, a Beds24 code such as de. Beds24 has no age: the
+// children's, babies' included, are an info item for the host.
 export const createBooking = async (
   { roomId, arrival, departure, adults, children }: Stay,
+  ages: number[],
   answers: Answers,
   language: string,
   charges: Charge[],
@@ -367,6 +369,7 @@ export const createBooking = async (
       lang: language,
       price: cents(charges.reduce((sum, { qty, amount }) => sum + qty * amount, 0)),
       invoiceItems: charges.map((charge) => ({ type: 'charge', ...charge })),
+      ...(ages.length && { infoItems: [{ code: 'CHILDREN', text: ages.join(', ') }] }),
       actions: { checkAvailability: true },
     },
     what,

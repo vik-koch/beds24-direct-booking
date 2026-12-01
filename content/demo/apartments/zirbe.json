@@ -1,6 +1,7 @@
 {
   "roomId": 9001011,
   "name": "Zirbe",
+  "babies": 0,
   "lat": 47.38782,
   "lon": 12.64654,
   "pages": ["arrival", "guide"],

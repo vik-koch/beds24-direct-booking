@@ -401,7 +401,15 @@ describe('bookings', () => {
   it('records a payment and a confirmation, and frees the week when cancelled', async () => {
     const stay = await freeWeek();
     const [{ new: created }] = await post([
-      { ...stay, status: 'new', price: 980, firstName: 'Anna', email: 'anna@example.com' },
+      {
+        ...stay,
+        numAdult: 2,
+        numChild: 1,
+        status: 'new',
+        price: 980,
+        firstName: 'Anna',
+        email: 'anna@example.com',
+      },
     ]);
     const payment = { type: 'payment', description: 'Paid by card', qty: 1, amount: 980 };
     expect(
@@ -415,9 +423,11 @@ describe('bookings', () => {
       ]),
     ).toEqual([{ success: true, modified: { id: created.id } }]);
     await post([{ id: created.id, actions: { notifyGuest: true } }]);
-    // The guest's details are not kept.
+    // The guest's details are not kept, the guests' counts are.
     expect(server.bookings.get(created.id)).toEqual({
       ...stay,
+      numAdult: 2,
+      numChild: 1,
       status: 'confirmed',
       price: 980,
       invoiceItems: [payment],
@@ -435,7 +445,7 @@ describe('bookings', () => {
     const [{ new: created }] = await post([{ ...stay, price: 980, invoiceItems: [charge] }]);
     const read = async (query: string) => (await (await get(`bookings?${query}`)).json()).data;
     expect(await read(`id=${created.id}`)).toEqual([
-      { id: created.id, ...stay, status: 'new', price: 980, notified: 0 },
+      { id: created.id, ...stay, numAdult: 0, numChild: 0, status: 'new', price: 980, notified: 0 },
     ]);
     expect(await read(`id=${created.id}&includeInvoiceItems=true`)).toMatchObject([
       { invoiceItems: [charge] },

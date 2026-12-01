@@ -4,6 +4,7 @@ import { lucideBedDouble, lucideRuler, lucideSparkles } from '@ng-icons/lucide';
 import type { Listing } from '../beds24/client';
 import site from '../content/generated/site';
 import { placesOf, srcset } from '../content/names';
+import { guestsOf, isBaby, type Age } from './choice';
 import { Files } from './files';
 import { Season } from './season';
 import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
@@ -137,7 +138,7 @@ export class Summary {
   readonly slug = input.required<string>();
   readonly arrival = input.required<string>();
   readonly adults = input.required<number>();
-  readonly children = input.required<number>();
+  readonly ages = input.required<Age[]>();
   // Where Beds24 asks for no children, they are guests like the adults.
   readonly asksChildren = input.required<boolean>();
   readonly listing = input.required<Listing | null>();
@@ -156,14 +157,23 @@ export class Summary {
   );
   // The first place's pictures, of one season each where the gallery has two.
   protected readonly place = computed(() => placesOf(this.apartment().pictures, this.seasons)[0]);
-  protected readonly guests = computed(() =>
-    this.asksChildren()
-      ? new Intl.ListFormat(this.language.tag).format([
-          this.count(this.texts.panel.adults, this.adults()),
-          ...(this.children() ? [this.count(this.texts.book.children, this.children())] : []),
-        ])
-      : this.count(this.texts.weeks.guests, this.adults() + this.children()),
-  );
+  // The babies named apart.
+  protected readonly guests = computed(() => {
+    const [adults, ages] = [this.adults(), this.ages()];
+    const babies = ages.filter(isBaby).length;
+    const { panel, book, weeks } = this.texts;
+    const counts: (readonly [{ one: string; other: string }, number])[] = this.asksChildren()
+      ? [
+          [panel.adults, adults],
+          [book.children, ages.length - babies],
+        ]
+      : [[weeks.guests, guestsOf({ adults, ages })]];
+    return new Intl.ListFormat(this.language.tag).format(
+      [...counts, [book.babies, babies] as const]
+        .filter(([, count]) => count)
+        .map(([forms, count]) => this.count(forms, count)),
+    );
+  });
   protected readonly ends = computed(() => {
     const dates = new Intl.DateTimeFormat(this.language.tag, {
       weekday: 'short',

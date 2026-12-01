@@ -61,8 +61,9 @@ days pass:
   the peak periods, and some weeks have single nights taken.
 - **Apartment Zirbe** is booked out every winter.
 - **Bookings made through the API** and Checkout Sessions live in memory until the simulator
-  restarts. As the demo is public, a booking keeps its stay, status and money and a session its
-  amount and metadata, never the guest's details: `customer_email` is dropped.
+  restarts. As the demo is public, a booking keeps its stay, guests counted, status, money and info
+  items and a session its amount and metadata, never the guest's details: `customer_email` is
+  dropped.
 - **The lead time** is seven days, so the nearest Saturday is always inside it.
 - **The booking questions** are few, as a host would ask: Haus Firn asks the name, the e-mail, the
   phone, the country, and optionally the arrival time and a message, with its mobile number

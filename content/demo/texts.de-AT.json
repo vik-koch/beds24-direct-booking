@@ -156,7 +156,11 @@
       "other": "{count} Erwachsene"
     },
     "children": "Kinder",
-    "guestsNote": "Kinder bis 14 Jahre. Babys unter 2 Jahren zählen nicht mit, ein Babybett stellen wir gern dazu.",
+    "age": {
+      "label": "Alter von Kind {n}",
+      "placeholder": "Alter?",
+      "missing": "Bitte wählen Sie das Alter jedes Kindes."
+    },
     "small": "{name} hat Platz für bis zu {guests}.",
     "from": "ab {price} pro Woche",
     "week": "Woche {stay}",
@@ -241,6 +245,10 @@
     "children": {
       "one": "{count} Kind",
       "other": "{count} Kinder"
+    },
+    "babies": {
+      "one": "{count} Baby",
+      "other": "{count} Babys"
     },
     "invalid": "Diese Adresse nennt keine Woche, die sich buchen lässt.",
     "taken": "Diese Woche ist nicht mehr frei.",

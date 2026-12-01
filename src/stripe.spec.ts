@@ -31,7 +31,7 @@ describe('a session returned from Checkout', () => {
     room: '9001012',
     arrival: '2027-06-05',
     adults: '2',
-    children: '1',
+    children: '4,0',
     attempt: 'a1b2c3d4',
     language: 'en',
   };
@@ -42,10 +42,11 @@ describe('a session returned from Checkout', () => {
       roomId: 9_001_012,
       arrival: '2027-06-05',
       adults: 2,
-      children: 1,
+      ages: [4, 0],
       attempt: 'a1b2c3d4',
       language: 'en',
     });
+    expect(holdOf(session({ ...metadata, children: '' }))?.ages).toEqual([]);
     expect(holdOf(session({ booking: '70000001' }))).toBeNull();
   });
 

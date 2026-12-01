@@ -139,7 +139,11 @@
       "other": "{count} volwassenen"
     },
     "children": "Kinderen",
-    "guestsNote": "Kinderen tot 11 jaar. Baby's onder 2 jaar tellen niet mee; we zetten graag een babybedje klaar.",
+    "age": {
+      "label": "Leeftijd van kind {n}",
+      "placeholder": "Leeftijd?",
+      "missing": "Kies de leeftijd van elk kind."
+    },
     "small": "{name} biedt plaats aan maximaal {guests}.",
     "from": "vanaf {price} per week",
     "week": "Week {stay}",
@@ -192,6 +196,10 @@
     "children": {
       "one": "{count} kind",
       "other": "{count} kinderen"
+    },
+    "babies": {
+      "one": "{count} baby",
+      "other": "{count} baby's"
     },
     "invalid": "Dit adres noemt geen week die te boeken is.",
     "taken": "Deze week is niet meer vrij.",

@@ -12,7 +12,7 @@ export interface Booked {
   slug: string;
   arrival: string;
   adults: number;
-  children: number;
+  ages: number[];
   amount: number;
   currency: string;
   recorded: boolean;

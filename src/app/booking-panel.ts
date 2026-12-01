@@ -304,10 +304,8 @@ const shownMonths = new InjectionToken('booking panel months', {
           }
         </div>
         <div class="guests card-part">
-          @if (choice.asksChildren()) {
-            <h3>{{ texts.panel.guests }}</h3>
-          }
-          <app-guest-counts />
+          <h3>{{ texts.panel.guests }}</h3>
+          <app-guest-counts [asked]="asked()" />
           <!-- Beside the counts that would make the apartment fit. -->
           <p class="too-small" role="status">
             @if (!fitting()) {
@@ -341,7 +339,7 @@ const shownMonths = new InjectionToken('booking panel months', {
                   }
                 </dl>
                 @if (bookable && !blocked()) {
-                  <a class="button wide" [href]="bookingLink(stay)"
+                  <a class="button wide" [href]="bookingLink(stay)" (click)="ask($event)"
                     >{{ texts.panel.book }}<ng-icon name="lucideArrowRight" aria-hidden="true"
                   /></a>
                 } @else if (bookable) {
@@ -772,7 +770,7 @@ export class BookingPanel {
   protected readonly view = this.choice.view;
   // The apartment's own limits, which the choice for every apartment may exceed.
   protected readonly fitting = computed(
-    () => !this.limits || fits(this.limits, this.choice.adults(), this.choice.children()),
+    () => !this.limits || fits(this.limits, this.slug, this.choice.group()),
   );
   protected readonly small = computed(() => {
     const count = this.limits!.maxPeople;
@@ -783,6 +781,7 @@ export class BookingPanel {
     });
   });
   protected readonly announced = signal('');
+  protected readonly asked = signal(false);
   private readonly document = inject(DOCUMENT);
   // As the server's script left it at the first paint.
   protected readonly barShown = signal(
@@ -796,7 +795,7 @@ export class BookingPanel {
   protected readonly taxLine = computed(() => {
     const tax = this.weeks?.tax;
     if (!tax || !this.limits) return null;
-    const count = taxed(this.limits, this.choice.adults(), this.choice.children());
+    const count = taxed(this.limits, this.choice.group());
     const forms = this.limits.asksChildren ? this.texts.panel.adults : this.texts.weeks.guests;
     const guests = fill(this.plural.select(count) === 'one' ? forms.one : forms.other, { count });
     return {
@@ -1028,10 +1027,19 @@ export class BookingPanel {
     };
   }
 
-  protected bookingLink(stay: Stay) {
-    const { arrival, departure } = stay;
-    const query = new URLSearchParams({ arrival, departure, ...this.choice.params() });
+  protected bookingLink({ arrival, departure }: Stay) {
+    const query = new URLSearchParams({ arrival, departure });
+    this.choice.put(query);
     return `${address(this.language, 'book', this.slug)}?${query}`;
+  }
+
+  // Going on needs every child's age: the pills say so, and the focus goes to the first unset.
+  protected ask(event?: Event) {
+    const index = this.choice.ages().indexOf(null);
+    if (index < 0) return;
+    event?.preventDefault();
+    this.asked.set(true);
+    this.document.getElementById(`child-${index + 1}`)!.focus();
   }
 
   // A week chosen in the month before or after shows that month.
@@ -1066,6 +1074,7 @@ export class BookingPanel {
   // The bar's button. A week that fits brings the panel's foot, its total and booking button, to
   // the screen's foot, and the focus to the button; otherwise the focus goes to the heading.
   protected onward() {
+    if (this.choice.ages().includes(null)) return this.ask();
     const book = this.host.querySelector<HTMLElement>(
       `.outcome[data-for=${this.season.current()}] a.button`,
     );

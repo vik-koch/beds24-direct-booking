@@ -1,31 +1,24 @@
-import { Component, inject, ViewEncapsulation } from '@angular/core';
+import { Component, computed, effect, inject, input, ViewEncapsulation } from '@angular/core';
 import { BrnFieldA11yService } from '@spartan-ng/brain/field';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { Choice } from './choice';
-import { TEXTS } from './texts';
+import { fill, LANGUAGE, TEXTS } from './texts';
 
 // The group's adults and children, within what one of the apartments takes, each a pill with
-// its label and its count, and the content's note on them, which an asterisk points to. On the
-// home page above the free weeks (class guest-bar), in an apartment's booking panel.
+// its label and its count, and after them a pill per child with its age, unset until chosen. On
+// the home page above the free weeks (class guest-bar), in an apartment's booking panel, which
+// asks for the ages once the visitor goes on without one.
 @Component({
   encapsulation: ViewEncapsulation.None,
   selector: 'app-guest-counts',
   imports: [HlmSelectImports],
-  // Gives both selects the note as their description.
+  // Gives the selects the missing ages' error as their description.
   providers: [BrnFieldA11yService],
   template: `
     <div class="counts">
       <div class="count">
-        <label for="adults"
-          >{{ choice.asksChildren() ? texts.panel.adults.label : texts.panel.guests
-          }}<span class="star" aria-hidden="true">{{
-            choice.asksChildren() ? '' : star
-          }}</span></label
-        >
-        <hlm-select
-          [value]="choice.adults()"
-          (valueChange)="choice.set($event!, choice.children())"
-        >
+        <label for="adults">{{ texts.panel.adults.label }}</label>
+        <hlm-select [value]="choice.adults()" (valueChange)="choice.set($event!, choice.ages())">
           <hlm-select-trigger buttonId="adults" class="w-full justify-end">
             <hlm-select-value />
           </hlm-select-trigger>
@@ -36,30 +29,50 @@ import { TEXTS } from './texts';
           </hlm-select-content>
         </hlm-select>
       </div>
-      @if (choice.asksChildren()) {
-        <div class="count">
-          <label for="children"
-            >{{ texts.panel.children
-            }}<span class="star" aria-hidden="true">{{ star }}</span></label
-          >
+      <div class="count">
+        <label for="children">{{ texts.panel.children }}</label>
+        <hlm-select [value]="choice.ages().length" (valueChange)="choice.count($event!)">
+          <hlm-select-trigger buttonId="children" class="w-full justify-end">
+            <hlm-select-value />
+          </hlm-select-trigger>
+          <hlm-select-content *hlmSelectPortal>
+            @for (n of range(0, choice.maxChildren()); track n) {
+              <hlm-select-item [value]="n">{{ n }}</hlm-select-item>
+            }
+          </hlm-select-content>
+        </hlm-select>
+      </div>
+      @for (age of choice.ages(); track $index) {
+        @let id = 'child-' + ($index + 1);
+        <div class="count age">
+          <label class="sr-only" [for]="id">{{
+            fill(texts.panel.age.label, { n: $index + 1 })
+          }}</label>
           <hlm-select
-            [value]="choice.children()"
-            (valueChange)="choice.set(choice.adults(), $event!)"
+            [value]="age"
+            [itemToString]="years"
+            (valueChange)="choice.age($index, $event ?? null)"
           >
-            <hlm-select-trigger buttonId="children" class="w-full justify-end">
-              <hlm-select-value />
+            <hlm-select-trigger
+              [buttonId]="id"
+              class="w-full justify-end"
+              [aria-invalid]="missing() && age === null"
+            >
+              <hlm-select-value [placeholder]="texts.panel.age.placeholder" />
             </hlm-select-trigger>
             <hlm-select-content *hlmSelectPortal>
-              @for (n of range(0, choice.maxChildren()); track n) {
-                <hlm-select-item [value]="n">{{ n }}</hlm-select-item>
+              @for (n of range(0, 17); track n) {
+                <hlm-select-item [value]="n">{{ years(n) }}</hlm-select-item>
               }
             </hlm-select-content>
           </hlm-select>
         </div>
       }
     </div>
-    @if (note) {
-      <p class="guests-note" id="guests-note"><span aria-hidden="true">*</span>{{ note }}</p>
+    @if (missing()) {
+      <p class="spartan-field-error ages-missing" id="ages-missing">
+        {{ texts.panel.age.missing }}
+      </p>
     }
   `,
   styles: `
@@ -108,48 +121,40 @@ import { TEXTS } from './texts';
           white-space: nowrap;
           pointer-events: none;
         }
-
-        .star {
-          color: var(--color-ink-soft);
-        }
       }
 
-      .guests-note {
-        margin-top: 0.75rem;
-        color: var(--color-ink-soft);
-        font-size: 0.875rem;
+      /* A child's age: only its value, so every one is as wide as the widest, "17 years", and a
+         chosen age moves nothing. */
+      .count.age {
+        flex: none;
+        width: 6.5rem;
       }
 
-      /* Above the free weeks: white pills of a control's height on the page's ground, the note
-         beside them where there is room. */
+      .count:has([aria-invalid='true']) {
+        border-color: var(--color-error);
+      }
+
+      .ages-missing {
+        margin-top: 0.5rem;
+      }
+
+      /* Above the free weeks: white pills of a control's height on the page's ground, from 40rem
+         each as wide as its words. */
       .guest-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.75rem 1.5rem;
         margin-bottom: 1rem;
 
         @media (min-width: 48rem) {
           margin-bottom: 1.5rem;
         }
 
-        .counts {
-          flex: 1 1 100%;
-
-          @media (min-width: 40rem) {
-            flex: none;
-          }
-        }
-
         .count {
           height: var(--size-control);
           padding-left: 1.25rem;
           border-color: transparent;
-        }
 
-        .guests-note {
-          flex: 1 1 16rem;
-          margin: 0;
+          @media (min-width: 40rem) {
+            flex: none;
+          }
         }
       }
 
@@ -214,11 +219,26 @@ import { TEXTS } from './texts';
 export class GuestCounts {
   protected readonly choice = inject(Choice);
   protected readonly texts = inject(TEXTS);
-  protected readonly note = this.texts.panel.guestsNote;
-  protected readonly star = this.note ? '*' : '';
+  protected readonly fill = fill;
+  // The visitor went on, which needs every child's age.
+  readonly asked = input(false);
+  protected readonly missing = computed(() => this.asked() && this.choice.ages().includes(null));
+  private readonly unit = new Intl.NumberFormat(inject(LANGUAGE).tag, {
+    style: 'unit',
+    unit: 'year',
+    unitDisplay: 'long',
+  });
+  // A baby before its first birthday is younger than one year.
+  protected readonly years = (age: number) =>
+    age ? this.unit.format(age) : `< ${this.unit.format(1)}`;
 
   constructor() {
-    if (this.note) inject(BrnFieldA11yService).registerDescription('guests-note');
+    const a11y = inject(BrnFieldA11yService);
+    effect(() =>
+      this.missing()
+        ? a11y.registerDescription('ages-missing')
+        : a11y.unregisterDescription('ages-missing'),
+    );
   }
 
   protected range(from: number, to: number) {

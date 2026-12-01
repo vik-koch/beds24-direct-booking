@@ -60,7 +60,7 @@ test(
       ).headers()['location'];
     expect(await to('en-GB,en;q=0.9,de;q=0.5')).toBe('/en');
     expect(await to('fr-FR,fr;q=0.9')).toBe('/de');
-    expect(await to('en', '/?adults=3&children=1')).toBe('/en?adults=3&children=1');
+    expect(await to('en', '/?adults=3&child=4&child=')).toBe('/en?adults=3&child=4&child=');
   },
 );
 

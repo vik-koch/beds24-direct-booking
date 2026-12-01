@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { provideLocationMocks, SpyLocation } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
-import { Choice } from './choice';
+import { Choice, fits, groupOf, guestsOf, taxed } from './choice';
 import { Season } from './season';
 
 const at = (url: string) => {
@@ -14,8 +14,8 @@ const family = { maxPeople: 6, asksChildren: true };
 
 describe('Choice', () => {
   it('puts the choice into an address of the site, beside its query, and no other', () => {
-    const choice = at('/de?adults=3&children=1');
-    expect(choice.link('/de/faq?x=1#top')).toBe('/de/faq?x=1&adults=3&children=1#top');
+    const choice = at('/de?adults=3&child=4&child=');
+    expect(choice.link('/de/faq?x=1#top')).toBe('/de/faq?x=1&adults=3&child=4&child=#top');
     expect(choice.link('https://example.com/a')).toBe('https://example.com/a');
     expect(choice.link('//example.com/a')).toBe('//example.com/a');
   });
@@ -28,26 +28,55 @@ describe('Choice', () => {
   });
 
   it('replaces the guests an address of the site carries', () => {
-    expect(at('/de?adults=3').link('/de?children=2')).toBe('/de?adults=3');
+    expect(at('/de?adults=3').link('/de?child=2&adults=1')).toBe('/de?adults=3');
   });
 
   it('keeps the rest of an address of the site, a second ? or # included', () => {
-    expect(at('/de?adults=3').link('/de/faq?topic=a?b&children=2#x#y')).toBe(
+    expect(at('/de?adults=3').link('/de/faq?topic=a?b&child=2#x#y')).toBe(
       '/de/faq?topic=a%3Fb&adults=3#x#y',
     );
   });
 
-  it('counts children as guests where no room asks for them', () => {
-    const choice = at('/de?adults=1&children=1');
-    choice.limit([twin]);
-    expect([choice.adults(), choice.children()]).toEqual([2, 0]);
+  it("reads each child's age from 0 to 17, any other value as not yet chosen", () => {
+    const query = new URLSearchParams(
+      'adults=0&child=0&child=17&child=&child=18&child=1.5&child=x',
+    );
+    expect(groupOf(query)).toEqual({ adults: 1, ages: [0, 17, null, null, null, null] });
+    expect(groupOf(new URLSearchParams('children=2'))).toEqual({ adults: 2, ages: [] });
+  });
+
+  // The demo's: a child under 2 is a baby, one comes along, and Zirbe takes none.
+  it("counts no baby among the guests or the taxed, and an apartment's babies apart", () => {
+    const group = { adults: 2, ages: [1, 2, null] };
+    expect(guestsOf(group)).toBe(4);
+    expect(taxed(twin, group)).toBe(4);
+    expect(taxed(family, group)).toBe(2);
+    expect(fits({ ...family, maxPeople: 4 }, 'laerche', group)).toBe(true);
+    expect(fits({ ...family, maxPeople: 3 }, 'laerche', group)).toBe(false);
+    expect(fits(family, 'laerche', { adults: 2, ages: [0, 1] })).toBe(false);
+    expect(fits(twin, 'zirbe', { adults: 2, ages: [0] })).toBe(false);
+  });
+
+  it('offers as many children as the largest room takes beside the adults, and a baby', () => {
+    const choice = at('/de?adults=4&child=5&child=3&child=0&child=1');
+    choice.limit([twin, family]);
+    expect(choice.maxChildren()).toBe(3);
+    expect(choice.ages()).toEqual([5, 3, 0]);
+    choice.count(4);
+    expect(choice.ages()).toEqual([5, 3, 0]);
+    choice.set(2, choice.ages());
+    choice.count(5);
+    expect(choice.ages()).toEqual([5, 3, 0, null, null]);
+    choice.age(3, 7);
+    choice.count(4);
+    expect(choice.ages()).toEqual([5, 3, 0, 7]);
   });
 
   it('takes the choice of an address that Back restores', () => {
     const choice = at('/de?adults=3');
     choice.limit([family]);
-    (TestBed.inject(Location) as SpyLocation).simulateUrlPop('/de?adults=1&children=4');
-    expect([choice.adults(), choice.children()]).toEqual([1, 4]);
+    (TestBed.inject(Location) as SpyLocation).simulateUrlPop('/de?adults=1&child=4&child=');
+    expect([choice.adults(), choice.ages()]).toEqual([1, [4, null]]);
   });
 
   it('takes the view from its cookie, and carries it in no address', () => {

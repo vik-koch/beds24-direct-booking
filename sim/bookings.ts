@@ -17,13 +17,16 @@ export interface Booking {
   status?: string;
   arrival?: string;
   departure?: string;
+  numAdult?: number;
+  numChild?: number;
   price?: number;
   invoiceItems?: Item[];
   infoItems?: { code: string; text: string }[];
   actions?: { checkAvailability?: boolean; notifyGuest?: boolean };
 }
 
-// The demo is public, so a booking keeps its stay and money, never the guest's details.
+// The demo is public, so a booking keeps its stay, guests counted, and money, never the guest's
+// details.
 type Saved = Required<Omit<Booking, 'id' | 'actions'>> & { notified: number };
 
 const day = 86_400_000;
@@ -61,6 +64,8 @@ export const bookings = () => {
           roomId,
           arrival,
           departure,
+          numAdult: fields.numAdult ?? 0,
+          numChild: fields.numChild ?? 0,
           status: fields.status ?? 'new',
           price: fields.price ?? 0,
           invoiceItems,

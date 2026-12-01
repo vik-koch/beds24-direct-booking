@@ -139,7 +139,11 @@
       "other": "{count} adulti"
     },
     "children": "Bambini",
-    "guestsNote": "Bambini fino a 11 anni. I neonati sotto i 2 anni non contano; mettiamo volentieri a disposizione un lettino.",
+    "age": {
+      "label": "Età del bambino {n}",
+      "placeholder": "Età?",
+      "missing": "Scegli l’età di ogni bambino."
+    },
     "small": "{name} ospita fino a {guests}.",
     "from": "da {price} a settimana",
     "week": "Settimana {stay}",
@@ -192,6 +196,10 @@
     "children": {
       "one": "{count} bambino",
       "other": "{count} bambini"
+    },
+    "babies": {
+      "one": "{count} neonato",
+      "other": "{count} neonati"
     },
     "invalid": "Questo indirizzo non indica una settimana prenotabile.",
     "taken": "Questa settimana non è più libera.",

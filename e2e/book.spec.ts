@@ -68,14 +68,14 @@ const firn = {
 };
 
 for (const [lang, path, guests, total] of [
-  ['de', '/de/wohnungen/laerche', '2 Erwachsene und 1 Kind', 'Gesamt'],
-  ['en', '/en/apartments/laerche', '2 adults and 1 child', 'Total'],
+  ['de', '/de/wohnungen/laerche', '2 Erwachsene, 1 Kind und 1 Baby', 'Gesamt'],
+  ['en', '/en/apartments/laerche', '2 adults, 1 child and 1 baby', 'Total'],
 ] as const)
   test(`the booking step shows the stay, its total and Beds24's questions (${lang})`, async ({
     page,
     browser,
   }) => {
-    const { arrival, step } = await stepOf(page, path, 'adults=2&children=1');
+    const { arrival, step } = await stepOf(page, path, 'adults=2&child=5&child=1');
     // Rendered by the server, before the application starts.
     const fresh = await browser.newPage();
     await fresh.route(/\/main-[\w-]+\.js$/, () => undefined);
@@ -101,7 +101,7 @@ for (const [lang, path, guests, total] of [
     await expect(page.locator('.total dt')).toHaveText(
       lang === 'de' ? ['Miete', 'Ortstaxe', total] : ['Rent', 'Local tax', total],
     );
-    // The price, 49 of tax for two adults, and their sum.
+    // The price, 49 of tax for two adults, and their sum: the child and the baby pay none.
     const [price, tax, sum] = (await page.locator('.total dd').allInnerTexts()).map((text) =>
       amountOf(text, lang),
     );
@@ -113,7 +113,7 @@ for (const [lang, path, guests, total] of [
         name: lang === 'de' ? 'Mietbedingungen' : 'rental terms',
         exact: true,
       }),
-    ).toHaveAttribute('href', `${lang === 'de' ? '/de/agb' : '/en/terms'}?children=1`);
+    ).toHaveAttribute('href', `${lang === 'de' ? '/de/agb' : '/en/terms'}?child=5&child=1`);
     await expect(
       page.getByRole('button', { name: lang === 'de' ? 'Buchen und bezahlen' : 'Book and pay' }),
     ).toBeVisible();
@@ -126,7 +126,7 @@ for (const [lang, path, guests, total] of [
         : ['Language: English', 'Deutsch', 'Lärche: Buchen'];
     await toLanguage(page, current, other);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(label);
-    await expect(page).toHaveURL(new RegExp(`\\?arrival=${arrival}&adults=2&children=1$`));
+    await expect(page).toHaveURL(new RegExp(`\\?arrival=${arrival}&adults=2&child=5&child=1$`));
     expect(await labels(page)).toEqual(firn[lang === 'de' ? 'en' : 'de']);
   });
 
@@ -394,6 +394,20 @@ for (const [lang, path, invalid, taken, back] of [
     await expect(page.locator('.panel')).toHaveAttribute('data-blocked', '');
   });
 
+test('a child without an age is asked for, and the server books no such stay', async ({ page }) => {
+  const arrival = await weekOf(page, '/en/apartments/laerche', 'free');
+  const step = `/en/apartments/laerche/book?arrival=${arrival}&child=4&child=`;
+  await page.goto(step);
+  await expect(page.locator('main p').first()).toHaveText('Please choose each child’s age.');
+  await expect(page.locator('main form')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Back to Lärche' })).toHaveAttribute(
+    'href',
+    `/en/apartments/laerche?arrival=${arrival}&child=4&child=#booking`,
+  );
+  const answer = await page.request.post(step, { form: posted, maxRedirects: 0 });
+  expect(answer.headers()['location']).toBe(step);
+});
+
 test('more guests than the apartment takes are named on the booking step', async ({ page }) => {
   const arrival = await weekOf(page, '/en/apartments/zirbe', 'free');
   await page.goto(`/en/apartments/zirbe/book?arrival=${arrival}&adults=3`);
@@ -501,14 +515,14 @@ const holdable = async (page: Page, path: string) => [
 // the same time, so each takes the later half of the holdable weeks in an order of its own, away
 // from the first free week other tests take, and a week taken meanwhile gives way to the next.
 // The summary's total, and the week.
-async function book(page: Page, path: string, lang: 'de' | 'en') {
+async function book(page: Page, path: string, lang: 'de' | 'en', guests = 'adults=2') {
   const step = `${path}/${lang === 'de' ? 'buchen' : 'book'}`;
   await postFromOwnAddress(page);
   const all = await holdable(page, path);
   const later = all.slice(0, Math.ceil(all.length / 2)).sort(() => Math.random() - 0.5);
   const weeks = [...later, ...all.slice(later.length)];
   for (const arrival of weeks) {
-    await page.goto(`${step}?arrival=${arrival}&adults=2`);
+    await page.goto(`${step}?arrival=${arrival}&${guests}`);
     if (!(await page.locator('main form').count())) continue;
     await expect(page.locator('html')).toHaveAttribute('data-started', '');
     await fillIn(page, lang);
@@ -677,11 +691,15 @@ const sessionOf = async (request: APIRequestContext, id: string) =>
     })
   ).json();
 const bookingOf = async (request: APIRequestContext, id: number) => {
-  const answer = await request.get(`${sim}/v2/bookings?id=${id}&includeInvoiceItems=true`, {
-    headers: await token(request),
-  });
+  const answer = await request.get(
+    `${sim}/v2/bookings?id=${id}&includeInvoiceItems=true&includeInfoItems=true`,
+    { headers: await token(request) },
+  );
   return ((await answer.json()) as { data: object[] }).data[0] as {
     status: string;
+    numAdult: number;
+    numChild: number;
+    infoItems: { code: string; text: string }[];
     invoiceItems: { type: string; amount: number; description: string }[];
     notified: number;
   };
@@ -689,17 +707,35 @@ const bookingOf = async (request: APIRequestContext, id: number) => {
 const checkoutId = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;
 
 for (const [lang, path, heading, guests, paid] of [
-  ['de', '/de/wohnungen/laerche', 'Ihre Buchung ist bestätigt', '2 Erwachsene', 'Bezahlt'],
-  ['en', '/en/apartments/laerche', 'Your booking is confirmed', '2 adults', 'Paid'],
+  [
+    'de',
+    '/de/wohnungen/laerche',
+    'Ihre Buchung ist bestätigt',
+    '2 Erwachsene, 1 Kind und 1 Baby',
+    'Bezahlt',
+  ],
+  [
+    'en',
+    '/en/apartments/laerche',
+    'Your booking is confirmed',
+    '2 adults, 1 child and 1 baby',
+    'Paid',
+  ],
 ] as const)
   test(`a paid booking is confirmed once, however often its page loads (${lang})`, async ({
     page,
     request,
   }) => {
-    const { arrival, total } = await book(page, path, lang);
+    const { arrival, total } = await book(page, path, lang, 'adults=2&child=5&child=1');
     const id = checkoutId(page);
     const booking = Number((await sessionOf(request, id)).metadata.booking);
     try {
+      // Beds24 counts the child and not the baby, and keeps both ages for the host.
+      expect(await bookingOf(request, booking)).toMatchObject({
+        numAdult: 2,
+        numChild: 1,
+        infoItems: [{ code: 'CHILDREN', text: '5, 1' }],
+      });
       await page.getByRole('button', { name: lang === 'de' ? /^Bezahlen/ : /^Pay/ }).click();
       await page.waitForURL(/\?session=/);
       expect(new URL(page.url()).searchParams.get('session')).toBe(id);
@@ -862,7 +898,7 @@ test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers
         'metadata[room]': '9001012',
         'metadata[arrival]': arrival,
         'metadata[adults]': '3',
-        'metadata[children]': '0',
+        'metadata[children]': '',
         'metadata[attempt]': 'e2e-attempt',
         'metadata[language]': 'en',
         success_url: 'http://localhost:4000/en/booking-confirmation?session={CHECKOUT_SESSION_ID}',

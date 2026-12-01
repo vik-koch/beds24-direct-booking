@@ -411,9 +411,9 @@ describe('the token and the bookings', () => {
     ).resolves.toBeDefined();
   });
 
-  it('books a week, records its payment, confirms and cancels it', async () => {
+  it("books a week with its children's ages, records its payment, confirms and cancels it", async () => {
     const stay = await freeWeek();
-    const id = await client.createBooking(stay, guest, 'en', charges);
+    const id = await client.createBooking(stay, [4, 0], guest, 'en', charges);
     expect(id).toEqual(expect.any(Number));
     // The simulator keeps no guest details, so they are read off the request.
     const [, sent] = vi
@@ -440,6 +440,7 @@ describe('the token and the bookings', () => {
       status: 'new',
       price: 1325,
       invoiceItems: charges.map((charge) => ({ type: 'charge', ...charge })),
+      infoItems: [{ code: 'CHILDREN', text: '4, 0' }],
     });
     await client.recordPayment(id as number, { description: 'Paid by card', amount: 1325 }, 'pi_1');
     expect(server.bookings.get(id as number)).toMatchObject({
@@ -449,7 +450,10 @@ describe('the token and the bookings', () => {
         {},
         { type: 'payment', description: 'Paid by card', qty: 1, amount: 1325 },
       ],
-      infoItems: [{ code: 'STRIPE_PAYMENT', text: 'pi_1' }],
+      infoItems: [
+        { code: 'CHILDREN', text: '4, 0' },
+        { code: 'STRIPE_PAYMENT', text: 'pi_1' },
+      ],
       notified: 0,
     });
     await client.sendConfirmation(id as number);
@@ -470,8 +474,8 @@ describe('the token and the bookings', () => {
 
   it('answers that a week is taken when Beds24 holds it already', async () => {
     const stay = await freeWeek();
-    await client.createBooking(stay, guest, 'en', charges);
-    expect(await client.createBooking(stay, guest, 'en', charges)).toBe('taken');
+    await client.createBooking(stay, [], guest, 'en', charges);
+    expect(await client.createBooking(stay, [], guest, 'en', charges)).toBe('taken');
   });
 
   it('fails for a booking Beds24 does not have, naming only the booking', async () => {
@@ -521,7 +525,7 @@ describe('the token and the bookings', () => {
       const logs = ['log', 'info', 'warn', 'error'].map((level) =>
         vi.spyOn(console, level as 'log').mockImplementation(() => undefined),
       );
-      const error = await client.createBooking(stay, guest, 'en', charges).then(
+      const error = await client.createBooking(stay, [], guest, 'en', charges).then(
         () => undefined,
         (error: Error) => error.message,
       );
@@ -555,7 +559,7 @@ describe('the token and the bookings', () => {
           { status: 201 },
         ),
       );
-      expect(await client.createBooking(stay, guest, 'en', charges)).toBe(7);
+      expect(await client.createBooking(stay, [], guest, 'en', charges)).toBe(7);
     });
 
     it('takes a success without a booking ID for a failure, not for a taken week', async () => {
