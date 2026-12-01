@@ -90,7 +90,9 @@ describe('the timer that settles payments', () => {
   });
 
   it("frees an unpaid session's week once it expired, past another's session", async () => {
-    // A session someone else made on the same Stripe account, with metadata of its own.
+    const { booking, session } = await checkout();
+    // A session someone else made on the same Stripe account, with metadata of its own. The
+    // simulator lists the newest first, so the run meets it before the hold.
     await fetch(`${origin()}/v1/checkout/sessions`, {
       method: 'POST',
       headers: { Authorization: 'Bearer simulator' },
@@ -106,7 +108,6 @@ describe('the timer that settles payments', () => {
         cancel_url: 'http://localhost/b',
       }),
     });
-    const { booking, session } = await checkout();
     later(42);
     await settle();
     expect(saved(booking).status).toBe('cancelled');
