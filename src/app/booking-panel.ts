@@ -29,7 +29,7 @@ import type { FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
 import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
-import { Choice, fits, seasonOf, taxed, taxFor, type View } from './choice';
+import { Choice, mayFit, seasonOf, taxed, taxFor, type View } from './choice';
 import { GuestCounts } from './guest-counts';
 import { Season } from './season';
 import { swapper } from './swap';
@@ -338,8 +338,13 @@ const shownMonths = new InjectionToken('booking panel months', {
                     </div>
                   }
                 </dl>
-                @if (bookable && !blocked()) {
-                  <a class="button wide" [href]="bookingLink(stay)" (click)="ask($event)"
+                @if (bookable && !blocked() && choice.ages().includes(null)) {
+                  <!-- No address to open elsewhere until every age is chosen. -->
+                  <button type="button" class="button wide" (click)="ask()">
+                    {{ texts.panel.book }}<ng-icon name="lucideArrowRight" aria-hidden="true" />
+                  </button>
+                } @else if (bookable && !blocked()) {
+                  <a class="button wide" [href]="bookingLink(stay)"
                     >{{ texts.panel.book }}<ng-icon name="lucideArrowRight" aria-hidden="true"
                   /></a>
                 } @else if (bookable) {
@@ -768,9 +773,10 @@ export class BookingPanel {
   protected readonly choice = inject(Choice);
   // In the root injector, so that links carry it to the next apartment.
   protected readonly view = this.choice.view;
-  // The apartment's own limits, which the choice for every apartment may exceed.
+  // The apartment's own limits, which the choice for every apartment may exceed. An unset age
+  // that could make the group fit is asked for first.
   protected readonly fitting = computed(
-    () => !this.limits || fits(this.limits, this.slug, this.choice.group()),
+    () => !this.limits || mayFit(this.limits, this.slug, this.choice.group()),
   );
   protected readonly small = computed(() => {
     const count = this.limits!.maxPeople;
@@ -1034,12 +1040,9 @@ export class BookingPanel {
   }
 
   // Going on needs every child's age: the pills say so, and the focus goes to the first unset.
-  protected ask(event?: Event) {
-    const index = this.choice.ages().indexOf(null);
-    if (index < 0) return;
-    event?.preventDefault();
+  protected ask() {
     this.asked.set(true);
-    this.document.getElementById(`child-${index + 1}`)!.focus();
+    this.document.getElementById(`child-${this.choice.ages().indexOf(null) + 1}`)!.focus();
   }
 
   // A week chosen in the month before or after shows that month.
@@ -1072,13 +1075,14 @@ export class BookingPanel {
   }
 
   // The bar's button. A week that fits brings the panel's foot, its total and booking button, to
-  // the screen's foot, and the focus to the button; otherwise the focus goes to the heading.
+  // the screen's foot, and the focus to the button, or to an age still to choose; otherwise the
+  // focus goes to the heading.
   protected onward() {
-    if (this.choice.ages().includes(null)) return this.ask();
     const book = this.host.querySelector<HTMLElement>(
-      `.outcome[data-for=${this.season.current()}] a.button`,
+      `.outcome[data-for=${this.season.current()}] .button:not(:disabled)`,
     );
     if (!book) return this.document.getElementById('booking-title')!.focus();
+    if (this.choice.ages().includes(null)) return this.ask();
     book.focus({ preventScroll: true });
     this.host.querySelector('.panel')!.scrollIntoView({ block: 'end' });
   }

@@ -1,3 +1,4 @@
+import type { Age } from './app/choice';
 import type { Charge } from './beds24/client';
 
 // The languages Stripe Checkout speaks; for another it chooses by the guest's browser.
@@ -26,7 +27,7 @@ export interface Hold {
   roomId: number;
   arrival: string;
   adults: number;
-  ages: number[];
+  ages: Age[];
   attempt: string;
   language: string;
 }
@@ -101,7 +102,8 @@ export async function createCheckout({
     'metadata[room]': String(hold.roomId),
     'metadata[arrival]': hold.arrival,
     'metadata[adults]': String(hold.adults),
-    'metadata[children]': hold.ages.join(','),
+    // Never empty, which Stripe would take as no key at all.
+    'metadata[ages]': JSON.stringify(hold.ages),
     'metadata[attempt]': hold.attempt,
     'metadata[language]': hold.language,
     // Stripe takes 30 minutes at least, counted from its own clock: a minute more.
@@ -124,14 +126,18 @@ export async function createCheckout({
 
 // The hold a session was created for, where the server created it.
 export function holdOf({ metadata }: Session): Hold | null {
-  const { booking, room, arrival, adults, children, attempt, language } = metadata;
-  return booking && room && arrival && adults && children !== undefined && attempt && language
+  const { booking, room, arrival, adults, ages, children, attempt, language } = metadata;
+  // A session from before the ages counts its children, whose ages are unknown.
+  const kept: Age[] | undefined = ages
+    ? JSON.parse(ages)
+    : children && Array<null>(Number(children)).fill(null);
+  return booking && room && arrival && adults && kept && attempt && language
     ? {
         booking: Number(booking),
         roomId: Number(room),
         arrival,
         adults: Number(adults),
-        ages: children ? children.split(',').map(Number) : [],
+        ages: kept,
         attempt,
         language,
       }

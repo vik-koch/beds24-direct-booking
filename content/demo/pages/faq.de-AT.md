@@ -38,8 +38,9 @@ Betrag sofort.
 <details id="children">
 <summary>Kosten Kinder extra?</summary>
 
-Nein, der Preis gilt für die Wohnung. Babys unter 2 Jahren zählen nicht als Gäste. In Lärche und
-Ahorn zahlen Kinder bis 14 keine Ortstaxe; in Zirbe zählt jeder Gast als Erwachsener.
+Nein, der Preis gilt für die Wohnung. Babys unter 2 Jahren zählen nicht als Gäste; in Lärche und
+Ahorn stellen wir ein Babybett, in Zirbe ist dafür kein Platz. In Lärche und Ahorn zahlen Kinder
+unter 18 keine Ortstaxe; in Zirbe zählt jeder Gast als Erwachsener.
 
 </details>
 

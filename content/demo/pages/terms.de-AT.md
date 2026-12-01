@@ -28,7 +28,7 @@ Diese Bedingungen gelten für die Miete unserer Ferienwohnungen in Saalbach. Ver
 ## 3. Ortstaxe
 
 Die Gemeinde Saalbach-Hinterglemm erhebt eine Ortstaxe. Sie beträgt 3,50 € pro Erwachsenem und
-Nacht; Kinder bis 14 Jahre zahlen keine, in den Wohnungen, deren Buchung Kinder getrennt zählt:
+Nacht; Kinder unter 18 Jahren zahlen keine, in den Wohnungen, deren Buchung Kinder getrennt zählt:
 Lärche und Ahorn. In der Zirbe zählt jeder Gast als Erwachsener. Das Buchungsformular weist sie als
 eigene Zeile aus, und wir führen sie an die Gemeinde ab.
 

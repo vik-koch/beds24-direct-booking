@@ -160,7 +160,10 @@ export const stripe = (publicUrl: string) => {
       created,
       expires_at: Number(fields['expires_at'] ?? created + 86_400),
       locale: (fields['locale'] as string) ?? null,
-      metadata: strings(fields['metadata']),
+      // Stripe keeps no key whose value is empty.
+      metadata: Object.fromEntries(
+        Object.entries(strings(fields['metadata'])).filter(([, value]) => value),
+      ),
       mode: fields['mode'] as string,
       payment_intent: null,
       payment_status: 'unpaid',

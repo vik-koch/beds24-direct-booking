@@ -55,6 +55,13 @@ const viewIn = (cookies: string): View =>
 export const fits = (room: Capacity, slug: string, group: Group) =>
   guestsOf(group) <= room.maxPeople && babiesOf(group.ages) <= babiesIn(slug);
 
+// Whether a room may take the group once its unset ages are chosen: each a baby while the room
+// takes more of them.
+export const mayFit = (room: Capacity, slug: string, { adults, ages }: Group) => {
+  let spare = babiesIn(slug) - babiesOf(ages);
+  return fits(room, slug, { adults, ages: ages.map((age) => age ?? (spare-- > 0 ? 0 : null)) });
+};
+
 // Those who pay the tourist tax: the adults, and the children who count where a room counts them
 // as adults.
 export const taxed = (room: Capacity, group: Group) =>

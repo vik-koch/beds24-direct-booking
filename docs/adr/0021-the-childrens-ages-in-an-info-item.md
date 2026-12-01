@@ -27,8 +27,9 @@ each child's age, as Booking.com's search does, lets the site itself count. What
 3. **Beds24 gets the counted guests** as today: `numChild` holds the children who count, and in a
    room that asks for no children they go as adults. **The ages, babies' included, go into one info
    item,** code `CHILDREN`, text such as `5, 1`.
-4. **Stripe's session metadata keeps the ages** as one value, `children: "5,1"`, so the confirmation
-   names the babies apart.
+4. **Stripe's session metadata keeps the ages** as one value, `ages: "[5,1]"`, never empty, which
+   Stripe would take as no key, so the confirmation names the babies apart. A session from before
+   keeps its `children` count, read as children whose ages are unknown.
 
 ## Options
 
@@ -54,4 +55,4 @@ each child's age, as Booking.com's search does, lets the site itself count. What
 
 - **A deployment that writes "babies under 2 are not counted"** in its pages sets `babies` to match.
 - **A tourist tax that exempts children only up to an age** is not modelled: every child who counts
-  is untaxed where the room asks for children, as before.
+  is untaxed where the room asks for children, as before. The demo's terms say children under 18.

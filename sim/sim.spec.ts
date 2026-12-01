@@ -627,7 +627,8 @@ describe('Stripe Checkout', () => {
   const read = async (id: string) => (await stripe(`/${id}`)).json();
 
   it('creates an open session with its total and page, without the guest e-mail', async () => {
-    const created = await (await stripe('', order())).json();
+    // A key whose value is empty is not kept.
+    const created = await (await stripe('', order({ 'metadata[children]': '' }))).json();
     expect(created).toMatchObject({
       object: 'checkout.session',
       status: 'open',
