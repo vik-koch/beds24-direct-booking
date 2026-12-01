@@ -988,7 +988,7 @@
   }
 
   /* After a switch the names and labels cross-fade, briefly. */
-  html[data-switched] :is(.weeks, .booking, .teasers) .stack > * {
+  html[data-switched] :is(.weeks, .booking, .teasers) .stack > [data-for] {
     transition:
       opacity 0.2s ease,
       visibility 0.2s;

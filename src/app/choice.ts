@@ -45,7 +45,7 @@ const babiesOf = (ages: Age[]) => ages.filter(isBaby).length;
 // The babies an apartment takes beside its guests.
 export const babiesIn = (slug: string) =>
   site.babies ? (site.apartments.find((one) => one.slug === slug)?.babies ?? site.babies.most) : 0;
-const mostBabies = Math.max(...site.apartments.map(({ slug }) => babiesIn(slug)));
+export const mostBabies = Math.max(...site.apartments.map(({ slug }) => babiesIn(slug)));
 export const guestsOf = ({ adults, ages }: Group) => adults + ages.length - babiesOf(ages);
 
 export type View = 'list' | 'calendar';
@@ -64,7 +64,9 @@ export function tooSmall(texts: Texts, tag: string, room: Capacity, slug: string
     return fill(tooSmall.guests, { guests: counted(guests, guestsOf(group)) });
   const most = babiesIn(slug);
   if (babiesOf(group.ages) <= most) return null;
-  return most ? counted(tooSmall.babies, most) : tooSmall.baby;
+  // A sentence, so its spaces may break, unlike a count's.
+  const form = new Intl.PluralRules(tag).select(most) === 'one' ? 'one' : 'other';
+  return most ? fill(tooSmall.babies[form], { count: most }) : tooSmall.baby;
 }
 
 // The group as a room may take it once its unset ages are chosen: each a baby while the room

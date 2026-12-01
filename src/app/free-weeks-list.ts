@@ -21,7 +21,7 @@ import { lucideArrowLeft, lucideArrowRight, lucideInfo } from '@ng-icons/lucide'
 import type { FreeWeeks } from '../beds24/weeks';
 import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
-import { babiesIn, Choice, seasonOf, tooSmall } from './choice';
+import { babiesIn, Choice, mostBabies, seasonOf, tooSmall } from './choice';
 import { GuestCounts } from './guest-counts';
 import { Season } from './season';
 import { swapper } from './swap';
@@ -265,12 +265,13 @@ export class FreeWeeksList implements OnInit {
       tooSmall(this.texts, this.language.tag, weeks!.capacities[slug], slug, this.choice.group()),
     );
   });
-  // Per apartment, its longest reasons to be too small: for the most guests any apartment takes,
-  // and for one baby more than it takes.
+  // Per apartment, its longest reasons to be too small: for the most guests the counts offer, as
+  // many as the largest apartment takes and older children in place of its babies, and for one
+  // baby more than it takes.
   protected readonly reasons = computed(() => {
     const weeks = this.weeks();
     const rooms = weeks ? Object.values(weeks.capacities) : [];
-    const adults = Math.max(...rooms.map(({ maxPeople }) => maxPeople));
+    const adults = Math.max(...rooms.map(({ maxPeople }) => maxPeople)) + mostBabies;
     return (weeks?.apartments ?? []).map(({ slug }) =>
       [
         { adults, ages: [] },

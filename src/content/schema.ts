@@ -449,7 +449,7 @@ export const textsSchema = z.strictObject({
     // Why an apartment is too small for the guests: too many of them ({guests}), no room for a
     // baby, or for no more than {count} babies.
     tooSmall: z.strictObject({
-      guests: text,
+      guests: text.refine((value) => value.split('{guests}').length === 2, 'needs {guests} once'),
       baby: text,
       babies: z.strictObject({ one: text, other: text }),
     }),

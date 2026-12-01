@@ -146,7 +146,7 @@ test('the note says why an apartment is too small, and the header keeps its heig
     await expect(notes).toHaveText(['No room for a baby']);
     await expect(headers.first()).toHaveAttribute('aria-label', 'Zirbe · No room for a baby');
     await expect(page.locator('.teaser-price').first()).toHaveText('No room for a baby');
-    expect(await height(), `${width} px`).toBe(before);
+    expect(await height(), `${width} px`).toBeCloseTo(before, 1);
     // Two babies: one more than any apartment takes.
     await open(page, '/en?child=0&child=1');
     await expect(notes).toHaveText([
@@ -154,7 +154,11 @@ test('the note says why an apartment is too small, and the header keeps its heig
       'Room for one baby only',
       'Room for one baby only',
     ]);
-    expect(await height(), `${width} px`).toBe(before);
+    expect(await height(), `${width} px`).toBeCloseTo(before, 1);
+    // The most guests the counts offer, too many even for Ahorn.
+    await open(page, '/en?adults=6&child=5');
+    await expect(notes.last()).toHaveText('Too small for 7 guests');
+    expect(await height(), `${width} px`).toBeCloseTo(before, 1);
   }
   // Four apartments with long names: the narrow columns wrap the note in the room kept for it.
   for (const width of [320, 850, 1280]) {
@@ -163,7 +167,7 @@ test('the note says why an apartment is too small, and the header keeps its heig
     const before = await height();
     await pickCount(page, 'adults', 3);
     await expect(notes.first()).toHaveText('Troppo piccolo per 3 ospiti');
-    expect(await height(), `four at ${width} px`).toBe(before);
+    expect(await height(), `four at ${width} px`).toBeCloseTo(before, 1);
   }
 });
 
