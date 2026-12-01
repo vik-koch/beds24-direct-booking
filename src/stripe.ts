@@ -124,14 +124,25 @@ export async function createCheckout({
   return session.url;
 }
 
+// The ages as the server wrote them, or the count of a session from before them, whose ages are
+// unknown. The account may hold other sessions, so anything else is no hold's.
+function agesOf(ages?: string, children?: string): Age[] | null {
+  if (ages === undefined)
+    return /^\d{1,2}$/.test(children ?? '') ? Array<null>(Number(children)).fill(null) : null;
+  try {
+    const list: unknown = JSON.parse(ages);
+    return Array.isArray(list) && list.every(Number.isInteger) ? list : null;
+  } catch {
+    return null;
+  }
+}
+
 // The hold a session was created for, where the server created it.
 export function holdOf({ metadata }: Session): Hold | null {
   const { booking, room, arrival, adults, ages, children, attempt, language } = metadata;
-  // A session from before the ages counts its children, whose ages are unknown.
-  const kept: Age[] | undefined = ages
-    ? JSON.parse(ages)
-    : children && Array<null>(Number(children)).fill(null);
-  return booking && room && arrival && adults && kept && attempt && language
+  const kept =
+    booking && room && arrival && adults && attempt && language && agesOf(ages, children);
+  return kept
     ? {
         booking: Number(booking),
         roomId: Number(room),

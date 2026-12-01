@@ -89,7 +89,23 @@ describe('the timer that settles payments', () => {
     expect(await marks(session)).toHaveProperty('recorded', '1');
   });
 
-  it("frees an unpaid session's week once it expired", async () => {
+  it("frees an unpaid session's week once it expired, past another's session", async () => {
+    // A session someone else made on the same Stripe account, with metadata of its own.
+    await fetch(`${origin()}/v1/checkout/sessions`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer simulator' },
+      body: new URLSearchParams({
+        mode: 'payment',
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': '100',
+        'line_items[0][price_data][product_data][name]': 'Other',
+        'metadata[booking]': '1',
+        'metadata[ages]': '5, 1',
+        success_url: 'http://localhost/a',
+        cancel_url: 'http://localhost/b',
+      }),
+    });
     const { booking, session } = await checkout();
     later(42);
     await settle();

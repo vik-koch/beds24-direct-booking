@@ -52,6 +52,10 @@ describe('a session returned from Checkout', () => {
     expect(holdOf(session({ ...before, children: '2' }))?.ages).toEqual([null, null]);
     expect(holdOf(session({ ...before, children: '0' }))?.ages).toEqual([]);
     expect(holdOf(session(before))).toBeNull();
+    // Another's session on the same account, whatever its metadata.
+    for (const ages of ['5, 1', '[5,"x"]', '{}'])
+      expect(holdOf(session({ ...metadata, ages }))).toBeNull();
+    expect(holdOf(session({ ...before, children: 'x' }))).toBeNull();
     expect(holdOf(session({ booking: '70000001' }))).toBeNull();
   });
 
