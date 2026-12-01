@@ -19,7 +19,8 @@ export const minorUnits = (amount: number, currency: string) =>
 export const majorUnits = (amount: number, currency: string) => amount / scale(currency);
 
 // What the server sets in a session's metadata, so that the return can trust it: the booking, its
-// stay with the guests as chosen, and the attempt, the token of the guest's tab.
+// stay with the guests as chosen, the attempt, the token of the guest's tab, and the language code
+// the guest booked in.
 export interface Hold {
   booking: number;
   roomId: number;
@@ -27,6 +28,7 @@ export interface Hold {
   adults: number;
   children: number;
   attempt: string;
+  language: string;
 }
 
 export interface Session {
@@ -36,6 +38,7 @@ export interface Session {
   amount_total: number;
   currency: string;
   payment_intent: string | null;
+  expires_at: number;
   metadata: Record<string, string | undefined>;
   url: string | null;
 }
@@ -100,6 +103,7 @@ export async function createCheckout({
     'metadata[adults]': String(hold.adults),
     'metadata[children]': String(hold.children),
     'metadata[attempt]': hold.attempt,
+    'metadata[language]': hold.language,
     // Stripe takes 30 minutes at least, counted from its own clock: a minute more.
     expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
     success_url: `${success}?session={CHECKOUT_SESSION_ID}`,
@@ -120,8 +124,8 @@ export async function createCheckout({
 
 // The hold a session was created for, where the server created it.
 export function holdOf({ metadata }: Session): Hold | null {
-  const { booking, room, arrival, adults, children, attempt } = metadata;
-  return booking && room && arrival && adults && children && attempt
+  const { booking, room, arrival, adults, children, attempt, language } = metadata;
+  return booking && room && arrival && adults && children && attempt && language
     ? {
         booking: Number(booking),
         roomId: Number(room),
@@ -129,6 +133,7 @@ export function holdOf({ metadata }: Session): Hold | null {
         adults: Number(adults),
         children: Number(children),
         attempt,
+        language,
       }
     : null;
 }
@@ -145,15 +150,25 @@ export const markSession = (id: string, mark: 'recorded' | 'released', booking: 
     new URLSearchParams({ [`metadata[${mark}]`]: '1' }),
   );
 
+// The sessions created in the last given seconds, newest first.
+export async function recentSessions(seconds: number) {
+  const sessions: Session[] = [];
+  for (let after = ''; ; after = sessions.at(-1)!.id) {
+    const since = Math.floor(Date.now() / 1000) - seconds;
+    const page = await call<{ data: Session[]; has_more: boolean }>(
+      `?created[gte]=${since}&limit=100${after && `&starting_after=${after}`}`,
+      'the recent sessions',
+    );
+    if (!page) throw new Error('Stripe answered 404 to the recent sessions');
+    sessions.push(...page.data);
+    if (!page.has_more) return sessions;
+  }
+}
+
 // The unpaid session of a tab's attempt whose week is not yet freed. A session is open for 31
-// minutes, so one page of the last hour's holds it at a few dozen bookings a year.
+// minutes, so the last hour's hold it.
 export const heldSession = async (attempt: string) =>
-  (
-    await call<{ data: Session[] }>(
-      `?created[gte]=${Math.floor(Date.now() / 1000) - 3600}&limit=100`,
-      "the last hour's sessions",
-    )
-  )?.data.find(
+  (await recentSessions(3600)).find(
     ({ metadata, payment_status }) =>
       metadata['attempt'] === attempt && payment_status === 'unpaid' && !metadata['released'],
   ) ?? null;

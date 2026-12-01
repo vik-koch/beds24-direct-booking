@@ -7,7 +7,8 @@ import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import type { Language } from './content/schema';
 import { inventory } from './inventory';
-import { createCheckout, expireSession, heldSession, holdOf, markSession } from './stripe';
+import { free } from './settle';
+import { createCheckout, heldSession, holdOf } from './stripe';
 
 const hour = 36e5;
 // Every post that reaches Beds24 holds a week until its session expires, so a client address
@@ -40,18 +41,11 @@ const allowed = (host: string) =>
       (one) => one === '*' || one === host || (one.startsWith('*.') && host.endsWith(one.slice(1))),
     );
 
-// Frees the week that the tab's last post holds, unless its session was paid meanwhile: Stripe
-// expires only an open one. A session expired before is freed too, so that a cancellation Beds24
-// refused can be tried again; the mark says it is done.
+// Frees the week that the tab's last post holds.
 const release = async (attempt: string) => {
   const session = await heldSession(attempt);
   const hold = session && holdOf(session);
-  if (!hold) return;
-  if (session.status === 'open') await expireSession(session.id, hold.booking);
-  await cancelBooking(hold.booking);
-  await markSession(session.id, 'released', hold.booking);
-  // The step shows the week free again, which the cache may have taken as held.
-  await inventory.renew().catch(() => undefined);
+  if (hold) await free(session, hold);
 };
 
 // Stripe Checkout's way back. Stripe fills in the session's ID only on the way to the confirmation,
@@ -165,7 +159,7 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     const cancel = new URLSearchParams(query);
     cancel.set('cancelled', attempt);
     const url = await createCheckout({
-      hold: { booking: id, roomId: room.id, arrival, ...group, attempt },
+      hold: { booking: id, roomId: room.id, arrival, ...group, attempt, language: language.code },
       currency: room.currency,
       charges,
       language: language.tag,

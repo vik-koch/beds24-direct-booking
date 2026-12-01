@@ -8,14 +8,25 @@ import { holdOf, majorUnits, markSession, readSession } from './stripe';
 
 const failed = (error: unknown, then: string) =>
   console.error(`${(error as Error).message}: ${then}`);
-// The returns being answered, by session: a second tab waits for the first, so that both read the
-// session after the first has marked it. One process serves the site.
-const running = new Map<string, Promise<Booked | 'unknown'>>();
+// The returns being answered, by session: a second one waits for the first, so that both read the
+// session after the first has marked it. And the sessions whose payment Beds24 has but whose mark
+// failed. One process serves the site, and Express's bundle and Angular's take the one state the
+// first made: the timer confirms from the one, the confirmation page from the other.
+interface Confirming {
+  running: Map<string, Promise<Booked | 'unknown'>>;
+  unmarked: Set<string>;
+}
+const shared = globalThis as Record<symbol, Confirming | undefined>;
+const { running, unmarked }: Confirming = (shared[Symbol.for('confirming')] ??= {
+  running: new Map(),
+  unmarked: new Set(),
+});
 
 // The return from Stripe Checkout (ADR 18, decision 4). A session paid for a hold the server made
 // is recorded the first time it is asked for: the payment and `confirmed` in Beds24, then the
-// session's mark, then Beds24's confirmation e-mail. A marked session is not recorded again, and
-// a failed mark sends no e-mail. Nothing of the guest's is read, nor the session's ID logged.
+// session's mark, then Beds24's confirmation e-mail. A marked session is not recorded again; a
+// failed mark sends no e-mail, and the next try marks it without a second payment. Nothing of the
+// guest's is read, nor the session's ID logged.
 export function confirm(id: string, language: Language) {
   const answer = (running.get(id) ?? Promise.resolve())
     .catch(() => undefined)
@@ -51,22 +62,36 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
   if (session.metadata['recorded']) return booked;
 
   const texts = await loadTexts[language.code]();
-  try {
-    await recordPayment(
-      booking,
-      { description: texts.book.lines.payment, amount },
-      session.payment_intent ?? '',
-    );
-  } catch (error) {
-    failed(error, `booking ${booking} is paid; a reload of its confirmation tries again`);
-    return { ...booked, recorded: false };
+  if (!unmarked.has(id)) {
+    try {
+      await recordPayment(
+        booking,
+        { description: texts.book.lines.payment, amount },
+        session.payment_intent ?? '',
+      );
+    } catch (error) {
+      failed(error, `booking ${booking} is paid; the timer tries again`);
+      return { ...booked, recorded: false };
+    }
+    unmarked.add(id);
   }
   try {
     await markSession(id, 'recorded', booking);
   } catch (error) {
-    failed(error, `booking ${booking} is confirmed: send its confirmation from Beds24`);
-    return booked;
+    // Stripe may have saved a mark whose answer was lost: no later try sends a marked one's e-mail.
+    const read = await readSession(id).catch(() => null);
+    if (!read?.metadata['recorded']) {
+      failed(
+        error,
+        read
+          ? `booking ${booking} is confirmed; the timer marks it and sends its confirmation`
+          : `booking ${booking} is confirmed: if its session in Stripe has the metadata ` +
+              '`recorded`, send its confirmation from Beds24',
+      );
+      return booked;
+    }
   }
+  unmarked.delete(id);
   await sendConfirmation(booking).catch((error: unknown) =>
     failed(error, `booking ${booking} is confirmed: send its confirmation from Beds24`),
   );
