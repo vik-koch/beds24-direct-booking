@@ -9,7 +9,7 @@ colors:
   ink: '#27323a'
   ink-soft: '#5a666e'
   line: '#e9e3db'
-  edge: '#7c878f'
+  edge: '#948a7b'
   error: '#a52a1f'
   winter: '#3b587c'
   winter-soft: '#e2e8f0'
@@ -73,6 +73,16 @@ components:
     textColor: '{colors.ink}'
     rounded: '{rounded.card}'
     padding: '2.25rem 2.5rem 2.5rem'
+  control-pill:
+    backgroundColor: '{colors.surface}'
+    borderColor: '{colors.edge}'
+    rounded: '{rounded.control}'
+    height: '2.125rem'
+  control-field:
+    backgroundColor: '{colors.surface}'
+    borderBottomColor: '{colors.edge}'
+    rounded: '0'
+    height: '2.75rem'
   price:
     textColor: '{colors.winter}'
     rounded: '{rounded.control}'
@@ -127,7 +137,7 @@ rejected.
 - Warm white ground, white surfaces, a little pale oak.
 - One muted accent, and it is the season: navy in winter, emerald in summer.
 - Regular and medium weights only.
-- Round controls and cards, but a photo keeps its straight edges.
+- Round controls and cards, but a photo and a form's fields keep straight edges.
 - Few lines: space separates, a hairline only between the rows of a list, and a light ground behind
   every other group of rows.
 
@@ -150,8 +160,9 @@ A neutral, slightly warm light palette with a single accent that changes with th
 - **Slate Ink** (#27323a): text and headings, and the chosen apartment tab.
 - **Soft Ink** (#5a666e): secondary text, column notes, a booked week.
 - **Hairline** (#e9e3db): the line between two rows of a list.
-- **Edge** (#7c878f): the outline of a control that has no fill and of a form's field, at 3:1
-  against the ground.
+- **Edge** (#948a7b): the outline of a control at rest and the line below a form's field, Pale Oak's
+  hue darkened in OKLCH until it reaches 3:1 against the ground (3.02:1), the lightest that does;
+  3.40:1 against white.
 - **Brick Red** (#a52a1f): a form's error and the edge of the field it names, at 4.5:1 against the
   ground and the surface.
 - **Navy Tint** (#e2e8f0) and **Emerald Tint** (#deede8): the hover behind a price.
@@ -321,7 +332,16 @@ downwards, so it reads as lying on the page rather than floating.
   round.
 - **Borders are rare:** one pixel in the edge colour around a control without a fill, and a hairline
   between list rows. No frames around cards.
-- **A form's fields** have the menu's corners (1rem), not a pill's.
+- **A control's edge** is in the edge colour at rest, in the accent under the pointer and with the
+  focus, and in brick red in an error; the focus ring still shows only for the keyboard. WCAG 1.4.11
+  asks for a 3:1 edge only where nothing else shows that a control is there: an empty field and a
+  tick box need one, a control with a label, a value or an icon does not. Two variants: the **pill**
+  (999px corners, 34 px, an edge all round) for the booking panel's guest counts and ages, on its
+  white card; and the **field** (44 px, a white rectangle on the ground with a line below it) for
+  the booking step's text, e-mail, phone, select, date, time and text area; the text area is two
+  lines high at first and grows with its text. The tick box is a 1.5rem square with straight corners
+  and an edge all round. The home page's guest pills are white on the ground without an edge, their
+  label, count and chevron marking them; the apartment tabs keep their edge.
 - **Icons** come from one set with round line ends, at 1.375rem beside text: Lucide, the set
   spartan/ui's components use, at its stroke width of 2. Beside text (facts, features, rooms,
   amenities, hints) they are in soft ink, so the prose has less black; in a control they take its
@@ -341,10 +361,10 @@ downwards, so it reads as lying on the page rather than floating.
 
 - **Two heights for controls:** `--size-control`, 2.75rem (44 px), for a control that stands on its
   own: buttons, tabs, icon buttons, menu entries, the season switch, the home page's guest pills,
-  the back link and the text buttons. `--size-control-small`, 2.125rem (34 px), inside a dense card:
-  the prices and weeks of both week lists, the booking panel's guest pills, the view toggles of the
-  booking panel and the picture viewer, the map's apartments, and the season switch's inner pill. A
-  new control takes one of them, not a number.
+  the booking step's fields, the back link and the text buttons. `--size-control-small`, 2.125rem
+  (34 px), inside a dense card: the prices and weeks of both week lists, the booking panel's guest
+  pills, the view toggles of the booking panel and the picture viewer, the map's apartments, and the
+  season switch's inner pill. A new control takes one of them, not a number.
 - **Shape:** pill (999px), 1.5rem of padding at the sides and 0.375rem above and below, with a line
   height of 1.25 as the apartment tabs have, so a label that wraps keeps its lines together inside
   the pill; a one-line button stays at the control height.
@@ -405,7 +425,9 @@ text button.
 - **Sheet:** a white card holding the list. No vertical lines; a hairline between the weeks of a
   month. The card and its header row stay in place for every season and every state.
 - **Heading:** "Free weeks" and the dated season in the accent at weight 400, on one line where it
-  fits and on two where it does not. The text button stands on the heading's last line. Both
+  fits and on two where it does not. The text button stands on the heading's last line, or below it,
+  and takes a line's height there, so that what follows stands 1.5rem below them as a section's
+  content stands below its heading; its 44 px for a touch reach into the space around it. Both
   seasons' names, and both of the button's labels, take the space of the longer one, so the heading,
   the button and the card stay where they are on a change of season.
 - **Columns:** they share the card's width evenly, none narrower than its content. A column's head
@@ -444,7 +466,8 @@ text button.
   in as many lines as their names need. A tab is at least as wide as the longest word in the names,
   up to half the row: three short names share a row at 320 px, three long ones stand two and one,
   and four stand two by two until all four fit in one row, never three and one. A word longer than
-  half the row is hyphenated in its tab. The chosen tab is filled with ink, its colours changing
+  half the row is hyphenated in its tab. Under the pointer an unchosen tab's edge takes the accent;
+  the focus lands only on the chosen one. The chosen tab is filled with ink, its colours changing
   over 0.2 s like a price's hover tint. A change of tab clears the chosen week. Without the
   application the tabs are not shown and the sheet scrolls sideways instead.
 - **The other season:** the text button above the list. The next season's rows slide in from the

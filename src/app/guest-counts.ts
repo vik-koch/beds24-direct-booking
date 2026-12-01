@@ -147,7 +147,7 @@ class AgeError {
         background: var(--color-surface);
         transition: border-color 0.2s;
 
-        &:hover {
+        &:is(:hover, :focus-within) {
           border-color: var(--color-accent);
         }
 
@@ -244,8 +244,9 @@ class AgeError {
         margin-top: 0.5rem;
       }
 
-      /* Above the free weeks: white pills of a control's height on the page's ground, from 40rem
-         each as wide as its words. */
+      /* Above the free weeks: white pills of a control's height on the page's ground, without an
+         edge, which their label, count and chevron make unneeded (WCAG 1.4.11); from 40rem each as
+         wide as its words. */
       .guest-bar {
         margin-bottom: 1rem;
 
