@@ -12,7 +12,6 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  lucideArrowLeft,
   lucideBedDouble,
   lucideChevronDown,
   lucideClock,
@@ -53,7 +52,6 @@ type Fold = ReturnType<typeof fold>;
   providers: [
     provideIcons({
       ...icons,
-      lucideArrowLeft,
       lucideBedDouble,
       lucideChevronDown,
       lucideClock,
@@ -65,10 +63,7 @@ type Fold = ReturnType<typeof fold>;
     }),
   ],
   template: `
-    <div class="column apartment">
-      <a class="back" [href]="choice.link(back)"
-        ><ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ texts.apartment.back }}</a
-      >
+    <div class="column apartment pt-(--space-title)">
       <!-- The panel stands beside the main part from 64rem, its heading on the name's line; below,
            it follows the amenities, and the main part's blocks are the grid's own. -->
       <div class="apartment-columns side-columns">
@@ -265,8 +260,8 @@ type Fold = ReturnType<typeof fold>;
       </div>
     </div>
     @if (hasMap) {
-      <section class="map-section">
-        <h2 class="column" [id]="language.anchors.location">{{ texts.nav.location }}</h2>
+      <section class="map-section jump-section" [id]="language.anchors.location">
+        <h2 class="column">{{ texts.nav.location }}</h2>
         @defer (on viewport; when handover.drawn; hydrate on viewport) {
           <app-location-map [apartment]="apartment.slug" />
         } @placeholder {
@@ -462,7 +457,6 @@ export class Apartment {
       ),
     })),
   );
-  protected readonly back = `${address(this.language, 'home')}#${this.language.anchors.apartments}`;
   protected readonly choice = inject(Choice);
   protected readonly hasMap = !!site.map;
   protected readonly handover = handover;

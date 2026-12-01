@@ -5,7 +5,7 @@ import { address, LANGUAGE, TEXTS } from './texts';
 @Component({
   selector: 'app-not-found',
   template: `
-    <div class="column pt-(--space-section)">
+    <div class="column pt-(--space-title)">
       <h1 class="headline">{{ texts.notFound.title }}</h1>
       <p class="text-ink-soft mt-6">{{ texts.notFound.text }}</p>
       <p class="mt-6">

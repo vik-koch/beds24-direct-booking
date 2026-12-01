@@ -351,7 +351,7 @@ const shownMonths = new InjectionToken('booking panel months', {
                     }
                     @if (blocked()) {
                       <!-- The bar and its cross are not there on a desktop. -->
-                      <button type="button" class="text-button clear-week" (click)="clear()">
+                      <button type="button" class="text-button below-button" (click)="clear()">
                         {{ texts.weeks.clear }}
                       </button>
                     }
@@ -703,12 +703,6 @@ const shownMonths = new InjectionToken('booking panel months', {
 
       .too-small:not(:empty) {
         margin-top: 0.75rem;
-      }
-
-      .clear-week {
-        display: flex;
-        width: fit-content;
-        margin: 0.5rem auto 0;
       }
 
       /* Where the panel spans a tablet's page: the weeks on the left, the guests, the total and

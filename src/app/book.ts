@@ -13,7 +13,7 @@ import {
 import { form, FormField, FormRoot, validate } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideCalendar, lucideChevronDown, lucideClock } from '@ng-icons/lucide';
+import { lucideCalendar, lucideChevronDown, lucideClock } from '@ng-icons/lucide';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { HlmInput } from '@spartan-ng/helm/input';
@@ -66,14 +66,9 @@ const pairs = [
     HlmTextarea,
     HlmCheckbox,
   ],
-  providers: [provideIcons({ lucideArrowLeft, lucideCalendar, lucideChevronDown, lucideClock })],
+  providers: [provideIcons({ lucideCalendar, lucideChevronDown, lucideClock })],
   template: `
-    <div class="column apartment">
-      <a class="back" [href]="choice.link(back)"
-        ><ng-icon name="lucideArrowLeft" aria-hidden="true" />{{
-          fill(texts.book.back, { apartment: name })
-        }}</a
-      >
+    <div class="column apartment pt-(--space-title)">
       <h1 class="headline">{{ heading }}</h1>
       @if (problem) {
         @if (retry()) {
@@ -85,6 +80,11 @@ const pairs = [
             <a class="button" [href]="retry">{{ texts.book.retry }}</a>
           </p>
         }
+        <p class="mt-6">
+          <a class="text-button" [href]="choice.link(back)">{{
+            fill(texts.book.back, { apartment: name })
+          }}</a>
+        </p>
       } @else {
         @if (failed) {
           <!-- An error's look, as the fields' own. -->
@@ -207,6 +207,9 @@ const pairs = [
             <button type="submit" class="button wide" (click)="pressed.set(true)">
               {{ texts.book.submit }}
             </button>
+            <a class="text-button below-button" [href]="choice.link(back)">{{
+              fill(texts.book.back, { apartment: name })
+            }}</a>
           </app-summary>
           <input type="hidden" name="attempt" [value]="kept.attempt" />
         </form>

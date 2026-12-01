@@ -114,7 +114,6 @@
     "clear": "Gewählte Woche aufheben"
   },
   "apartment": {
-    "back": "Alle Wohnungen",
     "guests": {
       "one": "Bis {count} Gast",
       "other": "Bis {count} Gäste"

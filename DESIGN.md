@@ -219,9 +219,9 @@ hierarchy; weight barely does.
   panel's total. A price in a week list is body text at weight 500.
 - **Body** (400, 1.125rem, 1.5): running text and list rows. A content page's text is at most 44rem
   wide, an apartment's description 40rem.
-- **Label** (500, 0.9375rem): switches, small buttons, the back link and the booking panel's link to
-  the other season. A text button within a page's content ("Mehr lesen", the list's link to the
-  other season) takes body size, as the text it stands in.
+- **Label** (500, 0.9375rem): switches, small buttons and the booking panel's link to the other
+  season. A text button within a page's content ("Mehr lesen", the list's link to the other season)
+  takes body size, as the text it stands in.
 - **Hint** (400, 0.875rem, ink-soft): every note and hint: the guests' note, the too-small hint with
   its info icon, the list's price note, the line on the terms above the booking button.
 - **A form's field** has its label in body text and its error below it in the label style, in brick
@@ -268,10 +268,13 @@ amounts can be compared down a column.
   to 46rem from 48rem up. The space below it grows with the screen's height, up to 4rem on a phone
   and 10rem from 48rem up, so on a tall screen the card stands clear of the bottom. It scrolls with
   the photo.
-- **Rhythm:** `--space-section` above every section and page and above the footer: 2rem on a phone,
-  2.75rem from 48rem up. 1.5rem between a heading and what follows (1rem above the free weeks' card
-  on a phone). More space above a heading than below it. A jump to the section after the hero places
-  its top at the header's lower edge, so the header covers the photo's last strip.
+- **Rhythm:** `--space-section` above every section and above the footer: 2rem on a phone, 2.75rem
+  from 48rem up. A page's title stands `--space-title`, 1rem, below the header, whatever kind of
+  page it is, so that a change of page moves neither the title nor a side card; nothing stands above
+  it. 1.5rem between a heading and what follows (1rem above the free weeks' card on a phone). More
+  space above a section's heading than below it; a title has the header's own air above it. A jump
+  to a section places its heading where a page's title stands; after the hero the photo's last strip
+  then shows blurred in the header's upper part, as it does while the page scrolls past it.
 - **Jumps:** a jump within the page scrolls smoothly, at once with reduced motion. An address with a
   section's anchor opens at that section, with no scroll to be seen. Without JavaScript, Chromium
   scrolls there from the top, and we leave it so: CSS cannot tell the browser's arrival at an anchor
@@ -361,26 +364,28 @@ downwards, so it reads as lying on the page rather than floating.
 
 - **Two heights for controls:** `--size-control`, 2.75rem (44 px), for a control that stands on its
   own: buttons, tabs, icon buttons, menu entries, the season switch, the home page's guest pills,
-  the booking step's fields, the back link and the text buttons. `--size-control-small`, 2.125rem
-  (34 px), inside a dense card: the prices and weeks of both week lists, the booking panel's guest
-  pills, the view toggles of the booking panel and the picture viewer, the map's apartments, and the
-  season switch's inner pill. A new control takes one of them, not a number.
+  the booking step's fields and the text buttons. `--size-control-small`, 2.125rem (34 px), inside a
+  dense card: the prices and weeks of both week lists, the booking panel's guest pills, the view
+  toggles of the booking panel and the picture viewer, the map's apartments, and the season switch's
+  inner pill. A new control takes one of them, not a number.
 - **Shape:** pill (999px), 1.5rem of padding at the sides and 0.375rem above and below, with a line
   height of 1.25 as the apartment tabs have, so a label that wraps keeps its lines together inside
   the pill; a one-line button stays at the control height.
 - **Primary:** accent fill, white text at weight 500.
 - **Hover / Focus:** a soft shadow in the accent on hover (underlined instead where the button
   stands on the accent, as in the booking bar); a 2px accent outline, 3px away, on keyboard focus,
-  following the control's shape; a 34 px pill keeps the same ring, 2px to 3px away. A text link (the
-  back link, a text button) is 44 px tall to be touched but only a line of text to see, so its ring
-  lies inside, as tall as a 34 px pill (`--focus-offset-text`). Every tab stop shows it, on the
-  control or on what it draws for a hidden input; an e2e test walks the home page's tab stops and
-  checks each.
+  following the control's shape; a 34 px pill keeps the same ring, 2px to 3px away. A text link (a
+  text button) is 44 px tall to be touched but only a line of text to see, so its ring lies inside,
+  as tall as a 34 px pill (`--focus-offset-text`). Every tab stop shows it, on the control or on
+  what it draws for a hidden input; an e2e test walks the home page's tab stops and checks each.
 - **Text button:** a sentence in the accent with an arrow, underlined on hover. Its focus ring is a
   pill round the label with air at its sides (0.875rem), as tall as a small control; the label stays
   in line with the column and the ring may reach past it; below 22.5rem the label is at label size,
   so it keeps one line. Used above the list to reach the other season ("Nächste Saison: Sommer 2027
-  →").
+  →"). Centred 0.5rem below a card's wide button, without an arrow, for the way aside from it: the
+  booking panel's "Clear the chosen week" and the booking step's "Back to Lärche", the step's only
+  way back to its apartment, which follows the text where there is no summary. An apartment's page
+  has none: the header's Apartments menu leads to the others.
 
 ### Cards / Containers
 

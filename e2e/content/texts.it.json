@@ -97,7 +97,6 @@
     "clear": "Annulla la settimana scelta"
   },
   "apartment": {
-    "back": "Tutti gli appartamenti",
     "guests": {
       "one": "Fino a {count} ospite",
       "other": "Fino a {count} ospiti"

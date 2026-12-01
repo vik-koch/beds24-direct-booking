@@ -177,7 +177,7 @@ test('the choice follows the visitor to another page, a reload and the other lan
   await page.locator('.teaser h3 a', { hasText: 'Lärche' }).click();
   await expect(page).toHaveURL(/\/de\/wohnungen\/laerche\?adults=3$/);
   await expect(page.locator('#adults')).toHaveText('3');
-  await expect(page.locator('.back')).toHaveAttribute('href', '/de?adults=3#wohnungen');
+  await expect(page.locator('.wordmark a')).toHaveAttribute('href', '/de?adults=3');
   await page.reload();
   await expect(page.locator('#adults')).toHaveText('3');
   // Through the header's language menu, or the sheet where the header is folded; the sheet's

@@ -97,7 +97,6 @@
     "clear": "Gekozen week wissen"
   },
   "apartment": {
-    "back": "Alle appartementen",
     "guests": {
       "one": "Tot {count} gast",
       "other": "Tot {count} gasten"
