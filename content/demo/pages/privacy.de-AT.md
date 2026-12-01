@@ -2,7 +2,7 @@
 
 > :info: Firn & Farn ist erfunden: Diese Website ist eine Demo, und das Unternehmen ist ein
 > Beispiel. Was diese Seite über den Besuch und Ihren Browser sagt, stimmt aber für diese Website.
-> Die Buchung beschreibt sie als Beispiel: Auf der Demo ist keine möglich.
+> Die Buchung ist simuliert, wie „Wenn Sie buchen“ erklärt.
 
 ## Wer verantwortlich ist
 
@@ -15,8 +15,10 @@ schreiben Sie uns direkt.
 - Kein Tracking, keine Analyse, keine Werbung.
 - Schriften, Karte und Bilder kommen von unserem eigenen Server, nicht von Dritten.
 - Unser Server schreibt kein Zugriffsprotokoll.
-- Buchung und Zahlung laufen über unser Buchungssystem Beds24; auf dieser Demo ist keine Buchung
-  möglich.
+- Buchungen gehen an unser Buchungssystem Beds24, Zahlungen an Stripe; unser Server behält keine
+  davon. Auf dieser Demo ist beides simuliert.
+- Ihre Kartendaten geben Sie nur auf der Zahlungsseite von Stripe ein; sie erreichen unseren Server
+  nie.
 
 ## Wenn Sie die Website besuchen
 
@@ -41,30 +43,37 @@ haben, daher fragen wir nicht um Einwilligung (§ 165 Abs. 3 Telekommunikationsg
 
 ## Wenn Sie buchen
 
-Auf dieser Demo kommen die freien Wochen und Preise aus einem Simulator, und die Buchung endet vor
-dem Formular: Sie geben keine Angaben ein und zahlen nichts. Eine Website mit Beds24 arbeitet so:
+Auf dieser Demo kommen die freien Wochen und Preise aus einem Simulator, der auch für Beds24 und
+Stripe steht. Was Sie ins Buchungsformular eingeben, geht über unseren Server an den Simulator. Er
+behält den Aufenthalt, die Zahl der Gäste und das Alter der Kinder in seinem Speicher, bis er neu
+startet, nie Ihren Namen oder Ihre Kontaktdaten. Seine Zahlungsseite nimmt keine Karte, und bezahlt
+wird nichts. Eine Website mit Beds24 und Stripe arbeitet so:
 
 Die freien Wochen und Preise kommen aus Beds24, unserem Buchungssystem. Wenn Sie eine Woche buchen,
-geben Sie Ihre Angaben in das Buchungsformular von Beds24 ein: mindestens Anrede, Vor- und Nachname,
-E-Mail und Land, dazu, was Sie freiwillig angeben. Das Formular setzt ein eigenes Sitzungscookie
-(„booking“), das die Buchung bis zum Abschluss zusammenhält. Die Zahlung läuft über den
-Zahlungsanbieter, den das Formular anzeigt.
+geben Sie Ihre Angaben in unser Buchungsformular ein: mindestens Vor- und Nachname und E-Mail, dazu,
+was das Formular fragt oder Sie freiwillig angeben. Unser Server gibt sie an Beds24 weiter, das die
+Buchung für uns führt. Den Betrag, Ihre E-Mail-Adresse und Nummer, Aufenthalt, Zahl der Gäste und
+Alter der Kinder der Buchung gibt er an Stripe weiter, unseren Zahlungsanbieter, und leitet Sie auf
+die Zahlungsseite von Stripe. Dort geben Sie Ihre Kartendaten ein: Stripe sichert sie nach dem
+Sicherheitsstandard der Kartenbranche (PCI DSS), und sie erreichen unseren Server nie. Unser Server
+speichert und protokolliert Ihre Angaben nicht.
 
 Rechtsgrundlage ist der Mietvertrag, den Sie mit uns schließen (Art. 6 Abs. 1 lit. b DSGVO). Wir
 bewahren Buchungen sieben Jahre auf, weil das Steuerrecht es verlangt (§ 132 Bundesabgabenordnung).
 
-Nach der Buchung leitet Beds24 Sie auf unsere Bestätigungsseite zurück. Die Adresse trägt dabei
-Ihren Namen und Ihre Kontaktdaten mit. Die Seite zeigt sie Ihnen einmal an und entfernt sie dann aus
-der Adresszeile; unser Server protokolliert und speichert sie nicht.
+Nach der Zahlung leitet Stripe Sie auf unsere Bestätigungsseite zurück. Ihre Adresse trägt die
+Nummer, die Stripe der Zahlung gegeben hat und mit der unser Server bei Stripe nachfragt, ob bezahlt
+ist, und den Anreisetag; Namen oder Kontaktdaten trägt sie nicht. Beds24 schickt Ihnen dann die
+Buchungsbestätigung per E-Mail.
 
 ## Wer Daten erhält
 
-| Empfänger                     | Wofür                               | Rolle                    |
-| ----------------------------- | ----------------------------------- | ------------------------ |
-| Hosting-Anbieter              | Betrieb des Servers                 | Auftragsverarbeiter      |
-| Beds24                        | Buchungssystem und Buchungsformular | Auftragsverarbeiter      |
-| Zahlungsanbieter              | Zahlung Ihrer Buchung               | eigener Verantwortlicher |
-| Gemeinde Saalbach-Hinterglemm | Gästemeldung und Ortstaxe           | gesetzliche Pflicht      |
+| Empfänger                     | Wofür                     | Rolle                    |
+| ----------------------------- | ------------------------- | ------------------------ |
+| Hosting-Anbieter              | Betrieb des Servers       | Auftragsverarbeiter      |
+| Beds24                        | Buchungssystem            | Auftragsverarbeiter      |
+| Stripe                        | Zahlung Ihrer Buchung     | eigener Verantwortlicher |
+| Gemeinde Saalbach-Hinterglemm | Gästemeldung und Ortstaxe | gesetzliche Pflicht      |
 
 Wenn Sie uns schreiben oder anrufen, verwenden wir Ihre Angaben nur, um Ihnen zu antworten.
 

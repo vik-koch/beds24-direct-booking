@@ -9,8 +9,10 @@ Diese Bedingungen gelten für die Miete unserer Ferienwohnungen in Saalbach. Ver
 
 ## 1. Buchung
 
-1. Sie buchen eine Woche von Samstag bis Samstag auf dieser Website. Der Vertrag kommt zustande,
-   sobald Sie das Buchungsformular abschicken und wir die Buchung per E-Mail bestätigen.
+1. Sie buchen eine Woche von Samstag bis Samstag auf dieser Website. Buchen heißt bezahlen: Der
+   Vertrag kommt zustande, sobald Sie auf der Zahlungsseite, zu der das Buchungsformular führt, den
+   ganzen Preis bezahlt haben und die Website die Buchung bestätigt. Unsere Bestätigung per E-Mail
+   folgt.
 2. Die Person, die bucht, muss volljährig sein und haftet für alle Gäste ihrer Buchung.
 3. In einer Wohnung übernachten höchstens so viele Gäste, wie sie Betten hat. Babys unter 2 Jahren
    zählen nicht mit.
@@ -20,9 +22,10 @@ Diese Bedingungen gelten für die Miete unserer Ferienwohnungen in Saalbach. Ver
 1. Die Preise sind in Euro (EUR) und enthalten die Umsatzsteuer. Der Wochenpreis gilt für die
    Wohnung, nicht pro Person. Er enthält Bettwäsche, Handtücher, Strom, Heizung, WLAN und die
    Endreinigung.
-2. Bei der Buchung zahlen Sie 30 % des Preises an, den Rest bis 28 Tage vor der Anreise. Buchen Sie
-   später, zahlen Sie den ganzen Betrag sofort.
-3. Sie zahlen über das Buchungsformular mit den Zahlungsarten, die es anbietet.
+2. Sie zahlen den ganzen Preis samt Ortstaxe bei der Buchung. Auf der Zahlungsseite haben Sie etwa
+   eine halbe Stunde Zeit; eine nicht bezahlte Buchung wird danach storniert und kostet nichts.
+3. Sie zahlen mit Karte auf der Zahlungsseite unseres Zahlungsanbieters Stripe. Ihre Kartendaten
+   geben Sie dort ein, und sie erreichen uns nie.
 4. Ein Parkplatz kostet extra und wird vor Ort bezahlt.
 
 ## 3. Ortstaxe
@@ -57,6 +60,10 @@ Reiserücktrittsversicherung empfehlen wir.
 Müssen wir eine Buchung absagen, etwa weil die Wohnung durch einen Schaden unbewohnbar ist, zahlen
 wir Ihnen alles zurück, was Sie gezahlt haben.
 
+Was wir Ihnen zurückzahlen, erstatten wir auf die Karte, mit der Sie bezahlt haben, binnen 14 Tagen,
+nachdem Ihre Stornierung bei uns eingegangen ist oder wir abgesagt haben. Ihre Bank kann einige Tage
+länger brauchen, bis der Betrag sichtbar ist.
+
 ## 6. Anreise und Abreise
 
 - **Anreise:** Samstag von 16 bis 20 Uhr. Kommen Sie später, sagen Sie uns bitte Bescheid.
@@ -82,3 +89,15 @@ oder der Straßen.
 
 Es gilt österreichisches Recht. Für Verbraucher bleiben die zwingenden Regeln ihres Wohnsitzlandes
 und ihr allgemeiner Gerichtsstand unberührt.
+
+## 10. Beschwerden und Streitfälle
+
+Ist etwas nicht so, wie es sein soll, sagen Sie es uns bitte gleich, wenn möglich noch während Ihres
+Aufenthalts, per E-Mail oder Telefon (siehe [Impressum](/de/impressum)), damit wir es beheben
+können. Jede Beschwerde beantworten wir binnen einer Woche schriftlich.
+
+Sind Sie mit einem Betrag auf Ihrer Karte nicht einverstanden, schreiben Sie uns bitte zuerst; wir
+klären es mit Ihnen. Ihr Recht, die Belastung bei Ihrer Kartenbank zu beanstanden, bleibt bestehen.
+
+Wir sind nicht verpflichtet und nicht bereit, an einem Verfahren vor einer
+Verbraucherschlichtungsstelle teilzunehmen.

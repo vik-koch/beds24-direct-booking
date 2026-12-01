@@ -29,8 +29,9 @@ heating, Wi-Fi and the final cleaning. The tourist tax and a parking space come 
 <details id="payment">
 <summary>When and how do I pay?</summary>
 
-When you book, you pay 30% of the price through the booking form, with the methods it offers. The
-rest is due 28 days before arrival; if you book later, you pay the whole amount at once.
+When you book, you pay the whole price by card on the payment page of Stripe, our payment provider,
+which the booking form leads to. The [rental terms](/en/terms#2-prices-and-payment) have the
+details.
 
 </details>
 

@@ -29,9 +29,9 @@ Heizung, WLAN und die Endreinigung. Die Ortstaxe und ein Parkplatz kommen dazu.
 <details id="payment">
 <summary>Wann und wie zahle ich?</summary>
 
-Bei der Buchung zahlen Sie 30 % des Preises über das Buchungsformular an, mit den Zahlungsarten, die
-es anbietet. Der Rest ist 28 Tage vor der Anreise fällig; buchen Sie später, zahlen Sie den ganzen
-Betrag sofort.
+Bei der Buchung zahlen Sie den ganzen Preis mit Karte, auf der Zahlungsseite unseres
+Zahlungsanbieters Stripe, zu der das Buchungsformular führt. Die Einzelheiten stehen in den
+[AGB](/de/agb#2-preise-und-zahlung).
 
 </details>
 
