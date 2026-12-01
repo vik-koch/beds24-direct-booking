@@ -18,8 +18,8 @@ Appartements GmbH (see the [imprint](/en/imprint)).
 
 1. Prices are in euros (EUR) and include VAT. The week's price is for the apartment, not per person.
    It includes bed linen, towels, electricity, heating, Wi-Fi and the final cleaning.
-2. You pay the whole price, the tourist tax included, when you book. The payment page stays open for
-   30 minutes; a booking not paid by then is cancelled and costs nothing.
+2. You pay the whole price, the tourist tax included, when you book. You have about half an hour to
+   pay on the payment page; a booking left unpaid is then cancelled and costs nothing.
 3. You pay by card on the payment page of our payment provider, Stripe. You enter your card details
    there, and they never reach us.
 4. A parking space costs extra and is paid on site.

@@ -51,10 +51,10 @@ Stripe works like this:
 The free weeks and prices come from Beds24, our booking system. When you book a week, you enter your
 details in our booking form: at least first name, surname and email, and whatever else the form asks
 or you choose to give. Our server passes them to Beds24, which keeps the booking for us. It passes
-the amount, your email address and the booking's number, stay and guests to Stripe, our payment
-provider, and takes you to Stripe's payment page. You enter your card details there: Stripe secures
-them to the card industry's security standard (PCI DSS), and they never reach our server. Our server
-neither stores nor logs your details.
+the amount, your email address and the booking's number, stay, number of guests and children's ages
+to Stripe, our payment provider, and takes you to Stripe's payment page. You enter your card details
+there: Stripe secures them to the card industry's security standard (PCI DSS), and they never reach
+our server. Our server neither stores nor logs your details.
 
 The legal basis is the rental contract you make with us (Art. 6(1)(b) GDPR). We keep bookings for
 seven years, as tax law requires (§ 132 of the Federal Fiscal Code).

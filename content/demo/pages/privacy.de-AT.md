@@ -52,11 +52,11 @@ wird nichts. Eine Website mit Beds24 und Stripe arbeitet so:
 Die freien Wochen und Preise kommen aus Beds24, unserem Buchungssystem. Wenn Sie eine Woche buchen,
 geben Sie Ihre Angaben in unser Buchungsformular ein: mindestens Vor- und Nachname und E-Mail, dazu,
 was das Formular fragt oder Sie freiwillig angeben. Unser Server gibt sie an Beds24 weiter, das die
-Buchung für uns führt. Den Betrag, Ihre E-Mail-Adresse und Nummer, Aufenthalt und Gäste der Buchung
-gibt er an Stripe weiter, unseren Zahlungsanbieter, und leitet Sie auf die Zahlungsseite von Stripe.
-Dort geben Sie Ihre Kartendaten ein: Stripe sichert sie nach dem Sicherheitsstandard der
-Kartenbranche (PCI DSS), und sie erreichen unseren Server nie. Unser Server speichert und
-protokolliert Ihre Angaben nicht.
+Buchung für uns führt. Den Betrag, Ihre E-Mail-Adresse und Nummer, Aufenthalt, Zahl der Gäste und
+Alter der Kinder der Buchung gibt er an Stripe weiter, unseren Zahlungsanbieter, und leitet Sie auf
+die Zahlungsseite von Stripe. Dort geben Sie Ihre Kartendaten ein: Stripe sichert sie nach dem
+Sicherheitsstandard der Kartenbranche (PCI DSS), und sie erreichen unseren Server nie. Unser Server
+speichert und protokolliert Ihre Angaben nicht.
 
 Rechtsgrundlage ist der Mietvertrag, den Sie mit uns schließen (Art. 6 Abs. 1 lit. b DSGVO). Wir
 bewahren Buchungen sieben Jahre auf, weil das Steuerrecht es verlangt (§ 132 Bundesabgabenordnung).

@@ -22,8 +22,8 @@ Diese Bedingungen gelten für die Miete unserer Ferienwohnungen in Saalbach. Ver
 1. Die Preise sind in Euro (EUR) und enthalten die Umsatzsteuer. Der Wochenpreis gilt für die
    Wohnung, nicht pro Person. Er enthält Bettwäsche, Handtücher, Strom, Heizung, WLAN und die
    Endreinigung.
-2. Sie zahlen den ganzen Preis samt Ortstaxe bei der Buchung. Die Zahlungsseite bleibt 30 Minuten
-   offen; eine bis dahin nicht bezahlte Buchung wird storniert und kostet nichts.
+2. Sie zahlen den ganzen Preis samt Ortstaxe bei der Buchung. Auf der Zahlungsseite haben Sie etwa
+   eine halbe Stunde Zeit; eine nicht bezahlte Buchung wird danach storniert und kostet nichts.
 3. Sie zahlen mit Karte auf der Zahlungsseite unseres Zahlungsanbieters Stripe. Ihre Kartendaten
    geben Sie dort ein, und sie erreichen uns nie.
 4. Ein Parkplatz kostet extra und wird vor Ort bezahlt.
