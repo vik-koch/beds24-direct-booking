@@ -91,28 +91,24 @@ const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: 
       <p class="sr-only" aria-live="polite">{{ announced() }}</p>
     </div>
     @if (weeks(); as weeks) {
-      <!-- The card's top, joined to the sheet below it. -->
-      <div class="weeks-choices">
-        <app-guest-counts class="guest-bar" />
-        @if (weeks.apartments.length > 1) {
-          <fieldset class="room-tabs" [style.--word]="longestWord(weeks.apartments)">
-            <legend class="sr-only">{{ texts.weeks.apartment }}</legend>
-            @for (apartment of weeks.apartments; track apartment.slug) {
-              <label>
-                <input
-                  type="radio"
-                  name="apartment"
-                  [checked]="$index === tab()"
-                  (change)="pickTab($index, $any($event.target))"
-                />
-                <span>{{ apartment.name }}</span>
-              </label>
-            }
-          </fieldset>
-        }
-      </div>
-      <!-- The booking bar keeps to this part, so it never covers the heading, the guests or the
-           tabs. -->
+      <app-guest-counts class="guest-bar" />
+      @if (weeks.apartments.length > 1) {
+        <fieldset class="room-tabs" [style.--word]="longestWord(weeks.apartments)">
+          <legend class="sr-only">{{ texts.weeks.apartment }}</legend>
+          @for (apartment of weeks.apartments; track apartment.slug) {
+            <label>
+              <input
+                type="radio"
+                name="apartment"
+                [checked]="$index === tab()"
+                (change)="pickTab($index, $any($event.target))"
+              />
+              <span>{{ apartment.name }}</span>
+            </label>
+          }
+        </fieldset>
+      }
+      <!-- The booking bar keeps to this part, so it never covers the heading or the tabs. -->
       <div class="weeks-list">
         <!-- A CSS grid with the roles of a keyboard grid: both seasons' rows lie in one place,
            so one can slide over the other below a header row that stays. The cells that are

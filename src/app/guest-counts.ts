@@ -30,7 +30,7 @@ class AgeError {
 
 // The group's adults and children, within what one of the apartments takes, each a pill with
 // its label and its count, and after them a pill per child with its age, unset until chosen. On
-// the home page at the free weeks' top (class guest-bar), in an apartment's booking panel, which
+// the home page above the free weeks (class guest-bar), in an apartment's booking panel, which
 // asks for the ages once the visitor goes on without one.
 @Component({
   encapsulation: ViewEncapsulation.None,
@@ -244,13 +244,24 @@ class AgeError {
         margin-top: 0.5rem;
       }
 
-      /* At the free weeks' top: pills of a control's height, from 40rem each as wide as its
-         words. */
-      .guest-bar .count {
-        height: var(--size-control);
+      /* Above the free weeks: white pills of a control's height on the page's ground, without an
+         edge, which their label, count and chevron make unneeded (WCAG 1.4.11); from 40rem each as
+         wide as its words. */
+      .guest-bar {
+        margin-bottom: 1rem;
 
-        @media (min-width: 40rem) {
-          flex: none;
+        @media (min-width: 48rem) {
+          margin-bottom: 1.5rem;
+        }
+
+        .count {
+          height: var(--size-control);
+          padding-left: 1.25rem;
+          border-color: transparent;
+
+          @media (min-width: 40rem) {
+            flex: none;
+          }
         }
       }
 
