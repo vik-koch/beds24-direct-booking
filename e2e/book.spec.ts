@@ -548,6 +548,10 @@ async function book(
   throw new Error(`no week of ${path} could be booked`);
 }
 
+// A test that frees its week and wants it back holds Zirbe, as a Lärche week freed for a moment
+// is soon taken by another test's book().
+const freed = '/en/apartments/zirbe';
+
 for (const [lang, path, confirmation] of [
   ['de', '/de/wohnungen/laerche', '/de/buchungsbestaetigung'],
   ['en', '/en/apartments/laerche', '/en/booking-confirmation'],
@@ -626,8 +630,8 @@ test('while Stripe cannot be reached the post frees the week again and the form 
   );
   await expect(page.locator('main form')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  // Its hold was cancelled; another engine's test may hold the week for a moment.
-  await expect.poll(() => offered(request, 9001011, arrival)).toBe(true);
+  // Its hold was cancelled. A test that holds the week meanwhile frees it before it ends.
+  await expect.poll(() => offered(request, 9001011, arrival), { timeout: 20_000 }).toBe(true);
 });
 
 test(
@@ -833,7 +837,7 @@ test("Checkout's way back frees the week and finds the step with the guest's ans
   page,
   request,
 }) => {
-  const path = '/en/apartments/laerche';
+  const path = freed;
   const { arrival } = await book(page, path, 'en');
   const id = checkoutId(page);
   const booking = Number((await sessionOf(request, id)).metadata.booking);
@@ -857,7 +861,7 @@ test("a guest back by the browser's button books the same week again", async ({
   page,
   request,
 }) => {
-  const path = '/en/apartments/laerche';
+  const path = freed;
   const { arrival } = await book(page, path, 'en');
   const first = await sessionOf(request, checkoutId(page));
   let second: { metadata: { booking: string } } | null = null;
@@ -1034,7 +1038,7 @@ test('a step that shows the week its tab holds as taken, as after Back, frees it
   page,
   request,
 }) => {
-  const path = '/en/apartments/laerche';
+  const path = freed;
   const { arrival } = await book(page, path, 'en');
   const first = await sessionOf(request, checkoutId(page));
   const step = `${path}/book?arrival=${arrival}&adults=2`;
@@ -1058,7 +1062,7 @@ test('a way back that Beds24 refused is tried again from the step, which then fr
   page,
   request,
 }) => {
-  const path = '/en/apartments/laerche';
+  const path = freed;
   const { arrival } = await book(page, path, 'en');
   const session = await sessionOf(request, checkoutId(page));
   const booking = Number(session.metadata.booking);
@@ -1099,7 +1103,7 @@ test('a way back the step takes on its own after Back, refused by Beds24, offers
   page,
   request,
 }) => {
-  const path = '/en/apartments/laerche';
+  const path = freed;
   const { arrival } = await book(page, path, 'en');
   const session = await sessionOf(request, checkoutId(page));
   const booking = Number(session.metadata.booking);
