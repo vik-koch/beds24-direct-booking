@@ -215,17 +215,21 @@
   border: 0;
 }
 
-/* On the page's ground the white fill and the label mark a field, below WCAG 1.4.11's 3:1 for a
-   field without an edge: the site's fields get their look in one step later. Its edge shows only
-   an error, and in forced colours, where a transparent edge is drawn. */
+/* A field on a white card, its edge at 3:1 against it (WCAG 1.4.11), in the accent under the
+   pointer and with the focus. */
 .spartan-input,
 .spartan-textarea {
   min-height: var(--size-control);
   padding: 0.5rem 1.125rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-edge);
   border-radius: var(--radius-menu);
   background: var(--color-surface);
   color: var(--color-ink);
+  transition: border-color 0.2s;
+}
+
+:is(.spartan-input, .spartan-textarea, .spartan-checkbox):is(:hover, :focus) {
+  border-color: var(--color-accent);
 }
 
 /* An example in a field, in soft ink so that it does not read as an answer. */
@@ -420,16 +424,6 @@ select.spartan-input {
 }
 
 .spartan-checkbox {
-  border-width: 2px;
-  border-color: var(--color-ink);
-}
-
-.spartan-field-error {
-  font-size: 0.9375rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.spartan-checkbox {
   display: grid;
   place-items: center;
   width: 1.5rem;
@@ -437,6 +431,7 @@ select.spartan-input {
   border: 1px solid var(--color-edge);
   border-radius: 0.375rem;
   background: var(--color-surface);
+  transition: border-color 0.2s;
   --ng-icon__size: 1.125rem;
 
   &[data-state='checked'] {

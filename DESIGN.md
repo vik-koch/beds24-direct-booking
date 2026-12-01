@@ -9,7 +9,7 @@ colors:
   ink: '#27323a'
   ink-soft: '#5a666e'
   line: '#e9e3db'
-  edge: '#7c878f'
+  edge: '#9e9384'
   error: '#a52a1f'
   winter: '#3b587c'
   winter-soft: '#e2e8f0'
@@ -73,6 +73,16 @@ components:
     textColor: '{colors.ink}'
     rounded: '{rounded.card}'
     padding: '2.25rem 2.5rem 2.5rem'
+  control-pill:
+    backgroundColor: '{colors.surface}'
+    borderColor: '{colors.edge}'
+    rounded: '{rounded.control}'
+    height: '2.125rem'
+  control-field:
+    backgroundColor: '{colors.surface}'
+    borderColor: '{colors.edge}'
+    rounded: '{rounded.menu}'
+    height: '2.75rem'
   price:
     textColor: '{colors.winter}'
     rounded: '{rounded.control}'
@@ -150,8 +160,9 @@ A neutral, slightly warm light palette with a single accent that changes with th
 - **Slate Ink** (#27323a): text and headings, and the chosen apartment tab.
 - **Soft Ink** (#5a666e): secondary text, column notes, a booked week.
 - **Hairline** (#e9e3db): the line between two rows of a list.
-- **Edge** (#7c878f): the outline of a control that has no fill and of a form's field, at 3:1
-  against the ground.
+- **Edge** (#9e9384): the outline of a control at rest, Pale Oak's hue darkened in OKLCH until it
+  reaches 3:1 against the white card (3.02:1), the lightest that does. A control with an edge stands
+  only on a card, never on the ground.
 - **Brick Red** (#a52a1f): a form's error and the edge of the field it names, at 4.5:1 against the
   ground and the surface.
 - **Navy Tint** (#e2e8f0) and **Emerald Tint** (#deede8): the hover behind a price.
@@ -208,9 +219,9 @@ hierarchy; weight barely does.
   panel's total. A price in a week list is body text at weight 500.
 - **Body** (400, 1.125rem, 1.5): running text and list rows. A content page's text is at most 44rem
   wide, an apartment's description 40rem.
-- **Label** (500, 0.9375rem): switches, small buttons, the back link and the booking panel's link to
-  the other season. A text button within a page's content ("Mehr lesen", the list's link to the
-  other season) takes body size, as the text it stands in.
+- **Label** (500, 0.9375rem): switches, small buttons, the guests' pills and the apartment tabs, the
+  back link and the booking panel's link to the other season. A text button within a page's content
+  ("Mehr lesen", the list's link to the other season) takes body size, as the text it stands in.
 - **Hint** (400, 0.875rem, ink-soft): every note and hint: the guests' note, the too-small hint with
   its info icon, the list's price note, the line on the terms above the booking button.
 - **A form's field** has its label in body text and its error below it in the label style, in brick
@@ -245,12 +256,13 @@ amounts can be compared down a column.
   toggle. Where the panel spans the page, from 48rem to 64rem, it holds the weeks on the left and
   the guests and the total on the right, with the button at the card's foot.
 - **Cards on a phone:** below 30rem, every phone held upright, the cards on the page's ground (the
-  free weeks' sheet, the booking panel, a summary) and the map's panel run from one edge of the
-  screen to the other, without corners or shadow, the map's panel joined to the map's foot. Their
-  content is 1rem in, as the column's, so it lines up with the headings above them; only the free
-  weeks keep 1.25rem, where a chosen price's pill and its focus ring reach into it. From 30rem they
-  are cards in the column. The hero's card lies over its photo and stays a card. A desktop browser
-  narrower than 30rem keeps a scrollbar's gutter beside such a card; a phone keeps none.
+  free weeks' sheet, the booking panel, the booking step's form, a summary) and the map's panel run
+  from one edge of the screen to the other, without corners or shadow, the map's panel joined to the
+  map's foot. Their content is 1rem in, as the column's, so it lines up with the headings above
+  them; only the free weeks keep 1.25rem, where a chosen price's pill and its focus ring reach into
+  it. From 30rem they are cards in the column. The hero's card lies over its photo and stays a card.
+  A desktop browser narrower than 30rem keeps a scrollbar's gutter beside such a card; a phone keeps
+  none.
 - **Hero:** the photo fills the first screen, the header lying over its top, which fades to the
   ground colour behind the header's text. The text is a white card near the bottom of the screen,
   1rem from the sides on a phone and with its left edge on the column's left edge and a width of up
@@ -289,7 +301,7 @@ narrowest is in px (see Width).
 | 22.5rem      | Below it the week lists, the booking panel's weeks and the booking bar take 1rem instead of body size, the button to the other season a smaller label, and the free weeks leave out the weekday.                                                                                                                   |
 | 24rem        | The season switch names the chosen season; below, both show their icon only.                                                                                                                                                                                                                                       |
 | 30rem        | Cards on the page's ground and the map's panel are cards in the column; below, they run edge to edge. A side card 1.5rem inside, 1rem below.                                                                                                                                                                       |
-| 40rem        | The booking step's paired fields share a row; the guests' pills above the free weeks are as wide as their words; two or four teasers stand in two columns, one or three with the picture beside the text.                                                                                                          |
+| 40rem        | The booking step's paired fields share a row; the guests' pills at the free weeks' top are as wide as their words; two or four teasers stand in two columns, one or three with the picture beside the text.                                                                                                        |
 | 48rem        | The column's gutter 2rem; sections further apart; the hero's card beside the column's edge; the free weeks one column per apartment, without tabs; the gallery's grid and its viewer's thumbnails; the map's panel over the map; the booking panel's weeks beside its guests and total; the footer in two columns. |
 | 48rem–56rem  | Four apartments' columns in the free weeks take the narrow text step.                                                                                                                                                                                                                                              |
 | 64rem        | The side column beside the content, the panel staying in view; three teasers in three columns.                                                                                                                                                                                                                     |
@@ -306,8 +318,9 @@ downwards, so it reads as lying on the page rather than floating.
 ### Shadow Vocabulary
 
 - **Card** (`box-shadow: 0 1.5rem 3rem -1.5rem rgb(39 50 58 / 0.25)`): the hero card, the list's
-  sheet, the booking panel, the stay's summary, an open menu; on a phone only the hero card and the
-  menu (see Cards on a phone). The booking bars have none: their accent sets them apart.
+  sheet, the booking panel, the booking step's form, the stay's summary, an open menu; on a phone
+  only the hero card and the menu (see Cards on a phone). The booking bars have none: their accent
+  sets them apart.
 - **Button hover** (`box-shadow: 0 0.5rem 1.25rem -0.5rem <accent>`): under a primary button while
   the pointer is on it.
 - **Control** (`box-shadow: 0 0.25rem 0.75rem -0.25rem rgb(39 50 58 / 0.35)`): under the white pills
@@ -321,7 +334,13 @@ downwards, so it reads as lying on the page rather than floating.
   round.
 - **Borders are rare:** one pixel in the edge colour around a control without a fill, and a hairline
   between list rows. No frames around cards.
-- **A form's fields** have the menu's corners (1rem), not a pill's.
+- **A control with an edge** stands on a white card, never on the ground, and comes in two variants
+  with one edge: the **pill** (34 px, 999px corners) for the guests' counts and ages and the
+  apartment tabs, and the **field** (44 px, the menu's 1rem corners) for the booking step's text,
+  e-mail, phone, select, date, time and text area. The tick box is a 1.5rem square with 0.375rem
+  corners and the same edge. At rest the edge is in the edge colour; under the pointer and with the
+  focus it takes the accent, and in an error brick red. The focus ring still shows only for the
+  keyboard.
 - **Icons** come from one set with round line ends, at 1.375rem beside text: Lucide, the set
   spartan/ui's components use, at its stroke width of 2. Beside text (facts, features, rooms,
   amenities, hints) they are in soft ink, so the prose has less black; in a control they take its
@@ -340,11 +359,11 @@ downwards, so it reads as lying on the page rather than floating.
 ### Buttons
 
 - **Two heights for controls:** `--size-control`, 2.75rem (44 px), for a control that stands on its
-  own: buttons, tabs, icon buttons, menu entries, the season switch, the home page's guest pills,
-  the back link and the text buttons. `--size-control-small`, 2.125rem (34 px), inside a dense card:
-  the prices and weeks of both week lists, the booking panel's guest pills, the view toggles of the
-  booking panel and the picture viewer, the map's apartments, and the season switch's inner pill. A
-  new control takes one of them, not a number.
+  own: buttons, icon buttons, menu entries, the season switch, the booking step's fields, the back
+  link and the text buttons. `--size-control-small`, 2.125rem (34 px), inside a dense card: the
+  prices and weeks of both week lists, the guests' pills and the apartment tabs, the view toggles of
+  the booking panel and the picture viewer, the map's apartments, and the season switch's inner
+  pill. A new control takes one of them, not a number.
 - **Shape:** pill (999px), 1.5rem of padding at the sides and 0.375rem above and below, with a line
   height of 1.25 as the apartment tabs have, so a label that wraps keeps its lines together inside
   the pill; a one-line button stays at the control height.
@@ -402,7 +421,8 @@ text button.
 
 ### Free-weeks list
 
-- **Sheet:** a white card holding the list. No vertical lines; a hairline between the weeks of a
+- **Sheet:** a white card holding the list, its top the guests' pills and, on a phone, the apartment
+  tabs, apart from the weeks by a hairline. No vertical lines; a hairline between the weeks of a
   month. The card and its header row stay in place for every season and every state.
 - **Heading:** "Free weeks" and the dated season in the accent at weight 400, on one line where it
   fits and on two where it does not. The text button stands on the heading's last line. Both
@@ -440,13 +460,14 @@ text button.
   where the first week's dates would be.
 - **Below the sheet:** a hint on what the price includes, and the tourist tax, in line with the
   card; from 48rem up at most 80% of its width.
-- **Apartment tabs (narrow):** a pill with an edge per apartment, all of one width and one height,
-  in as many lines as their names need. A tab is at least as wide as the longest word in the names,
-  up to half the row: three short names share a row at 320 px, three long ones stand two and one,
-  and four stand two by two until all four fit in one row, never three and one. A word longer than
-  half the row is hyphenated in its tab. The chosen tab is filled with ink, its colours changing
-  over 0.2 s like a price's hover tint. A change of tab clears the chosen week. Without the
-  application the tabs are not shown and the sheet scrolls sideways instead.
+- **Apartment tabs (narrow):** a 34 px pill with an edge per apartment, its name in the label style
+  as the guests' pills have it, below them, all of one width and one height, in as many lines as
+  their names need. A tab is at least as wide as the longest word in the names, up to half the row:
+  three short names share a row at 320 px, three long ones stand two and one, and four stand two by
+  two until all four fit in one row, never three and one. A word longer than half the row is
+  hyphenated in its tab. The chosen tab is filled with ink, its colours changing over 0.2 s like a
+  price's hover tint. A change of tab clears the chosen week. Without the application the tabs are
+  not shown and the sheet scrolls sideways instead.
 - **The other season:** the text button above the list. The next season's rows slide in from the
   right while the shown ones leave to the left, and back the other way (0.45 s, ease in and out),
   each by the card's whole width; the card, its header row, the heading and the button stay still
