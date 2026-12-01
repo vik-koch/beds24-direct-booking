@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { phoneWidth } from './phone';
 
 // Every control with an edge at rest: the guests' pills, the apartment tabs, the booking step's
-// fields and tick boxes. Per control, its edge's contrast against what it stands on, and whether
-// that is the white card (WCAG 1.4.11 asks 3:1).
+// fields (a line below them) and tick boxes. Per control, its edge's contrast against what it
+// stands on, which WCAG 1.4.11 asks to be 3:1.
 const edges = (page: Page) =>
   page
     .locator('.count, .room-tabs span, .spartan-input, .spartan-textarea, .spartan-checkbox')
@@ -19,28 +19,18 @@ const edges = (page: Page) =>
         );
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
-      const surface = getComputedStyle(document.documentElement).getPropertyValue(
-        '--color-surface',
-      );
-      const probe = document.createElement('i');
-      probe.style.color = surface;
-      document.body.append(probe);
-      const white = getComputedStyle(probe).color;
-      probe.remove();
       return controls
         .filter((control) => control.checkVisibility())
         .map((control) => {
           let ground = control.parentElement!;
           while (getComputedStyle(ground).backgroundColor === 'rgba(0, 0, 0, 0)')
             ground = ground.parentElement!;
-          const back = getComputedStyle(ground).backgroundColor;
           const [light, dark] = [
-            luminance(getComputedStyle(control).borderTopColor),
-            luminance(back),
+            luminance(getComputedStyle(control).borderBottomColor),
+            luminance(getComputedStyle(ground).backgroundColor),
           ].sort((a, b) => b - a);
           return {
             control: control.className.split(' ')[0] || control.tagName,
-            onCard: back === white,
             contrast: Math.round(((light + 0.05) / (dark + 0.05)) * 100) / 100,
           };
         });
@@ -57,7 +47,7 @@ async function step(page: Page, path: string, book: string) {
   return `${path}/${book}?arrival=${arrival}&adults=2`;
 }
 
-test('every control with an edge stands on a card, its edge at 3:1, in both seasons and another theme', async ({
+test('every control’s edge reaches 3:1 against what it stands on, in both seasons and another theme', async ({
   page,
 }) => {
   const sites = [
@@ -80,7 +70,6 @@ test('every control with an edge stands on a card, its edge at 3:1, in both seas
           const place = `${path} in ${season} at ${width}`;
           expect(found.length, place).toBeGreaterThan(0);
           for (const edge of found) {
-            expect(edge.onCard, `${place}: ${edge.control}`).toBe(true);
             expect(edge.contrast, `${place}: ${edge.control}`).toBeGreaterThanOrEqual(3);
           }
         }

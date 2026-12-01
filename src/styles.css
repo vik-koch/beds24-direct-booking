@@ -735,18 +735,18 @@
     padding-top: var(--space-section);
   }
 
-  /* A card: the hero's text, the free weeks with their choices, the booking panel, the booking
-     step's answers and the summaries of the booking step and the confirmation. On a phone below
-     30rem those on the page's ground run edge to edge, past the column's gutter; the hero's lies
-     over its photo and stays a card. */
-  :is(.hero-copy, .weeks-choices, .sheet, .panel, .answers, .summary) {
+  /* A card: the hero's text, the free weeks with their choices, the booking panel and the
+     summaries of the booking step and the confirmation. On a phone below 30rem those on the page's
+     ground run edge to edge, past the column's gutter; the hero's lies over its photo and stays a
+     card. */
+  :is(.hero-copy, .weeks-choices, .sheet, .panel, .summary) {
     border-radius: var(--radius-card);
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
   }
 
   @media (width < 30rem) {
-    :is(.weeks-choices, .sheet, .panel, .answers, .summary) {
+    :is(.weeks-choices, .sheet, .panel, .summary) {
       margin-inline: -1rem;
       border-radius: 0;
       box-shadow: none;
@@ -768,7 +768,7 @@
 
   /* The side cards' content; edge to edge on a phone, as far in as the column's, so that it lines
      up with the page's headings. */
-  :is(.panel, .answers, .summary-text) {
+  :is(.panel, .summary-text) {
     --inset: 1rem;
     padding: 1.5rem var(--inset);
 
@@ -1139,8 +1139,8 @@
     span {
       display: grid;
       place-items: center;
-      min-height: var(--size-control-small);
-      padding: 0.25rem 1rem;
+      min-height: var(--size-control);
+      padding: 0.375rem 1rem;
       overflow-wrap: anywhere;
       hyphens: auto;
       line-height: 1.25;
@@ -1213,7 +1213,9 @@
   /* The card stays; only its rows move. Without the application every apartment is listed,
      so a narrow screen scrolls the card sideways. */
   /* The last month's ground reaches the card's lower edge, so the space below it is part of it. */
+  /* Room for a chosen price's pill, which reaches into it, and as much at the other side. */
   .sheet {
+    --pad: 1.25rem;
     --end: 1rem;
     padding: 0.5rem var(--pad) 0;
     overflow-x: auto;
@@ -1223,25 +1225,16 @@
     }
 
     @media (min-width: 48rem) {
+      --pad: 2.5rem;
       --end: 1.5rem;
       padding-top: 1rem;
     }
   }
 
-  /* Room for a chosen price's pill, which reaches into the sheet's side, and as much at the
-     other side; the guests and the tabs above stand in line with the weeks. */
-  :is(.weeks-choices, .sheet) {
-    --pad: 1.25rem;
-
-    @media (min-width: 48rem) {
-      --pad: 2.5rem;
-    }
-  }
-
-  /* The card's top, apart from the weeks by a line: the sheet, painted after it, covers its
-     shadow. */
+  /* The card's top, its pills as far from every edge, apart from the weeks by a line: the sheet,
+     painted after it, covers its shadow. */
   .weeks-choices {
-    padding: 1.25rem var(--pad);
+    padding: 1.25rem;
     border-bottom: 1px solid var(--color-line);
     border-end-start-radius: 0;
     border-end-end-radius: 0;

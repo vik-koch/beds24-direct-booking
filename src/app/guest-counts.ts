@@ -244,8 +244,11 @@ class AgeError {
         margin-top: 0.5rem;
       }
 
-      /* At the free weeks' top, from 40rem each pill as wide as its words. */
+      /* At the free weeks' top: pills of a control's height, from 40rem each as wide as its
+         words. */
       .guest-bar .count {
+        height: var(--size-control);
+
         @media (min-width: 40rem) {
           flex: none;
         }
