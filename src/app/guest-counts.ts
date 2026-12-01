@@ -85,7 +85,7 @@ class AgeError {
                 }
               </span>
             </hlm-select-trigger>
-            <hlm-select-content *hlmSelectPortal class="ages w-max">
+            <hlm-select-content *hlmSelectPortal class="ages">
               @for (n of range(0, 17); track n) {
                 <hlm-select-item [value]="n"
                   ><span class="years"
@@ -161,41 +161,46 @@ class AgeError {
 
       /* A child's age: only its value, so every one is as wide as the widest, "17 years", and a
          chosen age moves nothing. */
+      /* A child's age: only its value, at the pill's start, and every pill as wide as the widest
+         age, "17 Jahre", so a chosen one moves nothing. */
       .count.age {
         flex: none;
-        width: 6.5rem;
-      }
+        width: 7.25rem;
 
-      .years {
-        flex: 1;
-        text-align: end;
-        white-space: nowrap;
-
-        .unit {
-          font-weight: var(--font-weight-normal);
+        .spartan-select-trigger {
+          padding-left: 1rem;
         }
       }
 
-      /* Every age on one line, and all of them where the screen is tall enough. */
+      /* The number apart from its unit, in a column of its own, so that the list's ages stand
+         under the pill's. */
+      .years {
+        display: flex;
+        flex: 1;
+        white-space: nowrap;
+
+        :not(.unit) {
+          min-width: 2ch;
+          text-align: end;
+          font-variant-numeric: tabular-nums;
+        }
+
+        /* A flex row drops the template's spaces, not the language's own. */
+        .unit {
+          font-weight: var(--font-weight-normal);
+          white-space: pre;
+        }
+      }
+
+      /* Every age, each under the pill's, and all of them where the screen is tall enough: the
+         item's start padding is the pill's, less the list's own. */
       .spartan-select-content.ages {
-        min-width: var(--brn-select-width);
         max-height: calc(100dvh - 2rem);
 
         .spartan-select-item {
           justify-content: flex-start;
           min-height: 1.75rem;
-        }
-
-        /* The numbers in one column, whatever their unit's length. */
-        .years {
-          text-align: start;
-        }
-
-        .years :not(.unit) {
-          display: inline-block;
-          min-width: 2ch;
-          text-align: end;
-          font-variant-numeric: tabular-nums;
+          padding-left: calc(1rem - 0.375rem);
         }
       }
 

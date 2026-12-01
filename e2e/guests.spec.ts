@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The demo's apartments by their totals, any of them adults: Zirbe 2 and asks for no children,
 // Lärche 4 and Ahorn 6. A child under 2 is a baby, who does not count; one comes along, but not
@@ -280,7 +280,14 @@ test('at 320 px two ages stand side by side and the bar does not scroll sideways
   };
   const before = await place();
   await ages.nth(1).locator('button').click();
-  await page.getByRole('option', { name: '17 Jahre', exact: true }).click();
+  // Each age in the list stands under the pill's, and the list is as wide as the pill.
+  const option = page.getByRole('option', { name: '17 Jahre', exact: true });
+  const first = async (locator: Locator) => (await locator.locator('.years').boundingBox())!;
+  expect((await first(option)).x).toBe((await first(ages.nth(1))).x);
+  expect((await page.locator('.spartan-select-content').boundingBox())!.width).toBe(
+    (await ages.nth(1).locator('button').boundingBox())!.width,
+  );
+  await option.click();
   await expect(ages.nth(1).locator('button')).toHaveText('17 Jahre');
   expect(await place()).toEqual(before);
   expect(await page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth)).toBe(
