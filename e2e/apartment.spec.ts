@@ -473,7 +473,7 @@ test('at 320 px nothing scrolls sideways, in both seasons and languages', async 
     }
 });
 
-test('from 64rem the panel stands beside the content in a 320 px column, below it after the amenities', async ({
+test('from 64rem the panel stands beside the content in a 320 px column, its heading on the name’s baseline', async ({
   page,
 }) => {
   const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
@@ -485,10 +485,19 @@ test('from 64rem the panel stands beside the content in a 320 px column, below i
   for (const width of [1280, 1024]) {
     await page.setViewportSize({ width, height: 800 });
     expect((await tracks('.apartment-columns'))[1], `at ${width}`).toBe('320px');
-    expect(await top('#booking')).toBeLessThan((await top('.facts')) + 1);
+    // A box of no height at the end of a heading's text stands on its baseline.
+    const baselines = await page.evaluate(() =>
+      ['h1', '#booking-title'].map((selector) => {
+        const mark = document.querySelector(selector)!.appendChild(document.createElement('span'));
+        mark.style.display = 'inline-block';
+        const { top } = mark.getBoundingClientRect();
+        mark.remove();
+        return top;
+      }),
+    );
+    expect(baselines[1], `at ${width}`).toBeCloseTo(baselines[0], 0);
   }
-  // Below, a tablet's panel holds the weeks and, beside them, the guests and the total; a phone's
-  // runs from one edge of the screen to the other.
+  // Below, a tablet's panel holds the weeks and, beside them, the guests and the total.
   for (const [width, columns] of [
     [1000, 2],
     [768, 2],
@@ -500,12 +509,17 @@ test('from 64rem the panel stands beside the content in a 320 px column, below i
     expect(await top('#booking')).toBeGreaterThan(await top('.amenities'));
     expect(await top('#booking')).toBeLessThan(await top('.spartan-accordion'));
   }
-  const card = await page
-    .locator('.panel')
-    .evaluate((box) => [box.getBoundingClientRect().left, box.getBoundingClientRect().right]);
-  // The page's width: a desktop browser keeps a scrollbar's gutter beside it, a phone none.
-  const edge = await page.evaluate(() => document.documentElement.getBoundingClientRect().right);
-  expect(card).toEqual([0, edge]);
+  // A phone's card runs from one edge of the page to the other, below 30rem; a desktop browser
+  // keeps a scrollbar's gutter beside the page, a phone none.
+  const edges = () =>
+    page.evaluate(() => {
+      const card = document.querySelector('.panel')!.getBoundingClientRect();
+      return [card.left, document.documentElement.getBoundingClientRect().right - card.right];
+    });
+  await page.setViewportSize({ width: 480, height: 800 });
+  expect(await edges()).toEqual([16, 16]);
+  await page.setViewportSize({ width: 479, height: 800 });
+  expect(await edges()).toEqual([0, 0]);
 });
 
 test('every tab stop on an apartment page shows a focus ring', async ({ page, browserName }) => {

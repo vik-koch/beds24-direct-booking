@@ -40,7 +40,7 @@ import { handover } from './map-handover';
   styles: `
     /* Unlayered, these win over .prose's rules in @layer components. */
     .text-prose {
-      max-width: 45rem;
+      max-width: 44rem;
 
       h2 {
         font-size: 1.375rem;

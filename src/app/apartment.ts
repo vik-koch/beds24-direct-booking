@@ -69,64 +69,70 @@ type Fold = ReturnType<typeof fold>;
       <a class="back" [href]="choice.link(back)"
         ><ng-icon name="lucideArrowLeft" aria-hidden="true" />{{ texts.apartment.back }}</a
       >
-      <h1 class="headline">{{ apartment.name }}</h1>
-      <!-- The panel stands beside the main part from 64rem; below, it follows the amenities, and
-           the main part's blocks are the grid's own. -->
+      <!-- The panel stands beside the main part from 64rem, its heading on the name's line; below,
+           it follows the amenities, and the main part's blocks are the grid's own. -->
       <div class="apartment-columns side-columns">
         <div class="apartment-main">
-          @if (listing; as listing) {
-            <ul class="facts">
-              <li>
-                <ng-icon name="lucideUsers" aria-hidden="true" />{{
-                  fill(
-                    texts.apartment.guests[
-                      plural.select(listing.maxPeople) === 'one' ? 'one' : 'other'
-                    ],
-                    {
-                      count: listing.maxPeople,
-                    }
-                  )
-                }}
-              </li>
-              @if (listing.bedrooms; as bedrooms) {
+          <div class="apartment-head">
+            <h1 class="headline">{{ apartment.name }}</h1>
+            @if (listing; as listing) {
+              <ul class="facts">
                 <li>
-                  <ng-icon name="lucideBedDouble" aria-hidden="true" />{{
+                  <ng-icon name="lucideUsers" aria-hidden="true" />{{
                     fill(
-                      texts.apartment.bedrooms[plural.select(bedrooms) === 'one' ? 'one' : 'other'],
+                      texts.apartment.guests[
+                        plural.select(listing.maxPeople) === 'one' ? 'one' : 'other'
+                      ],
                       {
-                        count: bedrooms,
+                        count: listing.maxPeople,
                       }
                     )
                   }}
                 </li>
-              }
-              <li>
-                <ng-icon name="lucideRuler" aria-hidden="true" />{{
-                  fill(texts.weeks.size.shown, { size: listing.size })
-                }}
-              </li>
-              @if (listing.address) {
+                @if (listing.bedrooms; as bedrooms) {
+                  <li>
+                    <ng-icon name="lucideBedDouble" aria-hidden="true" />{{
+                      fill(
+                        texts.apartment.bedrooms[
+                          plural.select(bedrooms) === 'one' ? 'one' : 'other'
+                        ],
+                        {
+                          count: bedrooms,
+                        }
+                      )
+                    }}
+                  </li>
+                }
                 <li>
-                  <ng-icon name="lucideMapPin" aria-hidden="true" />
-                  @if (hasMap) {
-                    <a [href]="choice.link(mapLink)">{{ listing.address }}</a>
-                  } @else {
-                    {{ listing.address }}
-                  }
+                  <ng-icon name="lucideRuler" aria-hidden="true" />{{
+                    fill(texts.weeks.size.shown, { size: listing.size })
+                  }}
                 </li>
-              }
-              @if (listing.permit) {
-                @let permit = texts.apartment.permit.split('{number}');
-                <li>
-                  <ng-icon name="lucideFileBadge" aria-hidden="true" /><span
-                    >{{ permit[0]
-                    }}<span class="inline-block max-w-full wrap-anywhere">{{ listing.permit }}</span
-                    >{{ permit[1] }}</span
-                  >
-                </li>
-              }
-            </ul>
-          }
+                @if (listing.address) {
+                  <li>
+                    <ng-icon name="lucideMapPin" aria-hidden="true" />
+                    @if (hasMap) {
+                      <a [href]="choice.link(mapLink)">{{ listing.address }}</a>
+                    } @else {
+                      {{ listing.address }}
+                    }
+                  </li>
+                }
+                @if (listing.permit) {
+                  @let permit = texts.apartment.permit.split('{number}');
+                  <li>
+                    <ng-icon name="lucideFileBadge" aria-hidden="true" /><span
+                      >{{ permit[0]
+                      }}<span class="inline-block max-w-full wrap-anywhere">{{
+                        listing.permit
+                      }}</span
+                      >{{ permit[1] }}</span
+                    >
+                  </li>
+                }
+              </ul>
+            }
+          </div>
           <app-gallery [pictures]="apartment.pictures" [plan]="apartment.plan" />
           @if (!listing) {
             <p class="text-ink-soft">{{ texts.apartment.unavailable }}</p>
@@ -279,9 +285,13 @@ type Fold = ReturnType<typeof fold>;
       /* From 64rem the pictures and the content on the left, the panel on the right. */
       .apartment-columns {
         row-gap: 2rem;
-        margin-top: 0.75rem;
 
         @media (min-width: 64rem) {
+          /* The panel's heading on the name's baseline. */
+          > :is(.apartment-main, .booking) {
+            align-self: baseline;
+          }
+
           > * {
             grid-column: 1;
           }
@@ -303,8 +313,14 @@ type Fold = ReturnType<typeof fold>;
       }
 
       /* The facts stand close under the name, the gallery 1.5rem below them. */
-      .facts + * {
-        margin-top: -0.5rem;
+      .apartment-head {
+        .facts {
+          margin-top: 0.75rem;
+        }
+
+        + * {
+          margin-top: -0.5rem;
+        }
       }
 
       /* A block cut to a height with a fade until its button opens it; the height moves to the

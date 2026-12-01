@@ -93,19 +93,9 @@ const shownMonths = new InjectionToken('booking panel months', {
     }),
   ],
   template: `
-    <!-- The heading above the card, as the home page's free weeks have it: its season's name
-         and the button's label lie over each other's, so nothing below moves on a change. -->
+    <!-- The season is named by the header's switch, the month and the other season's button. -->
     <section id="booking" aria-labelledby="booking-title">
-      <h2 id="booking-title" tabindex="-1">
-        {{ texts.panel.title }}&ngsp;
-        @if (weeks?.seasons?.[0]?.years) {
-          <span class="weeks-season stack">
-            @for (season of weeks!.seasons; track season.name) {
-              <span [attr.data-for]="season.name">{{ dated(season) }}</span>
-            }
-          </span>
-        }
-      </h2>
+      <h2 id="booking-title" tabindex="-1">{{ texts.panel.title }}</h2>
       <div class="panel" [attr.data-blocked]="blocked() ? '' : null">
         @if (weeks && limits) {
           <div class="panel-line">
@@ -406,17 +396,17 @@ const shownMonths = new InjectionToken('booking panel months', {
         }
 
         /* Beside the content it stays in view, and one taller than the window scrolls with the
-           page until its foot shows (--height, measured). */
+           page until its foot shows (--height, measured). The page aligns it, never stretched. */
         @media (min-width: 64rem) {
           position: sticky;
           top: min(5.5rem, 100dvh - var(--height, 0px) - 1rem);
-          align-self: start;
         }
       }
 
-      /* Its season's name may take a second line, as close as a heading's. */
+      /* So that the card starts level with the booking step's summary, which stands 1.5rem below
+         the page's title: the heading shares the title's baseline. */
       #booking-title {
-        line-height: 1.2;
+        margin-bottom: 1.25rem;
       }
 
       .panel {
@@ -690,9 +680,15 @@ const shownMonths = new InjectionToken('booking panel months', {
         margin-top: 0.5rem;
       }
 
-      /* The tax's calculation, on a line of its own below its name. */
+      /* The tax's calculation on a line of its own below its name, the amount beside it, as its
+         result; the two lines as close as a button's. */
       .basis {
         display: block;
+      }
+
+      .total div:has(.basis) {
+        align-items: last baseline;
+        line-height: 1.25;
       }
 
       .guests h3 {
@@ -718,7 +714,10 @@ const shownMonths = new InjectionToken('booking panel months', {
           column-gap: 2.5rem;
         }
 
+        /* The button at the card's foot, below the weeks' last line. */
         .panel-side {
+          display: flex;
+          flex-direction: column;
           grid-column: 2;
           grid-row: 1 / span 2;
 
@@ -726,6 +725,20 @@ const shownMonths = new InjectionToken('booking panel months', {
             margin-top: 0;
             padding-top: 0;
             border-top: 0;
+          }
+
+          .outcome {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+
+            > :is(.total, .from) {
+              margin-bottom: 1rem;
+            }
+
+            > .button {
+              margin-top: auto;
+            }
           }
         }
       }

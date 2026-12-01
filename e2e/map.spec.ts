@@ -318,7 +318,7 @@ for (const [width, path] of [
   [320, '/de'],
   [390, '/en'],
 ] as const) {
-  test(`on a ${width} px phone the map is square, the panel below it without a scroll`, async ({
+  test(`on a ${width} px phone the map is square, the panel joins it without a scroll`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -334,15 +334,15 @@ for (const [width, path] of [
         const root = document.documentElement;
         return {
           square: Math.round(frame.height) === Math.round(frame.width),
-          below: box.top >= frame.bottom,
-          gutters: box.left >= 16 && box.right <= root.clientWidth - 16,
+          below: box.top === frame.bottom,
+          edges: box.left === 0 && box.right === root.getBoundingClientRect().right,
           innerScroll: panel.scrollHeight - panel.clientHeight,
           sideways: root.scrollWidth > root.clientWidth,
         };
       });
     await expect
       .poll(layout)
-      .toEqual({ square: true, below: true, gutters: true, innerScroll: 0, sideways: false });
+      .toEqual({ square: true, below: true, edges: true, innerScroll: 0, sideways: false });
   });
 }
 

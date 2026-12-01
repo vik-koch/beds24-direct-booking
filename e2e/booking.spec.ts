@@ -523,7 +523,8 @@ test('the panel’s season button slides the other season in and keeps the guest
   await expect.poll(moves).toContainEqual(expect.stringMatching(/^[1-9][\d.]*px/));
   await expect(page.locator('html')).not.toHaveAttribute('data-season', before!);
   const after = await page.locator('html').getAttribute('data-season');
-  await expect(page.locator(`#booking-title [data-for=${after}]`)).toHaveText(label);
+  await expect(panel(page).locator(`.panel-season[data-for=${after}]`)).toBeVisible();
+  await expect(button.locator('span:visible')).not.toHaveText(label);
   await expect(page.locator('#adults')).toHaveText('3');
   await expect(button).toBeFocused();
 });
