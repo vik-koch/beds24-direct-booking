@@ -1,8 +1,8 @@
 # Privacy
 
 > :info: Firn & Farn is made up: this website is a demo, and the company is an example. What this
-> page says about your visit and your browser is true of this website, though. It describes booking
-> as an example: the demo takes no bookings.
+> page says about your visit and your browser is true of this website, though. Its booking is
+> simulated, as “When you book” explains.
 
 ## Who is responsible
 
@@ -15,7 +15,9 @@ directly.
 - No tracking, no analytics, no advertising.
 - Fonts, the map and pictures come from our own server, not from third parties.
 - Our server keeps no access log.
-- Booking and payment go through our booking system, Beds24; this demo takes no bookings.
+- Bookings go to our booking system, Beds24, and payments to Stripe; our server keeps neither. On
+  this demo both are simulated.
+- You enter your card details on Stripe's payment page only; they never reach our server.
 
 ## When you visit the website
 
@@ -40,28 +42,34 @@ ask for consent (§ 165(3) of the Austrian Telecommunications Act 2021):
 
 ## When you book
 
-On this demo the free weeks and prices come from a simulator, and booking stops before the form: you
-enter no details and pay nothing. A website with Beds24 works like this:
+On this demo the free weeks and prices come from a simulator, which also stands in for Beds24 and
+Stripe. What you enter in the booking form passes through our server to the simulator. It keeps the
+stay, the number of guests and the children's ages in its memory until it restarts, never your name
+or contact details. Its payment page takes no card, and nothing is paid. A website with Beds24 and
+Stripe works like this:
 
 The free weeks and prices come from Beds24, our booking system. When you book a week, you enter your
-details in Beds24's booking form: at least title, first name and surname, email and country, and
-whatever else you choose to give. The form sets a session cookie of its own (“booking”), which holds
-the booking together until it is done. The payment goes through the payment provider the form shows.
+details in our booking form: at least first name, surname and email, and whatever else the form asks
+or you choose to give. Our server passes them to Beds24, which keeps the booking for us. It passes
+the amount, your email address and the booking's number, stay and guests to Stripe, our payment
+provider, and takes you to Stripe's payment page. You enter your card details there: Stripe secures
+them to the card industry's security standard (PCI DSS), and they never reach our server. Our server
+neither stores nor logs your details.
 
 The legal basis is the rental contract you make with us (Art. 6(1)(b) GDPR). We keep bookings for
 seven years, as tax law requires (§ 132 of the Federal Fiscal Code).
 
-After the booking, Beds24 sends you back to our confirmation page. The address carries your name and
-contact details with it. The page shows them to you once and then removes them from the address bar;
-our server neither logs nor stores them.
+After you have paid, Stripe sends you back to our confirmation page. Its address carries the number
+Stripe gave the payment, with which our server asks Stripe whether it is paid, and the arrival day;
+it carries no name or contact details. Beds24 then sends you the booking confirmation by email.
 
 ## Who receives data
 
 | Recipient                            | What for                           | Role                |
 | ------------------------------------ | ---------------------------------- | ------------------- |
 | Hosting provider                     | Running the server                 | Processor           |
-| Beds24                               | Booking system and booking form    | Processor           |
-| Payment provider                     | Paying for your booking            | Separate controller |
+| Beds24                               | Booking system                     | Processor           |
+| Stripe                               | Paying for your booking            | Separate controller |
 | Municipality of Saalbach-Hinterglemm | Guest registration and tourist tax | Legal obligation    |
 
 If you write to us or call us, we use your details only to answer you.

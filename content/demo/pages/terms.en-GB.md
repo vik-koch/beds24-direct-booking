@@ -8,8 +8,9 @@ Appartements GmbH (see the [imprint](/en/imprint)).
 
 ## 1. Booking
 
-1. You book a week from Saturday to Saturday on this website. The contract is made once you send the
-   booking form and we confirm the booking by email.
+1. You book a week from Saturday to Saturday on this website. Booking means paying: the contract is
+   made once you have paid the whole price on the payment page the booking form leads to, and the
+   website confirms the booking. Our confirmation by email follows.
 2. The person booking must be an adult and is liable for all guests of the booking.
 3. An apartment sleeps at most as many guests as it has beds. Babies under 2 are not counted.
 
@@ -17,9 +18,10 @@ Appartements GmbH (see the [imprint](/en/imprint)).
 
 1. Prices are in euros (EUR) and include VAT. The week's price is for the apartment, not per person.
    It includes bed linen, towels, electricity, heating, Wi-Fi and the final cleaning.
-2. When you book, you pay 30% of the price; the rest is due 28 days before arrival. If you book
-   later, you pay the whole amount at once.
-3. You pay through the booking form, with the methods it offers.
+2. You pay the whole price, the tourist tax included, when you book. The payment page stays open for
+   30 minutes; a booking not paid by then is cancelled and costs nothing.
+3. You pay by card on the payment page of our payment provider, Stripe. You enter your card details
+   there, and they never reach us.
 4. A parking space costs extra and is paid on site.
 
 ## 3. Tourist tax
@@ -54,6 +56,9 @@ insurance.
 If we have to cancel a booking, for example because damage has made the apartment uninhabitable, we
 refund everything you have paid.
 
+We refund what we owe you to the card you paid with, within 14 days of receiving your cancellation
+or of cancelling ourselves. Your bank may take a few more days to show it.
+
 ## 6. Arrival and departure
 
 - **Arrival:** Saturday from 4 pm to 8 pm. If you will be later, please let us know.
@@ -78,3 +83,14 @@ roads.
 
 Austrian law applies. For consumers, the mandatory rules of their country of residence and their
 general place of jurisdiction remain unaffected.
+
+## 10. Complaints and disputes
+
+If something is not as it should be, please tell us straight away, during your stay if you can, by
+email or phone (see the [imprint](/en/imprint)), so that we can put it right. We answer every
+complaint in writing within a week.
+
+If you disagree with an amount charged to your card, please write to us first, and we will look into
+it with you. Your right to dispute the charge with your card's bank remains.
+
+We are neither obliged nor willing to take part in proceedings before a consumer arbitration body.
