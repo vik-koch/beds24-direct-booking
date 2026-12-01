@@ -15,7 +15,8 @@ the reasons and says how this differs from the demo's delivery.
   answers on IPv6. With a proxying DNS service the record must go straight to the machine: the
   certificate is fetched over port 80.
 - **A private repository on GitHub** for the site.
-- **A Beds24 token** for the site's account, or the simulator until there is one.
+- **A Beds24 token and a Stripe key** for the site's accounts, set up as
+  [setting up booking](setting-up-booking.md) describes, or the simulator until there are.
 
 ## From an empty machine to a live site
 

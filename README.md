@@ -38,6 +38,8 @@ Austria, in German and English. Its Beds24 is a [simulator](sim/README.md).
   reviewed.
 - [docs/deploying-a-site.md](docs/deploying-a-site.md): from an empty machine to a live site of its
   own, built in a private repository from a release.
+- [docs/setting-up-booking.md](docs/setting-up-booking.md): a deployment's Beds24 and Stripe, from
+  new accounts to a test booking, and every Beds24 setting the site reads, requires or ignores.
 - [docs/stripe-review.md](docs/stripe-review.md): what Stripe's review of a site asks for, and how
   the demo meets it.
 - [CLAUDE.md](CLAUDE.md): the instructions the coding agent works under.
