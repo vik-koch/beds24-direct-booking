@@ -81,7 +81,7 @@ components:
   control-field:
     backgroundColor: '{colors.surface}'
     borderBottomColor: '{colors.edge}'
-    rounded: '0.375rem 0.375rem 0 0'
+    rounded: '0'
     height: '2.75rem'
   price:
     textColor: '{colors.winter}'
@@ -137,7 +137,7 @@ rejected.
 - Warm white ground, white surfaces, a little pale oak.
 - One muted accent, and it is the season: navy in winter, emerald in summer.
 - Regular and medium weights only.
-- Round controls and cards, but a photo keeps its straight edges.
+- Round controls and cards, but a photo and a form's fields keep straight edges.
 - Few lines: space separates, a hairline only between the rows of a list, and a light ground behind
   every other group of rows.
 
@@ -334,11 +334,11 @@ downwards, so it reads as lying on the page rather than floating.
   between list rows. No frames around cards.
 - **A control's edge** is in the edge colour at rest, in the accent under the pointer and with the
   focus, and in brick red in an error; the focus ring still shows only for the keyboard. Two
-  variants: the **pill** (999px corners, an edge all round) for the guests' counts and ages and the
-  apartment tabs, 44 px at the free weeks' top and 34 px in the booking panel; and the **field** (44
-  px, white on the ground, 0.375rem corners at the top and a line below it) for the booking step's
-  text, e-mail, phone, select, date, time and text area. The tick box is a 1.5rem square with
-  0.375rem corners and an edge all round.
+  variants: the **pill** (999px corners, an edge all round) for the guests' counts and ages, which
+  open a list, 44 px at the free weeks' top and 34 px in the booking panel; and the **field** (44
+  px, a white rectangle on the ground with a line below it) for the booking step's text, e-mail,
+  phone, select, date, time and text area. The tick box is a 1.5rem square with straight corners and
+  an edge all round. The apartment tabs have no edge: their names mark them.
 - **Icons** come from one set with round line ends, at 1.375rem beside text: Lucide, the set
   spartan/ui's components use, at its stroke width of 2. Beside text (facts, features, rooms,
   amenities, hints) they are in soft ink, so the prose has less black; in a control they take its
@@ -424,9 +424,11 @@ text button.
   lines; a hairline between the weeks of a month. The card and its header row stay in place for
   every season and every state.
 - **Heading:** "Free weeks" and the dated season in the accent at weight 400, on one line where it
-  fits and on two where it does not. The text button stands on the heading's last line. Both
-  seasons' names, and both of the button's labels, take the space of the longer one, so the heading,
-  the button and the card stay where they are on a change of season.
+  fits and on two where it does not. The text button stands on the heading's last line, or below it,
+  and takes a line's height there, so that the card stands 1.5rem below them as a section's content
+  stands below its heading; its 44 px for a touch reach into the space around it. Both seasons'
+  names, and both of the button's labels, take the space of the longer one, so the heading, the
+  button and the card stay where they are on a change of season.
 - **Columns:** they share the card's width evenly, none narrower than its content. A column's head
   is the apartment's name with its guests ("Bis 2 Gäste", as on its card) and size below,
   right-aligned over the prices. On a phone the one apartment shown takes the whole header row: its
@@ -459,14 +461,15 @@ text button.
   where the first week's dates would be.
 - **Below the sheet:** a hint on what the price includes, and the tourist tax, in line with the
   card; from 48rem up at most 80% of its width.
-- **Apartment tabs (narrow):** a pill with an edge per apartment, its name in the label style as the
-  guests' pills have it, below them, all of one width and one height, in as many lines as their
-  names need. A tab is at least as wide as the longest word in the names, up to half the row: three
-  short names share a row at 320 px, three long ones stand two and one, and four stand two by two
-  until all four fit in one row, never three and one. A word longer than half the row is hyphenated
-  in its tab. The chosen tab is filled with ink, its colours changing over 0.2 s like a price's
-  hover tint. A change of tab clears the chosen week. Without the application the tabs are not shown
-  and the sheet scrolls sideways instead.
+- **Apartment tabs (narrow):** a pill of the ground's colour per apartment, without an edge, set
+  apart from the guests' pills, which open a list; its name in the label style as theirs, below
+  them, all of one width and one height, in as many lines as their names need. A tab is at least as
+  wide as the longest word in the names, up to half the row: three short names share a row at 320
+  px, three long ones stand two and one, and four stand two by two until all four fit in one row,
+  never three and one. A word longer than half the row is hyphenated in its tab. Under the pointer a
+  tab takes the hairline's colour. The chosen tab is filled with ink, its colours changing over 0.2
+  s like a price's hover tint. A change of tab clears the chosen week. Without the application the
+  tabs are not shown and the sheet scrolls sideways instead.
 - **The other season:** the text button above the list. The next season's rows slide in from the
   right while the shown ones leave to the left, and back the other way (0.45 s, ease in and out),
   each by the card's whole width; the card, its header row, the heading and the button stay still

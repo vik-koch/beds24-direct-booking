@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { phoneWidth } from './phone';
 
-// Every control with an edge at rest: the guests' pills, the apartment tabs, the booking step's
-// fields (a line below them) and tick boxes. Per control, its edge's contrast against what it
-// stands on, which WCAG 1.4.11 asks to be 3:1.
+// Every control with an edge at rest: the guests' pills, the booking step's fields (a line below
+// them) and tick boxes. Per control, its edge's contrast against what it stands on, which WCAG
+// 1.4.11 asks to be 3:1.
 const edges = (page: Page) =>
   page
-    .locator('.count, .room-tabs span, .spartan-input, .spartan-textarea, .spartan-checkbox')
+    .locator('.count, .spartan-input, .spartan-textarea, .spartan-checkbox')
     .evaluateAll((controls) => {
       const rgb = (color: string) =>
         color
