@@ -407,6 +407,14 @@ const shownMonths = new InjectionToken('booking panel months', {
         }
       }
 
+      /* Beside the content the panel stands at the page's top: a jump to it, as from the booking
+         step's way back, leaves the page there. */
+      @media (min-width: 64rem) {
+        #booking {
+          scroll-margin-top: 100vh;
+        }
+      }
+
       .panel {
         /* The chosen week's colours; a week that cannot be booked takes a disabled button's. */
         --pill: var(--color-accent);
