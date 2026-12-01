@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { toLanguage } from './header';
 
 type Season = 'winter' | 'summer';
@@ -765,6 +765,17 @@ for (const [lang, path, heading, guests, paid] of [
       await expect(card.locator('.sum dt')).toHaveText(paid);
       expect(amountOf(await card.locator('.sum dd').innerText(), lang)).toBe(total);
       await expect(card.locator('.booking-number')).toContainText(String(booking));
+      // Beside the content the card stands level with the apartment page's panel, up to the 2 px
+      // the shell's test allows the booking step's.
+      if (page.viewportSize()!.width >= 1024) {
+        const top = (card: Locator) =>
+          card.evaluate((card) => card.getBoundingClientRect().top + scrollY);
+        const look = await page.context().newPage();
+        await look.setViewportSize(page.viewportSize()!);
+        await look.goto(path);
+        expect(Math.abs((await top(card)) - (await top(look.locator('.panel'))))).toBeLessThan(2);
+        await look.close();
+      }
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await expect(page.locator('html')).toHaveAttribute('data-started', '');
       expect(await page.evaluate(() => sessionStorage.getItem('booking'))).toBeNull();

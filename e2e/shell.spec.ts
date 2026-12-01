@@ -559,6 +559,8 @@ test('every page’s title, and a section’s heading reached by its anchor, sta
       ['/en/booking-confirmation', 'main h1'],
       ['/en/about', 'main h1'],
       ['/en/faq', 'main h1'],
+      ['/en/picture-credits', 'main h1'],
+      ['/en/no-such-page', 'main h1'],
       ['/en#free-weeks', '#free-weeks h2'],
       ['/en#apartments', '#apartments h2'],
       ['/en#location', '#location h2'],
