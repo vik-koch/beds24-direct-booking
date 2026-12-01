@@ -155,10 +155,28 @@ test('the note says why an apartment is too small, and the header keeps its heig
       'Room for one baby only',
     ]);
     expect(await height(), `${width} px`).toBeCloseTo(before, 1);
-    // The most guests the counts offer, too many even for Ahorn.
-    await open(page, '/en?adults=6&child=5');
+    // The most guests the counts offer, too many even for Ahorn, measured on a phone with its
+    // tab open. A child without an age counts as a guest.
+    await open(page, '/en');
+    if (width < 768) await page.locator('.room-tabs label').nth(2).click();
+    await expect(headers.nth(2)).toBeVisible();
+    // The demo's other columns already hold the row's height, so the room kept is checked too.
+    await expect(headers.nth(2).locator('.too-small.invisible')).toContainText([
+      'Too small for 7 guests',
+    ]);
+    const ahorn = await height();
+    // By pointer: the keys' long way down races the list's marking of its current option.
+    for (const [id, value] of [
+      ['adults', '6'],
+      ['children', '1'],
+    ]) {
+      await page.locator(`#${id}`).click();
+      await page.getByRole('option', { name: value, exact: true }).click();
+      await expect(page.locator(`#${id}`)).toHaveText(value);
+    }
     await expect(notes.last()).toHaveText('Too small for 7 guests');
-    expect(await height(), `${width} px`).toBeCloseTo(before, 1);
+    await expect(notes.last()).toBeVisible();
+    expect(await height(), `Ahorn at ${width} px`).toBeCloseTo(ahorn, 1);
   }
   // Four apartments with long names: the narrow columns wrap the note in the room kept for it.
   for (const width of [320, 850, 1280]) {
