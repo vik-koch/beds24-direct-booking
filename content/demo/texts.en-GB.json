@@ -114,7 +114,6 @@
     "clear": "Clear the chosen week"
   },
   "apartment": {
-    "back": "All apartments",
     "guests": {
       "one": "Up to {count} guest",
       "other": "Up to {count} guests"

@@ -63,19 +63,17 @@ import { address, LANGUAGE, TEXTS } from './texts';
         <a class="button" [href]="choice.link(weeksLink)">{{ texts.hero.button }}</a>
       </div>
     </section>
-    <!-- A jump to the free weeks places the section's top below the header, which then covers
-         the hero's last strip; the other sections' anchors are their headings. -->
-    <section class="column weeks-section pt-(--space-section)" [id]="anchors.weeks">
+    <section class="column jump-section pt-(--space-section)" [id]="anchors.weeks">
       <app-free-weeks [weeks]="weeks" />
     </section>
-    <section class="column pt-(--space-section)">
-      <h2 class="headline" [id]="anchors.apartments">{{ texts.nav.apartments }}</h2>
+    <section class="column jump-section pt-(--space-section)" [id]="anchors.apartments">
+      <h2 class="headline">{{ texts.nav.apartments }}</h2>
       <app-teasers [weeks]="weeks" />
     </section>
     @if (hasMap) {
       <!-- The map runs edge to edge, its heading stays in the column. -->
-      <section class="pt-(--space-section)">
-        <h2 class="headline column mb-6" [id]="anchors.location">{{ texts.nav.location }}</h2>
+      <section class="jump-section pt-(--space-section)" [id]="anchors.location">
+        <h2 class="headline column mb-6">{{ texts.nav.location }}</h2>
         <!-- The server renders the panel, which a page without JavaScript shows; the map's code
              loads when the section comes into view. A map the last page left shows at once. -->
         @defer (on viewport; when handover.drawn; hydrate on viewport) {

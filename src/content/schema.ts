@@ -463,7 +463,6 @@ export const textsSchema = z.strictObject({
   }),
   // The apartment page. {count}, {from}, {until} and {number} are filled in by the page.
   apartment: z.strictObject({
-    back: text,
     guests: z.strictObject({ one: text, other: text }),
     bedrooms: z.strictObject({ one: text, other: text }),
     more: text,

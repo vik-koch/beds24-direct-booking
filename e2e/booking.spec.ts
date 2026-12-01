@@ -657,9 +657,9 @@ for (const [path, book] of [
     const said = await parts(phone);
     const sits = await place(phone);
     expect(sits.right).toBe(true);
-    // Back to the home page: the week is chosen in the list, and its bar reads and sits alike.
-    await expect(page.locator('a.back')).toHaveAttribute('href', /apartment=laerche&arrival=/);
-    await page.locator('a.back').click();
+    // Home by the wordmark: the week is chosen in the list, and its bar reads and sits alike.
+    await expect(page.locator('.wordmark a')).toHaveAttribute('href', /apartment=laerche&arrival=/);
+    await page.locator('.wordmark a').click();
     await expect(page).toHaveURL(/apartment=laerche&arrival=\d{4}-\d\d-\d\d/);
     await expect(page.locator('.stay.chosen:visible')).toHaveCount(1);
     // And the apartment's link leads back to the week by its arrival alone.
@@ -704,11 +704,11 @@ test('a week from the address is chosen on the home page at the first paint', as
   const today = await panel(page).locator('.panel-season').first().getAttribute('data-for');
   const later = await page.locator('html').getAttribute('data-season');
   await (await firstFree(page)).click();
-  await expect(page.locator('a.back')).toHaveAttribute(
+  await expect(page.locator('.wordmark a')).toHaveAttribute(
     'href',
-    /\?apartment=laerche&arrival=[\d-]+#wohnungen$/,
+    /\?apartment=laerche&arrival=[\d-]+$/,
   );
-  const back = await page.locator('a.back').getAttribute('href');
+  const back = await page.locator('.wordmark a').getAttribute('href');
   for (const width of [375, 1280]) {
     const fresh = await browser.newPage({ viewport: { width, height: 700 } });
     if (width === 1280) await open(fresh, `/de?season=${today}`);
@@ -812,8 +812,8 @@ for (const [lang, path, gone, book, taken] of [
     await expect(page).toHaveURL(new RegExp(`arrival=${arrival}`));
     const scan = await new AxeBuilder({ page }).include('.booking').analyze();
     expect(scan.violations).toEqual([]);
-    // Home by the back link: the same week, chosen and blocked in the list and its bar.
-    await page.locator('a.back').click();
+    // Home by the wordmark: the same week, chosen and blocked in the list and its bar.
+    await page.locator('.wordmark a').click();
     await expect(page).toHaveURL(new RegExp(`apartment=laerche&arrival=${arrival}`));
     await expect(page.locator('.weeks [aria-selected=true]:visible')).toHaveText(taken);
     const pick = page.locator('.pick .booking-bar');
@@ -938,8 +938,8 @@ test(
     expect((await page.request.get('/en/faq')).headers()['vary'] ?? '').not.toMatch(/cookie/i);
     await expect(page.getByRole('radio', { name: 'Calendar' })).toBeChecked();
     // Also by way of the home page.
-    await page.locator('a.back').click();
-    await expect(page).toHaveURL(/\/en#apartments$/);
+    await page.locator('.wordmark a').click();
+    await expect(page).toHaveURL(/\/en$/);
     await page.locator('.teaser h3 a', { hasText: 'Zirbe' }).click();
     await expect(page).toHaveURL(/\/en\/apartments\/zirbe$/);
     await expect(page.getByRole('radio', { name: 'Calendar' })).toBeChecked();

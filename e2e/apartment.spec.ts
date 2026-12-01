@@ -263,7 +263,7 @@ test('on a phone a long description opens with its button, a short one has none'
   // A link below the cut opens the description when it takes the focus. From the top at once:
   // a smooth scroll still running would carry the page away from the link.
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  await page.locator('.back').focus();
+  await page.locator('.facts a').focus();
   const link = page.locator('#description').getByRole('link');
   for (let i = 0; i < 10 && !(await link.evaluate((a) => a === document.activeElement)); i++)
     await page.keyboard.press('Tab');
@@ -384,7 +384,7 @@ test('a link in the description’s last line shows its whole focus ring', async
         .locator('#description')
         .evaluate((prose) => prose.prepend(document.createElement('hr')));
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await page.locator('.back').focus();
+    await page.locator('.facts a').focus();
     const link = page.locator('#description').getByRole('link');
     for (let i = 0; i < 10 && !(await link.evaluate((a) => a === document.activeElement)); i++)
       await page.keyboard.press('Tab');
@@ -534,7 +534,7 @@ test('every tab stop on an apartment page shows a focus ring', async ({ page, br
   await page.goto('/de/wohnungen/ahorn');
   const later = await page.locator('.panel-season').last().getAttribute('data-for');
   await page.goto(`/de/wohnungen/ahorn?season=${later}`);
-  await page.locator('.back').focus();
+  await page.locator('.facts a').focus();
   const seen: string[] = [];
   const panel: string[] = [];
   for (let i = 0; i < 30; i++) {
@@ -574,7 +574,6 @@ test('every tab stop on an apartment page shows a focus ring', async ({ page, br
     );
   expect(cells).toHaveLength(8);
   expect(seen).toEqual([
-    'a Alle Wohnungen',
     'a Musterweg 7, Saalbach',
     ...cells,
     'button Anreise und Abreise',

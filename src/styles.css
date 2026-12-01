@@ -704,19 +704,6 @@
     }
   }
 
-  /* An apartment's page and its booking step: a link back above the name. */
-  .apartment {
-    padding-top: 1rem;
-
-    h1 {
-      margin-top: 0.5rem;
-    }
-
-    .back {
-      font-size: 0.9375rem;
-    }
-  }
-
   /* The headings of an apartment's page, its booking step and the confirmation, and a map's
      section after an apartment's or a content page's text: the map runs edge to edge, its heading
      stays in the column. */
@@ -960,9 +947,10 @@
     display: block;
   }
 
-  /* A jump lands with the section's top at the header's lower edge, so the header covers the
-     hero's last strip: 1rem less than the page's scroll-padding of header and air. */
-  .weeks-section {
+  /* A jump lands with the section's top at the header's lower edge, so that its heading stands as a
+     page's title does, and the header covers the hero's last strip: 1rem less than the page's
+     scroll-padding of header and air. */
+  .jump-section {
     scroll-margin-top: -1rem;
   }
 
@@ -1009,9 +997,9 @@
     }
   }
 
-  /* A text that acts: the back link, a text with an arrow that opens more, the panel's clearing of
-     a blocked week. The focus ring is a pill with air at its sides. */
-  :is(.back, .text-button) {
+  /* A text that acts: a text with an arrow that opens more, the panel's clearing of a blocked week,
+     the booking step's way back. The focus ring is a pill with air at its sides. */
+  .text-button {
     --air: 0.875rem;
     display: inline-flex;
     gap: 0.375rem;
@@ -1046,6 +1034,14 @@
     &[hidden] {
       display: none;
     }
+  }
+
+  /* Centred below a card's wide button: the panel's clearing of a week, the booking step's way
+     back. */
+  .below-button {
+    display: flex;
+    width: fit-content;
+    margin: 0.5rem auto 0;
   }
 
   /* The way to the other season: a sentence with an arrow, not a second switch. Underlined on
@@ -1750,7 +1746,6 @@
      its centre at half the cap height, the capitals' middle, at any size and also when the text
      wraps. The copied triggers take the baseline in ui.css, over their utilities. */
   :is(
-    .back,
     .text-button,
     .plan-pill,
     .season-switch label,
