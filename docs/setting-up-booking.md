@@ -28,8 +28,9 @@ booking step was tried on had a plan that books.
 3. **Weeks and prices.** Minimum stay 7 on every date, and the override "No check in or out" on
    every day but the arrival weekday (tried). Each night of a week to be sold needs a daily price
    (Price 1) and the room free: a week shows on the site only when both its ends allow arrival and
-   departure and its seven nights are free and priced. For the test booking below, price and open at
-   least one week in a season the site shows. Beds24 checks the chosen week again when it is booked.
+   departure and its seven nights are free and priced. For the test booking below, price and open a
+   week in a season the site shows, or one for each of its checks. Beds24 checks the chosen week
+   again when it is booked.
 4. **The booking rules.** The booking type "confirmed with deposit collection 1", with deposit 1 at
    100 % and no fixed amount, deposit 2 at nothing, and the near-term and exceptional types off or
    the same (tried; [ADR 19](adr/0019-the-booking-form-asks-what-beds24-asks.md), decision 6).
@@ -40,8 +41,9 @@ booking step was tried on had a plan that books.
    the site and a choice's options in brackets: `Arriving by [Car][Train]` (tried; ADR 19). A
    question the site cannot ask is logged when the server loads the property: an optional one is
    left out, a compulsory one closes the property's booking. First name, surname and e-mail are
-   always asked and must be answered, as Stripe and the confirmation need them, also where Beds24
-   leaves them out or makes them optional; then they come first, in that order.
+   always asked and must be answered, as Stripe and the confirmation need them. Where Beds24 makes
+   one optional, it keeps its place and is required; where Beds24 leaves one out, it comes first, in
+   that order.
 6. **The tourist tax** (optional). One upsell item of type "obligatory" or "obligatory tax", per
    adult, per night or once per stay (tried); where a property has several, the first counts. The
    site takes its amount and basis only, adds it to the price and books it as a line of its own. Its
@@ -115,9 +117,11 @@ booking step was tried on had a plan that books.
 ## A test booking
 
 With the test key in `STRIPE_KEY`, the token in `BEDS24_REFRESH_TOKEN` and `SIM_IMAGE` unset, deploy
-the site with `SITE_PASSWORD` set ([deploying a site](deploying-a-site.md)). It must stay set as
-long as the test key is: anyone else reaching the site could book real weeks in Beds24 with a test
-card. Then, on the site:
+the site with `SITE_PASSWORD` set ([deploying a site](deploying-a-site.md)). It stays set while the
+test key is in and booking is open: anyone else reaching the site could book real weeks in Beds24
+with a test card. Each paid check takes its week: cancel the booking in Beds24 and wait until the
+week shows free on the site again before the next check, unless it has a week of its own. Then, on
+the site:
 
 1. **Book a week** that is free, with a child if the room asks for children, and answer the form.
 2. **Pay** with Stripe's test card `4242 4242 4242 4242`, any future date and any CVC. A second
@@ -139,8 +143,9 @@ card. Then, on the site:
    Beds24 to anything but "confirmed with deposit collection 1". The site then closes their booking,
    their apartments show no booking button, and the server logs it at each refresh (ADR 19, decision
    6).
-2. **Open the site:** unset `SITE_PASSWORD` and deploy. Stripe's review needs the site without a
-   password, with its terms, privacy page and contact ([Stripe's review](stripe-review.md)).
+2. **Open the site** once every apartment shows no booking button: unset `SITE_PASSWORD` and deploy.
+   Stripe's review needs the site without a password, with its terms, privacy page and contact
+   ([Stripe's review](stripe-review.md)).
 3. **Apply** for live payments in Stripe, and wait for the approval.
 4. **Open booking:** create the restricted key again in live mode, with the same permission, put it
    into `STRIPE_KEY` and deploy, then set the booking type back as in step 4 of Beds24. Booking
