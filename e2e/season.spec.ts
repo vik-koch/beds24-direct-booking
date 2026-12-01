@@ -406,7 +406,7 @@ test(
   },
 );
 
-test('the hero fills the first screen, and the jump to the weeks ends it at the header', async ({
+test('the hero fills the first screen, and the jump to the weeks ends it behind the header', async ({
   page,
 }) => {
   await page.goto('/en');
@@ -437,14 +437,14 @@ test('the hero fills the first screen, and the jump to the weeks ends it at the 
   await expect(page).toHaveURL('/en#free-weeks');
   await expect(header).not.toHaveAttribute('data-over');
   expect(await faded()).toBe(true);
-  // The header covers the hero's last strip: their lower edges meet.
-  const edges = () =>
-    page.evaluate(() =>
-      ['.hero', 'app-header'].map((part) =>
-        Math.round(document.querySelector(part)!.getBoundingClientRect().bottom),
-      ),
-    );
-  await expect.poll(async () => new Set(await edges()).size).toBe(1);
+  // The header covers the hero's last strip: the photo ends within it, its heading 16 px below.
+  const behind = () =>
+    page.evaluate(() => {
+      const hero = document.querySelector('.hero')!.getBoundingClientRect().bottom;
+      const { top, bottom } = document.querySelector('app-header')!.getBoundingClientRect();
+      return hero > top && hero <= bottom + 1;
+    });
+  await expect.poll(behind).toBe(true);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));

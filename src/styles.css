@@ -67,6 +67,8 @@
        takes itself out of it (.site-header). */
     scroll-padding-top: 5.5rem;
     --space-section: 2rem;
+    /* A page's title below the header, and a section's heading reached by its anchor. */
+    --space-title: 1rem;
 
     /* Short and long pages keep the header in one place, with or without a scrollbar. From
        320 px only, where the 300 px layout still fits beside a classic one; in px, as that
@@ -947,11 +949,10 @@
     display: block;
   }
 
-  /* A jump lands with the section's top at the header's lower edge, so that its heading stands as a
-     page's title does, and the header covers the hero's last strip: 1rem less than the page's
-     scroll-padding of header and air. */
+  /* A jump lands with the section's heading where a page's title stands: the scroll padding of
+     header and 1rem of air, less that air and the section's own space, plus the title's. */
   .jump-section {
-    scroll-margin-top: -1rem;
+    scroll-margin-top: calc(var(--space-title) - 1rem - var(--space-section));
   }
 
   .weeks-head {

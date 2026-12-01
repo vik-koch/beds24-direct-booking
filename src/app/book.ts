@@ -68,7 +68,7 @@ const pairs = [
   ],
   providers: [provideIcons({ lucideCalendar, lucideChevronDown, lucideClock })],
   template: `
-    <div class="column apartment pt-(--space-section)">
+    <div class="column apartment pt-(--space-title)">
       <h1 class="headline">{{ heading }}</h1>
       @if (problem) {
         @if (retry()) {

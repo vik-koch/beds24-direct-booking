@@ -601,7 +601,7 @@ test('a week in the address is shown at the first paint, before the application 
   // lower, only its heading is, and the bar shows.
   for (const [width, height, barShown] of [
     [375, 700, true],
-    [820, 1180, true],
+    [820, 1150, true],
     [820, 1280, false],
     [1280, 700, false],
   ] as const) {

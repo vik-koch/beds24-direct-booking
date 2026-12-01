@@ -529,16 +529,14 @@ test('the header stays in place between a long page and a short one', async ({
   await browser.close();
 });
 
-test('every page’s title, and a section reached by its anchor, stands one section’s space below the header', async ({
+test('every page’s title, and a section’s heading reached by its anchor, stands 16 px below the header', async ({
   page,
 }) => {
   const gap = (title: string) =>
     page.evaluate(
       (title) =>
-        Math.round(
-          document.querySelector(title)!.getBoundingClientRect().top -
-            document.querySelector('app-header')!.getBoundingClientRect().bottom,
-        ),
+        document.querySelector(title)!.getBoundingClientRect().top -
+        document.querySelector('app-header')!.getBoundingClientRect().bottom,
       title,
     );
   // The side cards' tops, which stand level from page to page: the panel's by its heading on the
@@ -552,10 +550,7 @@ test('every page’s title, and a section reached by its anchor, stands one sect
     .locator('.week:not(.full) .week-cell')
     .first()
     .getAttribute('data-date');
-  for (const [width, space] of [
-    [1280, 44],
-    [320, 32],
-  ] as const) {
+  for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 800 });
     for (const [path, title] of [
       ['/en/apartments/laerche', 'main h1'],
@@ -571,7 +566,12 @@ test('every page’s title, and a section reached by its anchor, stands one sect
     ]) {
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('data-started', '');
-      await expect.poll(() => gap(title), { message: `${path} at ${width}` }).toBe(space);
+      // A jump scrolls to a whole pixel, which WebKit's phone may round to the next.
+      await expect
+        .poll(async () => Math.abs((await gap(title)) - 16) <= 1, {
+          message: `${path} at ${width}`,
+        })
+        .toBe(true);
     }
   }
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -639,7 +639,7 @@ test('an address with an anchor opens at its section under a frosted header; smo
       if (!document.body || getComputedStyle(document.body).visibility !== 'visible')
         return requestAnimationFrame(sample);
       const header = document.querySelector('app-header');
-      const section = document.getElementById('free-weeks');
+      const section = document.querySelector('#free-weeks h2');
       (window as unknown as { first: unknown }).first = {
         y: scrollY,
         behavior: getComputedStyle(document.documentElement).scrollBehavior,
@@ -669,7 +669,8 @@ test('an address with an anchor opens at its section under a frosted header; smo
   release();
   expect(first.y).toBeGreaterThan(0);
   expect(first.over).toBe(false);
-  expect(Math.abs(first.gap)).toBeLessThanOrEqual(1);
+  // The section's heading where a page's title stands.
+  expect(Math.abs(first.gap - 16)).toBeLessThanOrEqual(1);
 
   // Smooth scrolling comes with the application, after that first jump, and not with reduced
   // motion. Whether a browser then animates is its own affair. The page stays where it is.
@@ -695,7 +696,7 @@ test('an address with an anchor opens at its section under a frosted header; smo
   );
   const again = (await reloaded.jsonValue()) as typeof first;
   expect(again.y).toBe(first.y);
-  expect(Math.abs(again.gap)).toBeLessThanOrEqual(1);
+  expect(Math.abs(again.gap - 16)).toBeLessThanOrEqual(1);
   await expect.poll(behavior).toBe('smooth');
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => scrollY)).toBe(first.y);

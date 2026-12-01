@@ -63,7 +63,7 @@ type Fold = ReturnType<typeof fold>;
     }),
   ],
   template: `
-    <div class="column apartment pt-(--space-section)">
+    <div class="column apartment pt-(--space-title)">
       <!-- The panel stands beside the main part from 64rem, its heading on the name's line; below,
            it follows the amenities, and the main part's blocks are the grid's own. -->
       <div class="apartment-columns side-columns">

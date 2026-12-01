@@ -12,7 +12,7 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
   selector: 'app-confirmation',
   imports: [Summary],
   template: `
-    <div class="column pt-(--space-section)">
+    <div class="column pt-(--space-title)">
       <h1 class="headline">{{ title }}</h1>
       <div class="confirmation side-columns">
         <p class="text-ink-soft">{{ text }}</p>

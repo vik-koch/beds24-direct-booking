@@ -21,7 +21,7 @@ import { handover } from './map-handover';
   encapsulation: ViewEncapsulation.None,
   imports: [LocationMap],
   template: `
-    <div class="column pt-(--space-section)">
+    <div class="column pt-(--space-title)">
       <h1 class="headline">{{ page.title }}</h1>
       <div #prose class="prose text-prose mt-6" [innerHTML]="html"></div>
     </div>
