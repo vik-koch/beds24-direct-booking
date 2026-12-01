@@ -156,7 +156,11 @@
       "other": "{count} adults"
     },
     "children": "Children",
-    "guestsNote": "Children up to 14. Babies under 2 are not counted; we are happy to provide a cot.",
+    "age": {
+      "label": "Age of child {n}",
+      "placeholder": "Age?",
+      "missing": "Please choose each child’s age."
+    },
     "small": "{name} sleeps up to {guests}.",
     "from": "from {price} a week",
     "week": "Week {stay}",
@@ -241,6 +245,10 @@
     "children": {
       "one": "{count} child",
       "other": "{count} children"
+    },
+    "babies": {
+      "one": "{count} baby",
+      "other": "{count} babies"
     },
     "invalid": "This address names no week that can be booked.",
     "taken": "This week is no longer free.",

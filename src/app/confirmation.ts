@@ -23,7 +23,7 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
             [slug]="booked.slug"
             [arrival]="booked.arrival"
             [adults]="booked.adults"
-            [children]="booked.children"
+            [ages]="booked.ages"
             [asksChildren]="booked.listing?.asksChildren ?? true"
             [listing]="booked.listing"
             [currency]="booked.currency"

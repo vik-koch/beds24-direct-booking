@@ -64,6 +64,13 @@ async function pickCount(page: Page, id: 'adults' | 'children', value: number) {
   await expect(page.locator(`#${id}`)).toHaveText(String(value));
 }
 
+// A child's age, by its text.
+async function pickAge(page: Page, child: number, age: string) {
+  await page.locator(`#child-${child}`).click();
+  await page.getByRole('option', { name: age, exact: true }).click();
+  await expect(page.locator(`#child-${child}`)).toHaveText(age);
+}
+
 const options = async (page: Page, id: 'adults' | 'children') => {
   await page.locator(`#${id}`).click();
   await expect(page.getByRole('listbox')).toBeVisible();
@@ -102,10 +109,11 @@ test(
 
     await pickCount(page, 'adults', 3);
     await pickCount(page, 'children', 1);
+    await pickAge(page, 1, '5 Jahre');
     await expect(total.locator('div').nth(1)).toContainText('3 Erwachsene × 7 Nächte');
     await expect(total.locator('.sum dd')).toHaveText(euro(price + 73.5));
     // The address keeps the choice, so a reload shows it again.
-    await expect(page).toHaveURL(/adults=3&children=1/);
+    await expect(page).toHaveURL(/adults=3&child=5/);
     const kept = new URL(page.url()).searchParams;
     expect(kept.get('arrival')).toMatch(/^\d{4}-\d\d-\d\d$/);
     expect(kept.has('departure')).toBe(false);
@@ -116,14 +124,15 @@ test(
     await page.reload();
     await expect(page.locator('#adults')).toHaveText('3');
     await expect(page.locator('#children')).toHaveText('1');
+    await expect(page.locator('#child-1')).toHaveText('5 Jahre');
     await expect(chosen(page)).toHaveCount(1);
 
     const link = panel(page).getByRole('link', { name: 'Weiter zur Buchung' });
     const href = new URL((await link.getAttribute('href'))!, 'http://localhost');
     expect(href.pathname).toBe('/de/wohnungen/laerche/buchen');
-    expect([...href.searchParams.keys()]).toEqual(['arrival', 'departure', 'adults', 'children']);
+    expect([...href.searchParams.keys()]).toEqual(['arrival', 'departure', 'adults', 'child']);
     expect(href.searchParams.get('adults')).toBe('3');
-    expect(href.searchParams.get('children')).toBe('1');
+    expect(href.searchParams.get('child')).toBe('5');
     const days =
       (Date.parse(href.searchParams.get('departure')!) -
         Date.parse(href.searchParams.get('arrival')!)) /
@@ -136,20 +145,32 @@ test(
   'the counts offer what one of the apartments takes, and more adults make room by fewer children',
   { tag: '@any-engine' },
   async ({ page }) => {
-    // Lärche's panel offers every apartment's range, the largest one's total of six (Ahorn): up
-    // to six adults, and beside two adults up to four children.
+    // Lärche's panel offers every apartment's range, the largest one's total of six (Ahorn) and a
+    // baby: up to six adults, and beside two adults up to five children.
     await openNext(page, '/de/wohnungen/laerche');
     expect(await options(page, 'adults')).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(await options(page, 'children')).toEqual([0, 1, 2, 3, 4]);
+    expect(await options(page, 'children')).toEqual([0, 1, 2, 3, 4, 5]);
     await pickCount(page, 'adults', 1);
     await pickCount(page, 'children', 4);
+    await pickAge(page, 2, '9 Jahre');
     await pickCount(page, 'adults', 4);
-    await expect(page.locator('#children')).toHaveText('2');
-    expect(await options(page, 'children')).toEqual([0, 1, 2]);
-    // Both counts are described by the note an asterisk points to, which a screen reader skips.
+    await expect(page.locator('#children')).toHaveText('3');
+    expect(await options(page, 'children')).toEqual([0, 1, 2, 3]);
+    // Fewer children keep the ages of those left, and more start unset.
+    await pickCount(page, 'children', 1);
+    await pickCount(page, 'children', 2);
+    await expect(page.locator('.age button')).toHaveText(['Alter?', 'Alter?'], {
+      useInnerText: true,
+    });
+    await pickCount(page, 'children', 0);
+    await pickCount(page, 'children', 3);
+    await pickAge(page, 2, '9 Jahre');
+    await pickCount(page, 'children', 2);
+    await expect(page.locator('.age button')).toHaveText(['Alter?', '9 Jahre'], {
+      useInnerText: true,
+    });
     await expect(page.locator('#children')).toHaveAccessibleName('Kinder');
-    for (const id of ['adults', 'children'])
-      await expect(page.locator(`#${id}`)).toHaveAccessibleDescription(/^Kinder bis 14 Jahre\./);
+    await expect(page.locator('#child-2')).toHaveAccessibleName('Alter von Kind 2');
 
     // Zirbe's room asks Beds24 for no children: they count, and are taxed, as adults. The second
     // site's Vista is that room, in a season of a whole year that always has free weeks.
@@ -167,14 +188,15 @@ test(
   'an address over the limits opens at them, and an arrival from the list is chosen',
   { tag: '@any-engine' },
   async ({ page }) => {
-    // What the largest apartment takes, six: six adults and no child, or one adult and five.
-    await open(page, '/de/wohnungen/laerche?adults=9&children=9');
+    // What the largest apartment takes, six, and a baby beside them.
+    const nine = '&child=5'.repeat(9);
+    await open(page, `/de/wohnungen/laerche?adults=9${nine}`);
     await expect(page.locator('#adults')).toHaveText('6');
-    await expect(page.locator('#children')).toHaveText('0');
-    await expect(page).toHaveURL(/\?adults=6$/);
-    await open(page, '/de/wohnungen/laerche?adults=0&children=9');
+    await expect(page.locator('#children')).toHaveText('1');
+    await expect(page).toHaveURL(/\?adults=6&child=5$/);
+    await open(page, `/de/wohnungen/laerche?adults=0${nine}`);
     await expect(page.locator('#adults')).toHaveText('1');
-    await expect(page.locator('#children')).toHaveText('5');
+    await expect(page.locator('#children')).toHaveText('6');
 
     // A week in a later month, as the free-weeks list links it.
     await openNext(page, '/de/wohnungen/laerche');
@@ -991,7 +1013,7 @@ for (const width of [320, 1280])
   );
 
 test('an apartment too small says how many it takes and does not book', async ({ page }) => {
-  await openNext(page, '/de/wohnungen/laerche?adults=4&children=1');
+  await openNext(page, '/de/wohnungen/laerche?adults=4&child=5');
   await expect(page.locator('.too-small')).toHaveText('Lärche hat Platz für bis zu 4 Gäste.');
   const week = await firstFree(page);
   await week.click();
@@ -1008,4 +1030,66 @@ test('an apartment too small says how many it takes and does not book', async ({
     'href',
     /\/de\/wohnungen\/laerche\/buchen\?arrival=.+&departure=.+&adults=4$/,
   );
+});
+
+test('going on needs every child’s age, which the panel asks for at its select', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  // Four adults and a child without an age may fit Lärche, which takes a baby beside four.
+  await openNext(page, '/de/wohnungen/laerche?adults=4&child=');
+  await expect(page.locator('.too-small')).toBeEmpty();
+  // Before a week is chosen the phone bar's button leads to the weeks, not to the ages.
+  await page.locator('.booking-bar').getByRole('button', { name: 'Woche wählen' }).click();
+  await expect(page.locator('#booking-title')).toBeFocused();
+  await (await firstFree(page)).click();
+  // Until every age is chosen the way on is a button, with no address to open elsewhere.
+  const outcome = panel(page).locator('.outcome:visible');
+  await expect(outcome.getByRole('link')).toHaveCount(0);
+  const here = page.url();
+  await outcome.getByRole('button', { name: 'Weiter zur Buchung' }).click();
+  await expect(page).toHaveURL(here);
+  const unset = page.locator('#child-1');
+  await expect(unset).toBeFocused();
+  await expect(unset).toHaveAccessibleDescription('Bitte wählen Sie das Alter jedes Kindes.');
+  await expect(unset).toHaveAttribute('aria-invalid', 'true');
+  // Beside three adults and a baby, the unset age fits either way; only it is described by the
+  // error.
+  const url = new URL(here);
+  await open(page, url.pathname + url.search.replace('adults=4&child=', 'adults=3&child=1&child='));
+  await outcome.getByRole('button', { name: 'Weiter zur Buchung' }).click();
+  await expect(page.locator('#child-2')).toBeFocused();
+  for (const id of ['adults', 'children', 'child-1'])
+    await expect(page.locator(`#${id}`)).not.toHaveAccessibleDescription(/./);
+  await expect(page.locator('#child-1')).not.toHaveAttribute('aria-invalid', 'true');
+  expect((await new AxeBuilder({ page }).include('.booking').analyze()).violations).toEqual([]);
+  // Once a week is chosen, the phone bar's button asks the same.
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator('.booking-bar').getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.locator('#child-2')).toBeFocused();
+  await pickAge(page, 2, '0 Jahre');
+  await expect(page.locator('.ages-missing')).toHaveCount(0);
+  await expect(page.locator('#child-2')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('.too-small')).not.toBeEmpty();
+  // Two babies are one more than Lärche takes; a child of 9 counts and fits beside 3 adults.
+  await pickAge(page, 2, '9 Jahre');
+  await outcome.getByRole('link', { name: 'Weiter zur Buchung' }).click();
+  await expect(page).toHaveURL(
+    /\/de\/wohnungen\/laerche\/buchen\?arrival=.+&adults=3&child=1&child=9$/,
+  );
+});
+
+test('a baby does not count towards an apartment’s guests or its tax', async ({ page }) => {
+  await openNext(page, '/de/wohnungen/laerche?adults=4&child=1');
+  await expect(page.locator('.too-small')).toBeEmpty();
+  await (await firstFree(page)).click();
+  await expect(panel(page).locator('.outcome:visible .total div').nth(1)).toContainText(
+    'Ortstaxe: 4 Erwachsene × 7 Nächte',
+  );
+  // A second baby is one more than Lärche takes, and Zirbe takes none.
+  await pickCount(page, 'children', 2);
+  await pickAge(page, 2, '0 Jahre');
+  await expect(page.locator('.too-small')).toHaveText('Lärche hat Platz für bis zu 4 Gäste.');
+  await open(page, '/de/wohnungen/zirbe?child=0');
+  await expect(page.locator('.too-small')).toHaveText('Zirbe hat Platz für bis zu 2 Gäste.');
 });

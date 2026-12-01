@@ -15,7 +15,7 @@ describe('a Checkout Session', () => {
 });
 
 describe('a session returned from Checkout', () => {
-  const session = (metadata: Record<string, string>): Session => ({
+  const session = (metadata: Record<string, string | undefined>): Session => ({
     id: 'cs_test_1',
     status: 'complete',
     payment_status: 'paid',
@@ -31,7 +31,7 @@ describe('a session returned from Checkout', () => {
     room: '9001012',
     arrival: '2027-06-05',
     adults: '2',
-    children: '1',
+    ages: '[4,0]',
     attempt: 'a1b2c3d4',
     language: 'en',
   };
@@ -42,10 +42,20 @@ describe('a session returned from Checkout', () => {
       roomId: 9_001_012,
       arrival: '2027-06-05',
       adults: 2,
-      children: 1,
+      ages: [4, 0],
       attempt: 'a1b2c3d4',
       language: 'en',
     });
+    expect(holdOf(session({ ...metadata, ages: '[]' }))?.ages).toEqual([]);
+    // A session created before the ages were kept.
+    const before = { ...metadata, ages: undefined };
+    expect(holdOf(session({ ...before, children: '2' }))?.ages).toEqual([null, null]);
+    expect(holdOf(session({ ...before, children: '0' }))?.ages).toEqual([]);
+    expect(holdOf(session(before))).toBeNull();
+    // Another's session on the same account, whatever its metadata.
+    for (const ages of ['5, 1', '[5,"x"]', '{}'])
+      expect(holdOf(session({ ...metadata, ages }))).toBeNull();
+    expect(holdOf(session({ ...before, children: 'x' }))).toBeNull();
     expect(holdOf(session({ booking: '70000001' }))).toBeNull();
   });
 

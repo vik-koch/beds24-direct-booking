@@ -155,8 +155,14 @@ Checked on 20 November 2026 on a real account with a read-only token.
   (`priceFor: maxCapacity`).
 - **`offers` accepts a stay without adults** (0 adults and 1 child was offered), so the site
   requires one adult itself.
-- **Beds24 has no age for a child or a baby** anywhere in `properties`. Where a child ends depends
-  on the place, usually on its tourist tax exemption, so the age limit is a deployment's content.
+- **Beds24 has no age for a child or a baby** anywhere in `properties` or a booking. Where a child
+  ends depends on the place, usually on its tourist tax exemption, so the age limit is a
+  deployment's content.
+- **An info item carries the ages** (checked on 1 December 2026 on a test room): a new booking with
+  `infoItems: [{ "code": "CHILDREN", "text": "5, 1" }]`, `numAdult: 2` and `numChild: 1` was saved
+  with the item and read back with `includeInfoItems=true`; an update adding a second item kept it,
+  and its answer named the added item under `new`, not `modified`. How the item shows in the control
+  panel and in Beds24's e-mail templates is not checked.
 - **A tourist tax per adult is charged for adults only** on the guest form (checked on 21 November
   2026): two adults with two children (`numadult=2&numchild=2`) pay the same tax line as two adults
   alone, four adults twice that, and the form lists the children as such. With "Don't Ask" every

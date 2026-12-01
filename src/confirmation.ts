@@ -43,14 +43,14 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
   const hold = session?.payment_status === 'paid' ? holdOf(session) : null;
   const apartment = site.apartments.find(({ roomId }) => roomId === hold?.roomId);
   if (!session || !hold || !apartment) return 'unknown';
-  const { booking, arrival, adults, children } = hold;
+  const { booking, arrival, adults, ages } = hold;
   const amount = majorUnits(session.amount_total, session.currency);
   const booked: Booked = {
     booking,
     slug: apartment.slug,
     arrival,
     adults,
-    children,
+    ages,
     amount,
     currency: session.currency.toUpperCase(),
     recorded: true,

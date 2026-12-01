@@ -29,14 +29,14 @@ describe('the timer that settles payments', () => {
     const arrival = list[index].date;
     const stay = { roomId, arrival, departure: addDays(arrival, 7), adults: 2, children: 0 };
     const guest = { firstName: 'Anna', lastName: 'Muster', email: 'anna@example.com' };
-    const booking = (await createBooking(stay, guest, 'de', charges)) as number;
+    const booking = (await createBooking(stay, [], guest, 'de', charges)) as number;
     const url = await createCheckout({
       hold: {
         booking,
         roomId: pageRoom,
         arrival,
         adults: 2,
-        children: 0,
+        ages: [],
         attempt: 'a1b2c3d4',
         language: 'de',
       },
@@ -89,8 +89,25 @@ describe('the timer that settles payments', () => {
     expect(await marks(session)).toHaveProperty('recorded', '1');
   });
 
-  it("frees an unpaid session's week once it expired", async () => {
+  it("frees an unpaid session's week once it expired, past another's session", async () => {
     const { booking, session } = await checkout();
+    // A session someone else made on the same Stripe account, with metadata of its own. The
+    // simulator lists the newest first, so the run meets it before the hold.
+    await fetch(`${origin()}/v1/checkout/sessions`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer simulator' },
+      body: new URLSearchParams({
+        mode: 'payment',
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': '100',
+        'line_items[0][price_data][product_data][name]': 'Other',
+        'metadata[booking]': '1',
+        'metadata[ages]': '5, 1',
+        success_url: 'http://localhost/a',
+        cancel_url: 'http://localhost/b',
+      }),
+    });
     later(42);
     await settle();
     expect(saved(booking).status).toBe('cancelled');

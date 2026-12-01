@@ -1,3 +1,4 @@
+import type { Age } from './app/choice';
 import type { Charge } from './beds24/client';
 
 // The languages Stripe Checkout speaks; for another it chooses by the guest's browser.
@@ -19,14 +20,14 @@ export const minorUnits = (amount: number, currency: string) =>
 export const majorUnits = (amount: number, currency: string) => amount / scale(currency);
 
 // What the server sets in a session's metadata, so that the return can trust it: the booking, its
-// stay with the guests as chosen, the attempt, the token of the guest's tab, and the language code
-// the guest booked in.
+// stay with the guests as chosen, each child by its age, the attempt, the token of the guest's
+// tab, and the language code the guest booked in.
 export interface Hold {
   booking: number;
   roomId: number;
   arrival: string;
   adults: number;
-  children: number;
+  ages: Age[];
   attempt: string;
   language: string;
 }
@@ -101,7 +102,8 @@ export async function createCheckout({
     'metadata[room]': String(hold.roomId),
     'metadata[arrival]': hold.arrival,
     'metadata[adults]': String(hold.adults),
-    'metadata[children]': String(hold.children),
+    // Never empty, which Stripe would take as no key at all.
+    'metadata[ages]': JSON.stringify(hold.ages),
     'metadata[attempt]': hold.attempt,
     'metadata[language]': hold.language,
     // Stripe takes 30 minutes at least, counted from its own clock: a minute more.
@@ -122,16 +124,31 @@ export async function createCheckout({
   return session.url;
 }
 
+// The ages as the server wrote them, or the count of a session from before them, whose ages are
+// unknown. The account may hold other sessions, so anything else is no hold's.
+function agesOf(ages?: string, children?: string): Age[] | null {
+  if (ages === undefined)
+    return /^\d{1,2}$/.test(children ?? '') ? Array<null>(Number(children)).fill(null) : null;
+  try {
+    const list: unknown = JSON.parse(ages);
+    return Array.isArray(list) && list.every(Number.isInteger) ? list : null;
+  } catch {
+    return null;
+  }
+}
+
 // The hold a session was created for, where the server created it.
 export function holdOf({ metadata }: Session): Hold | null {
-  const { booking, room, arrival, adults, children, attempt, language } = metadata;
-  return booking && room && arrival && adults && children && attempt && language
+  const { booking, room, arrival, adults, ages, children, attempt, language } = metadata;
+  const kept =
+    booking && room && arrival && adults && attempt && language && agesOf(ages, children);
+  return kept
     ? {
         booking: Number(booking),
         roomId: Number(room),
         arrival,
         adults: Number(adults),
-        children: Number(children),
+        ages: kept,
         attempt,
         language,
       }

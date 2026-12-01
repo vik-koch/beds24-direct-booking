@@ -248,10 +248,9 @@ export class FreeWeeksList implements OnInit {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   // Per apartment, whether it takes the chosen guests.
   protected readonly fitting = computed(() => {
-    const { adults, children } = this.choice;
     const weeks = this.weeks();
     return (weeks?.apartments ?? []).map(({ slug }) =>
-      fits(weeks!.capacities[slug], adults(), children()),
+      fits(weeks!.capacities[slug], slug, this.choice.group()),
     );
   });
   // Why the chosen week cannot be booked, if it cannot.

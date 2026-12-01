@@ -25,7 +25,7 @@ Appartements GmbH (see the [imprint](/en/imprint)).
 ## 3. Tourist tax
 
 The municipality of Saalbach-Hinterglemm charges a tourist tax. It is €3.50 per adult per night;
-children up to 14 pay none in the apartments whose booking counts children apart: Lärche and Ahorn.
+children under 18 pay none in the apartments whose booking counts children apart: Lärche and Ahorn.
 In Zirbe every guest counts as an adult. The booking form shows it as a line of its own, and we pass
 it on to the municipality.
 

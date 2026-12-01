@@ -12,14 +12,14 @@ const taken = [
   'booking',
   'booking-title',
   'booking-season',
-  'guests-note',
+  'ages-missing',
   'description',
   'amenities',
   'map-more',
 ];
 export const anchor = segment.refine(
-  (value) => !taken.includes(value) && !value.startsWith('month-'),
-  'taken by the pages: top, an id they hold, or month-…',
+  (value) => !taken.includes(value) && !/^(month-|child-\d+$)/.test(value),
+  'taken by the pages: top, an id they hold, month-… or child-<number>',
 );
 const text = z.string().refine((value) => value.trim() !== '', 'empty or only spaces');
 
@@ -287,6 +287,11 @@ export const siteSchema = z.strictObject({
       'footer names a part the contact does not give',
     ),
   map: map.optional(),
+  // A child younger than `under` is a baby: no guest of an apartment's and not taxed, and at most
+  // `most` babies come along, unless an apartment sets its own. Without it every child counts.
+  babies: z
+    .strictObject({ under: z.number().int().min(1).max(17), most: z.number().int().min(0).max(9) })
+    .optional(),
   // Who to credit for a picture the content pages show, once for every language; a page's
   // Markdown gives its alternative text.
   pictures: z
@@ -338,6 +343,8 @@ export const apartmentSchema = z.strictObject({
   // Its name on the map left of its pin, for one that would cover a neighbour's.
   mapLabel: z.literal('left').optional(),
   name: text.refine((value) => letters(value) <= 20, 'at most 20 characters'),
+  // The babies it takes, where not as many as site.json's `babies` says: 0 for none.
+  babies: z.number().int().min(0).max(9).optional(),
   pictures: z
     .array(
       z.strictObject({
@@ -474,8 +481,8 @@ export const textsSchema = z.strictObject({
     unavailable: text,
     generated: text,
   }),
-  // The apartment page's booking panel. {season}, {age}, {price}, {stay}, {guests}, {nights},
-  // {amount}, {count} and {name} are filled in by the page.
+  // The apartment page's booking panel. {season}, {price}, {stay}, {guests}, {nights}, {amount},
+  // {count}, {name} and {n} are filled in by the page.
   panel: z.strictObject({
     title: text,
     views: z.strictObject({ label: text, list: text, calendar: text }),
@@ -484,9 +491,13 @@ export const textsSchema = z.strictObject({
     guests: text,
     adults: z.strictObject({ label: text, one: text, other: text }),
     children: text,
-    // Who counts as a child and how babies are counted, beside the counts; an asterisk points
-    // to it. Beds24 has no age: where a child ends depends on the place, usually on its tax.
-    guestsNote: text.optional(),
+    // A child's age select: its accessible name ({n} counts from 1), its text before an age is
+    // chosen, and the error once the visitor goes on without one.
+    age: z.strictObject({
+      label: text.refine((value) => value.split('{n}').length === 2, 'needs {n} once'),
+      placeholder: text,
+      missing: text,
+    }),
     // The apartment is too small for the chosen guests.
     small: text,
     from: text,
@@ -534,6 +545,7 @@ export const textsSchema = z.strictObject({
   // are filled in by the page.
   book: z.strictObject({
     children: z.strictObject({ one: text, other: text }),
+    babies: z.strictObject({ one: text, other: text }),
     invalid: text,
     taken: text,
     // Above the form, after a post that booked nothing: Beds24 or Stripe failed, too many posts

@@ -36,10 +36,11 @@ slug is the same in both languages and comes from the deployment's content.
 - **The demo's apartments** have the slugs `zirbe`, `laerche` and `ahorn`.
 - **The address without a prefix** (`/`) redirects to the home page in the browser's language if the
   deployment has it, and in the deployment's first language otherwise.
-- **The guests** are chosen once for every apartment and kept as `?adults=4&children=2` on the home
-  page, an apartment's page and every link between the pages; two adults without children, the
-  default, leave the address bare. A value beyond what any apartment takes is held to it, in the
-  page and the address.
+- **The guests** are chosen once for every apartment and kept as `?adults=4&child=5&child=1` on the
+  home page, an apartment's page and every link between the pages: one `child` per child with its
+  age, empty (`child=`) until it is chosen. Two adults without children, the default, leave the
+  address bare. A value beyond what any apartment takes is held to it, in the page and the address;
+  an age that is not a whole number from 0 to 17 is not chosen. `children=` is not read.
 - **The booking step** belongs to one apartment and takes the stay as query parameters, which are
   not translated. The stay is in the address so that a reload or a shared link keeps it. Opened
   without a stay, or with one that is not free or too many guests, it says so and links back to the

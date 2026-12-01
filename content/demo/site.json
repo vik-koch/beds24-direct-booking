@@ -62,6 +62,7 @@
       "codes": ["BALCONY", "MOUNTAIN_VIEW", "DOWNTOWN", "SKI_STORAGE", "BOOT_DRYER", "PARKING_PAID"]
     }
   ],
+  "babies": { "under": 2, "most": 1 },
   "contact": {
     "name": "Firn & Farn Appartements",
     "address": {

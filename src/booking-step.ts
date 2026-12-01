@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { answerRules, keptAnswers, type Answers } from './app/answers';
-import { groupOf, taxed } from './app/choice';
+import { fits, groupOf, guestsOf, taxed } from './app/choice';
 import { addDays, address, fill, formatStay, isDay } from './app/texts';
 import { cancelBooking, createBooking, offerPrice, type Charge } from './beds24/client';
 import site from './content/generated/site';
@@ -87,7 +87,16 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   );
   if (room === null) return back('busy');
   // The step itself says why it takes no booking.
-  if (!apartment || !room?.questions || !isDay(arrival)) return back();
+  const group = groupOf(query);
+  if (
+    !apartment ||
+    !room?.questions ||
+    !isDay(arrival) ||
+    group.ages.includes(null) ||
+    !fits(room, apartment.slug, group)
+  )
+    return back();
+  const ages = group.ages as number[];
 
   const texts = await loadTexts[language.code]();
   const { questions } = room;
@@ -109,14 +118,14 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   if (questions.some(({ key }) => rules[key](answers[key], answers))) return back('answers');
   if (!counted(request.ip ?? '')) return back('limit');
 
-  // Where the room asks for no children, Beds24 counts them as adults.
-  const group = groupOf(query);
+  // Babies are left out; where the room asks for no children, Beds24 counts them as adults.
+  const guests = guestsOf(group);
   const stay = {
     roomId: room.id,
     arrival,
     departure: addDays(arrival, 7),
-    adults: room.asksChildren ? group.adults : group.adults + group.children,
-    children: room.asksChildren ? group.children : 0,
+    adults: room.asksChildren ? group.adults : guests,
+    children: room.asksChildren ? guests - group.adults : 0,
   };
   const what = `The booking step for room ${room.id} from ${arrival}`;
   // A guest back from Stripe Checkout by the browser's own button posts again.
@@ -145,11 +154,12 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     if (room.tax)
       charges.push({
         description: texts.book.lines.tax,
-        qty: taxed(room, group.adults, group.children) * (room.tax.per === 'night' ? 7 : 1),
+        qty: taxed(room, group) * (room.tax.per === 'night' ? 7 : 1),
         amount: room.tax.amount,
       });
     const id = await createBooking(
       stay,
+      ages,
       keptAnswers(questions, answers, language.code),
       language.code,
       charges,
@@ -159,7 +169,15 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     const cancel = new URLSearchParams(query);
     cancel.set('cancelled', attempt);
     const url = await createCheckout({
-      hold: { booking: id, roomId: room.id, arrival, ...group, attempt, language: language.code },
+      hold: {
+        booking: id,
+        roomId: room.id,
+        arrival,
+        adults: group.adults,
+        ages,
+        attempt,
+        language: language.code,
+      },
       currency: room.currency,
       charges,
       language: language.tag,

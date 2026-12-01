@@ -2,6 +2,7 @@ import { inject, InjectionToken } from '@angular/core';
 import type { ResolveFn } from '@angular/router';
 import type { Listing } from '../beds24/client';
 import type { Language } from '../content/schema';
+import type { Age } from './choice';
 import { fromServer } from './from-server';
 import { LANGUAGE } from './texts';
 
@@ -12,7 +13,7 @@ export interface Booked {
   slug: string;
   arrival: string;
   adults: number;
-  children: number;
+  ages: Age[];
   amount: number;
   currency: string;
   recorded: boolean;

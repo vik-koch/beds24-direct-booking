@@ -36,7 +36,7 @@ import {
   restoreScript,
   type Answers,
 } from './answers';
-import { Choice, fits, seasonOf, taxed, taxFor } from './choice';
+import { Choice, fits, seasonOf, taxed, taxFor, type Group } from './choice';
 import { heading } from './shell';
 import { Summary } from './summary';
 import { address, count, fill, isDay, LANGUAGE, TEXTS } from './texts';
@@ -189,7 +189,7 @@ const pairs = [
             [slug]="slug"
             [arrival]="arrival"
             [adults]="choice.adults()"
-            [children]="choice.children()"
+            [ages]="choice.ages()"
             [asksChildren]="limits?.asksChildren ?? true"
             [listing]="listing"
             [currency]="weeks!.currency"
@@ -391,19 +391,18 @@ export class Book {
 
   constructor() {
     const { limits } = this;
-    const [adults, children] = [this.choice.adults(), this.choice.children()];
+    const group = this.choice.group();
     const season = this.weeks && seasonOf(this.weeks, this.arrival);
     const valid = this.weeks ? !!season : isDay(this.arrival);
     this.price =
       season?.weeks.find(({ arrival }) => arrival === this.arrival)?.prices[0] ?? Number.NaN;
-    const tax =
-      this.weeks?.tax && limits ? taxFor(this.weeks.tax, taxed(limits, adults, children)) : null;
+    const tax = this.weeks?.tax && limits ? taxFor(this.weeks.tax, taxed(limits, group)) : null;
     this.lines = [
       { label: this.texts.book.rent, amount: this.price },
       ...(tax === null ? [] : [{ label: this.texts.book.tax, amount: tax }]),
       { label: this.texts.panel.total, amount: this.price + (tax ?? 0) },
     ];
-    this.problem = this.problemOf(valid, limits, adults, children);
+    this.problem = this.problemOf(valid, limits, group);
     if (this.browser) this.keep();
     else
       // The kept answers, in the fields before the page is painted.
@@ -455,17 +454,13 @@ export class Book {
 
   // Why the stay cannot be booked here, if it cannot. Without Beds24 it goes unchecked, and the
   // form cannot be asked.
-  private problemOf(
-    valid: boolean,
-    limits: Capacity | undefined,
-    adults: number,
-    children: number,
-  ) {
+  private problemOf(valid: boolean, limits: Capacity | undefined, group: Group) {
     if (!valid) return this.texts.book.invalid;
     if (!this.weeks || !this.questions.length || !this.weeks.apartments[0].bookable)
       return this.texts.book.unavailable;
     if (Number.isNaN(this.price) || this.returned === 'taken') return this.texts.book.taken;
-    if (limits && !fits(limits, adults, children))
+    if (group.ages.includes(null)) return this.texts.panel.age.missing;
+    if (limits && !fits(limits, this.slug, group))
       return fill(this.texts.panel.small, {
         name: this.name,
         guests: this.count(this.texts.weeks.guests, limits.maxPeople),

@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The demo's apartments by their totals, any of them adults: Zirbe 2 and asks for no children,
-// Lärche 4 and Ahorn 6. The server dates the seasons by today;
+// Lärche 4 and Ahorn 6. A child under 2 is a baby, who does not count; one comes along, but not
+// to Zirbe. The server dates the seasons by today;
 // the simulator prices every season ahead of today, so the next season always has free weeks.
 const weeks = (page: Page) => page.locator('.weeks-body:visible');
 const column = (page: Page, index: number, kind = '[role=gridcell]') =>
@@ -64,7 +65,7 @@ for (const width of [1280, 320]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await open(page, '/en?adults=3&children=2');
+    await open(page, '/en?adults=3&child=5&child=8&child=1');
     for (const season of ['shown', 'other']) {
       if (season === 'other') await toOtherSeason(page);
       // In its last week the shown season may have no week left to offer.
@@ -93,7 +94,7 @@ for (const width of [1280, 320]) {
     if (wide) {
       await chosen.locator('.price').click();
       await expect(page.locator('.pick output')).toContainText('Ahorn');
-      await page.locator('#children').focus();
+      await page.locator('#child-3').focus();
       await page.keyboard.press('Tab');
       await expect(chosen).toBeFocused();
       await page.keyboard.press('Home');
@@ -149,7 +150,7 @@ test('the chosen week’s bar leaves the tourist tax to the apartment’s page a
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await open(page, '/de?adults=4&children=2');
+  await open(page, '/de?adults=4&child=3&child=5&child=0');
   await toOtherSeason(page);
   const stay = column(page, 2, '.stay').first();
   const price = Number((await stay.innerText()).replace(/[^\d,]/g, '').replace(',', '.'));
@@ -162,7 +163,10 @@ test('the chosen week’s bar leaves the tourist tax to the apartment’s page a
     shown,
     /Sa\./,
   ]);
-  await expect(page.locator('.pick a')).toHaveAttribute('href', /&adults=4&children=2$/);
+  await expect(page.locator('.pick a')).toHaveAttribute(
+    'href',
+    /&adults=4&child=3&child=5&child=0$/,
+  );
 });
 
 test('the choice follows the visitor to another page, a reload and the other language', async ({
@@ -204,9 +208,10 @@ test('an address beyond what any apartment takes is held to it, in the page and 
   for (const [query, adults, children, kept] of [
     ['adults=100', '6', '0', '?adults=6'],
     ['adults=0', '1', '0', '?adults=1'],
-    ['adults=-1&children=9', '1', '5', '?adults=1&children=5'],
+    ['adults=-1' + '&child=7'.repeat(9), '1', '6', '?adults=1' + '&child=7'.repeat(6)],
     ['adults=abc', '1', '0', '?adults=1'],
-    ['adults=2&children=0', '2', '0', ''],
+    ['adults=2&child=x&child=4', '2', '2', '?child=&child=4'],
+    ['adults=2', '2', '0', ''],
   ]) {
     await open(page, `/de?${query}#freie-wochen`);
     await expect(page.locator('#adults')).toHaveText(adults);
@@ -214,4 +219,79 @@ test('an address beyond what any apartment takes is held to it, in the page and 
     await expect.poll(() => new URL(page.url()).search).toBe(kept);
     expect(new URL(page.url()).hash).toBe('#freie-wochen');
   }
+});
+
+test('each child has an age select, and a baby does not count towards the guests', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, '/en?adults=4');
+  await pickCount(page, 'children', 2);
+  // Both unset, each named for its child; the address keeps them unset.
+  const ages = page.locator('.guest-bar .age button');
+  await expect(ages).toHaveText(['Age?', 'Age?'], { useInnerText: true });
+  await expect(ages.nth(0)).toHaveAccessibleName('Age of child 1');
+  await expect(ages.nth(1)).toHaveAccessibleName('Age of child 2');
+  await expect(page).toHaveURL(/\?adults=4&child=&child=$/);
+  // Unset, they count: six guests are too many for Lärche.
+  const cards = page.locator('.teaser-price');
+  await expect(cards.nth(1)).toHaveText('Too small for 6 guests');
+  // By keyboard, from the first age, which is 0 at the top of the list.
+  await ages.nth(0).focus();
+  await page.keyboard.press('Enter');
+  await expect(ages.nth(0)).toHaveAttribute('aria-activedescendant', /./);
+  await page.keyboard.press('Enter');
+  await expect(ages.nth(0)).toHaveText('0 years');
+  await ages.nth(1).click();
+  await page.getByRole('option', { name: '7 years', exact: true }).click();
+  await expect(page).toHaveURL(/\?adults=4&child=0&child=7$/);
+  // Five guests and a baby: still too many for Lärche, and too small for Zirbe; a second baby is
+  // one more than any apartment takes.
+  await expect(cards.nth(1)).toHaveText('Too small for 5 guests');
+  await pickCount(page, 'adults', 3);
+  await expect(cards.nth(1).locator(':scope > :visible')).toHaveText(/^ ?from €[\d,.]+ a week ?$/);
+  await expect(cards.nth(0)).toHaveText('Too small for 4 guests');
+  await page.reload();
+  await expect(ages).toHaveText(['0 years', '7 years']);
+  // On to an apartment and back.
+  await page.locator('.teaser h3 a', { hasText: 'Lärche' }).click();
+  await expect(page).toHaveURL(/\/en\/apartments\/laerche\?adults=3&child=0&child=7$/);
+  await expect(page.locator('.panel .age button')).toHaveText(['0 years', '7 years']);
+  await page.goBack();
+  await expect(ages).toHaveText(['0 years', '7 years']);
+  const axe = await new AxeBuilder({ page }).include('.guest-bar').analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test('at 320 px two ages stand side by side and the bar does not scroll sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, '/de?child=17&child=&child=3&child=1');
+  const ages = page.locator('.guest-bar .age');
+  await expect(ages).toHaveCount(4);
+  const [a, b, c] = await Promise.all([0, 1, 2].map((i) => ages.nth(i).boundingBox()));
+  expect(a!.y).toBe(b!.y);
+  expect(c!.y).toBeGreaterThan(a!.y);
+  // An age chosen moves nothing.
+  const place = async () => {
+    const [first, second] = await Promise.all([0, 1].map((i) => ages.nth(i).boundingBox()));
+    return { ...second, y: second!.y - first!.y };
+  };
+  const before = await place();
+  await ages.nth(1).locator('button').click();
+  // Each age in the list stands under the pill's, and the list is as wide as the pill.
+  const option = page.getByRole('option', { name: '17 Jahre', exact: true });
+  const first = async (locator: Locator) => (await locator.locator('.years').boundingBox())!;
+  // Polled, while the list may still be placed.
+  await expect.poll(async () => (await first(option)).x).toBe((await first(ages.nth(1))).x);
+  await expect
+    .poll(async () => (await page.locator('.spartan-select-content').boundingBox())!.width)
+    .toBe((await ages.nth(1).locator('button').boundingBox())!.width);
+  await option.click();
+  await expect(ages.nth(1).locator('button')).toHaveText('17 Jahre');
+  expect(await place()).toEqual(before);
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth)).toBe(
+    0,
+  );
 });

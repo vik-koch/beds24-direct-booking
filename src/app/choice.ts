@@ -11,29 +11,61 @@ import {
 } from '@angular/core';
 import type { Tax } from '../beds24/client';
 import type { Capacity, FreeWeeks } from '../beds24/weeks';
+import site from '../content/generated/site';
 import { Season } from './season';
 import { isDay, replaceQuery } from './texts';
 
-const usual = { adults: 2, children: 0 };
-
-// The group an address's query names: one adult at least, two adults without children if none.
-export function groupOf(query: URLSearchParams) {
-  const count = (name: 'adults' | 'children') =>
-    Math.floor(Number(query.get(name) ?? usual[name])) || 0;
-  return { adults: Math.max(count('adults'), 1), children: Math.max(count('children'), 0) };
+// A child's age, null until it is chosen.
+export type Age = number | null;
+export interface Group {
+  adults: number;
+  ages: Age[];
 }
+
+const usualAdults = 2;
+
+// The group an address's query names: one adult at least, two adults if none, and each child's
+// age from 0 to 17 as `child`, empty until chosen.
+export function groupOf(query: URLSearchParams): Group {
+  const adults = Math.floor(Number(query.get('adults') ?? usualAdults)) || 0;
+  return {
+    adults: Math.max(adults, 1),
+    ages: query.getAll('child').map((value) => {
+      const age = Number(value);
+      return value && Number.isInteger(age) && age >= 0 && age <= 17 ? age : null;
+    }),
+  };
+}
+
+// A child younger than the deployment's age, who is no guest of an apartment's and pays no tax.
+// A child without an age counts until it has one.
+export const isBaby = (age: Age) => age !== null && age < (site.babies?.under ?? 0);
+const babiesOf = (ages: Age[]) => ages.filter(isBaby).length;
+// The babies an apartment takes beside its guests.
+const babiesIn = (slug: string) =>
+  site.babies ? (site.apartments.find((one) => one.slug === slug)?.babies ?? site.babies.most) : 0;
+const mostBabies = Math.max(...site.apartments.map(({ slug }) => babiesIn(slug)));
+export const guestsOf = ({ adults, ages }: Group) => adults + ages.length - babiesOf(ages);
 
 export type View = 'list' | 'calendar';
 const viewIn = (cookies: string): View =>
   /(^|;\s*)view=calendar(;|$)/.test(cookies) ? 'calendar' : 'list';
 
-// A room takes any group up to its total.
-export const fits = (room: Capacity, adults: number, children: number) =>
-  adults + children <= room.maxPeople;
+// A room takes any group up to its total, and its babies beside them.
+export const fits = (room: Capacity, slug: string, group: Group) =>
+  guestsOf(group) <= room.maxPeople && babiesOf(group.ages) <= babiesIn(slug);
 
-// Those who pay the tourist tax: the adults, and the children where a room counts them as adults.
-export const taxed = (room: Capacity, adults: number, children: number) =>
-  room.asksChildren ? adults : adults + children;
+// Whether a room may take the group once its unset ages are chosen: each a baby while the room
+// takes more of them.
+export const mayFit = (room: Capacity, slug: string, { adults, ages }: Group) => {
+  let spare = babiesIn(slug) - babiesOf(ages);
+  return fits(room, slug, { adults, ages: ages.map((age) => age ?? (spare-- > 0 ? 0 : null)) });
+};
+
+// Those who pay the tourist tax: the adults, and the children who count where a room counts them
+// as adults.
+export const taxed = (room: Capacity, group: Group) =>
+  room.asksChildren ? group.adults : guestsOf(group);
 
 export const taxFor = (tax: Tax, count: number) =>
   Math.round(tax.amount * count * (tax.per === 'night' ? 7 : 1) * 100) / 100;
@@ -68,22 +100,21 @@ export class Choice {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly document = inject(DOCUMENT);
   private readonly rooms = signal<Capacity[]>([]);
-  readonly adults = signal(usual.adults);
-  readonly children = signal(usual.children);
-  // The largest room's total: as many adults, or beside them as many more children.
+  readonly adults = signal(usualAdults);
+  readonly ages = signal<Age[]>([]);
+  readonly group = computed(() => ({ adults: this.adults(), ages: this.ages() }));
+  // The largest room's total: as many adults, or beside them as many more children, and the
+  // babies the most of any apartment takes.
   readonly maxAdults = computed(() => Math.max(1, ...this.rooms().map((room) => room.maxPeople)));
-  readonly asksChildren = computed(() => this.rooms().some((room) => room.asksChildren));
-  readonly maxChildren = computed(() =>
-    this.asksChildren() ? this.maxAdults() - this.adults() : 0,
-  );
+  readonly maxChildren = computed(() => this.maxAdults() - this.adults() + mostBabies);
   readonly week = signal<ChosenWeek | null>(null);
   readonly view = signal(
     viewIn((this.browser ? this.document.cookie : inject(REQUEST)?.headers.get('cookie')) ?? ''),
   );
   readonly params = computed(() => {
-    const params: Record<string, string> = {};
-    if (this.adults() !== usual.adults) params['adults'] = String(this.adults());
-    if (this.children() !== usual.children) params['children'] = String(this.children());
+    const params: Record<string, string | string[]> = {};
+    if (this.adults() !== usualAdults) params['adults'] = String(this.adults());
+    if (this.ages().length) params['child'] = this.ages().map((age) => String(age ?? ''));
     return params;
   });
 
@@ -98,7 +129,7 @@ export class Choice {
     // address and with it the choice it had.
     this.location.subscribe(({ url }) => {
       this.read(url);
-      if (this.rooms().length) this.set(this.adults(), this.children());
+      if (this.rooms().length) this.set(this.adults(), this.ages());
     });
   }
 
@@ -112,32 +143,53 @@ export class Choice {
     // as a notice's season, is a destination of its own.
     const here = this.location.path();
     if (url.hash && !url.search && url.pathname === here.split('?')[0]) return `${here}${url.hash}`;
-    const carried = { ...this.params() };
-    const week = this.week();
-    if (week && url.pathname === week.home)
-      Object.assign(carried, { apartment: week.slug, arrival: week.arrival });
-    if (week && url.pathname === week.page) carried['arrival'] = week.arrival;
     // Guests left at the usual two adults are not carried, and a link's own may be stale.
-    url.searchParams.delete('adults');
-    url.searchParams.delete('children');
-    for (const [name, value] of Object.entries(carried)) url.searchParams.set(name, value);
+    this.put(url.searchParams);
+    const week = this.week();
+    if (week && url.pathname === week.home) url.searchParams.set('apartment', week.slug);
+    if (week && [week.home, week.page].includes(url.pathname))
+      url.searchParams.set('arrival', week.arrival);
     this.season.mark(url.searchParams);
     return `${url.pathname}${url.search}${url.hash}`;
+  }
+
+  // Writes the group into a query in place of the one it names, where they differ.
+  put(query: URLSearchParams) {
+    for (const name of ['adults', 'child']) {
+      const values = [this.params()[name] ?? []].flat();
+      if (JSON.stringify(query.getAll(name)) === JSON.stringify(values)) continue;
+      query.delete(name);
+      for (const value of values) query.append(name, value);
+    }
   }
 
   // Holds the choice to the rooms, and the address to the choice once the page is shown.
   limit(rooms: Capacity[]) {
     this.rooms.set(rooms);
-    this.set(this.adults(), this.children());
+    this.set(this.adults(), this.ages());
     afterNextRender(() => this.keep(), { injector: this.injector });
   }
 
-  // Where no room asks for children, they are guests like the adults.
-  set(adults: number, children: number) {
-    const moved = this.asksChildren() ? 0 : children;
-    this.adults.set(Math.min(adults + moved, this.maxAdults()));
-    this.children.set(Math.min(children - moved, this.maxChildren()));
+  set(adults: number, ages: Age[]) {
+    this.adults.set(Math.min(adults, this.maxAdults()));
+    this.ages.set(ages.slice(0, this.maxChildren()));
     if (this.browser) this.keep();
+  }
+
+  // As many children as asked for: those named keep their ages, a new one has none yet.
+  count(children: number) {
+    const ages = this.ages();
+    this.set(
+      this.adults(),
+      Array.from({ length: children }, (_, i) => ages[i] ?? null),
+    );
+  }
+
+  age(index: number, age: Age) {
+    this.set(
+      this.adults(),
+      this.ages().map((one, i) => (i === index ? age : one)),
+    );
   }
 
   // The list is the default and needs nothing stored; the calendar is kept for 30 days, as the
@@ -149,9 +201,9 @@ export class Choice {
   }
 
   private read(url = this.location.path()) {
-    const { adults, children } = groupOf(this.query(url));
+    const { adults, ages } = groupOf(this.query(url));
     this.adults.set(adults);
-    this.children.set(children);
+    this.ages.set(ages);
   }
 
   query(url = this.location.path()) {
@@ -159,12 +211,6 @@ export class Choice {
   }
 
   private keep() {
-    replaceQuery(this.location, (params) => {
-      for (const name of ['adults', 'children'] as const) {
-        const value = this.params()[name];
-        if (value) params.set(name, value);
-        else params.delete(name);
-      }
-    });
+    replaceQuery(this.location, (params) => this.put(params));
   }
 }
