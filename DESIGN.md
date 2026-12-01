@@ -232,6 +232,20 @@ amounts can be compared down a column.
   reflows.
 - **Column:** content sits in a centred column of 72rem with a gutter of 1rem on a phone and 2rem
   from 48rem up. The hero photo and, later, the map run edge to edge up to 120rem.
+- **Side card:** an apartment's page, the booking step and the confirmation hold their card (the
+  booking panel or the stay's summary) in a 20rem column beside the content from 64rem up, 3rem
+  apart: at the full column 720 + 48 + 320 px, as wide as the home page's 1088 px. Below 64rem the
+  card follows the content. It keeps a phone's look at every width, 1rem inside and the phone's
+  sizes, so it is designed once, at 288 px of content. The panel's heading, "Choose a week" with the
+  season's name, stands above the card, as the free weeks' heading does; inside, the way to the
+  other season and the view's toggle share the first line. Where the panel spans the page, from
+  48rem to 64rem, it holds the weeks on the left and the guests, the total and the button on the
+  right.
+- **Cards on a phone:** below 48rem the cards on the page's ground (the free weeks' sheet, the
+  booking panel, a summary) run from one edge of the screen to the other, without corners or shadow,
+  and the headings above them keep the column's gutter. The hero's card lies over its photo and
+  stays a card. A desktop browser narrower than 48rem keeps a scrollbar's gutter beside such a card;
+  a phone keeps none.
 - **Hero:** the photo fills the first screen, the header lying over its top, which fades to the
   ground colour behind the header's text. The text is a white card near the bottom of the screen,
   1rem from the sides on a phone and with its left edge on the column's left edge and a width of up
@@ -267,7 +281,8 @@ downwards, so it reads as lying on the page rather than floating.
 ### Shadow Vocabulary
 
 - **Card** (`box-shadow: 0 1.5rem 3rem -1.5rem rgb(39 50 58 / 0.25)`): the hero card, the list's
-  sheet, the booking panel, an open menu. The booking bars have none: their accent sets them apart.
+  sheet, the booking panel, the stay's summary, an open menu; on a phone only the hero card and the
+  menu (see Cards on a phone). The booking bars have none: their accent sets them apart.
 - **Button hover** (`box-shadow: 0 0.5rem 1.25rem -0.5rem <accent>`): under a primary button while
   the pointer is on it.
 - **Control** (`box-shadow: 0 0.25rem 0.75rem -0.25rem rgb(39 50 58 / 0.35)`): under the white pills
@@ -328,7 +343,8 @@ downwards, so it reads as lying on the page rather than floating.
 - **Background:** white on the warm ground.
 - **Shadow Strategy:** the card shadow, see Elevation & Depth.
 - **Border:** none.
-- **Internal Padding:** 1.5rem 1.25rem on a phone; 2.25rem 2.5rem from 48rem up.
+- **Internal Padding:** the hero card 1.5rem 1.25rem on a phone, 2.25rem 2.5rem from 48rem up; a
+  side card 1.5rem 1rem at every width.
 - **A content page's note** (a quote that opens with an icon) is a sheet like the questions': white,
   no shadow, 1rem 1.25rem inside, its icon in soft ink beside the text.
 

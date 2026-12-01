@@ -163,10 +163,9 @@
     },
     "small": "{name} sleeps up to {guests}.",
     "from": "from {price} a week",
-    "week": "Week {stay}",
     "tax": {
-      "night": "Local tax: {guests} × {nights} nights × {amount}",
-      "stay": "Local tax: {guests} × {amount}"
+      "night": "{guests} × {nights} nights × {amount}",
+      "stay": "{guests} × {amount}"
     },
     "total": "Total",
     "book": "Continue to booking",

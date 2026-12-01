@@ -103,7 +103,7 @@ test(
     await expect(week).toHaveAttribute('aria-selected', 'true');
     const total = panel(page).locator('.outcome:visible .total');
     await expect(total.locator('div').nth(1)).toHaveText(
-      /Ortstaxe: 2 Erwachsene × 7 Nächte × €\s3,50\s*€\s49/,
+      /Ortstaxe\s*2 Erwachsene × 7 Nächte × €\s3,50\s*€\s49/,
     );
     await expect(total.locator('.sum dd')).toHaveText(euro(price + 49));
 
@@ -179,7 +179,7 @@ test(
     await pickCount(page, 'children', 1);
     await (await firstFree(page)).click();
     await expect(panel(page).locator('.outcome:visible .total')).toContainText(
-      'Tassa di soggiorno: 2 ospiti × 7 notti',
+      'Tassa di soggiorno 2 ospiti × 7 notti',
     );
   },
 );
@@ -523,7 +523,7 @@ test('the panel’s season button slides the other season in and keeps the guest
   await expect.poll(moves).toContainEqual(expect.stringMatching(/^[1-9][\d.]*px/));
   await expect(page.locator('html')).not.toHaveAttribute('data-season', before!);
   const after = await page.locator('html').getAttribute('data-season');
-  await expect(panel(page).locator(`#booking-season > [data-for=${after}]`)).toHaveText(label);
+  await expect(page.locator(`#booking-title [data-for=${after}]`)).toHaveText(label);
   await expect(page.locator('#adults')).toHaveText('3');
   await expect(button).toBeFocused();
 });
@@ -550,7 +550,7 @@ test('on a phone a bar leads to the panel while it is below the screen, with a w
   await expect(bar).toBeVisible();
   await expect(bar.locator('output:visible')).toHaveText(/ab €\s[\d.,]+ pro Woche/);
   await bar.getByRole('button', { name: 'Woche wählen' }).click();
-  await expect(panel(page).locator('h2')).toBeFocused();
+  await expect(page.locator('#booking-title')).toBeFocused();
   await expect(bar).toBeHidden();
   await (await firstFree(page)).click();
   await page.evaluate(() => scrollTo(0, 0));
@@ -565,15 +565,10 @@ test('on a phone a bar leads to the panel while it is below the screen, with a w
   await expect(book).toBeFocused();
   await expect(book).toHaveAttribute('href', /^\/de\/wohnungen\/laerche\/buchen\?arrival=/);
   await expect(bar).toBeHidden();
-  // The panel's foot, its total and button, as far from the screen's foot as from its left side.
+  // The panel's foot, its total and button, where the bar's foot was: 1rem above the screen's.
   await expect
-    .poll(() =>
-      panel(page).evaluate((box) => {
-        const { left, bottom } = box.getBoundingClientRect();
-        return innerHeight - bottom - left;
-      }),
-    )
-    .toBeCloseTo(0, 0);
+    .poll(() => panel(page).evaluate((box) => innerHeight - box.getBoundingClientRect().bottom))
+    .toBeCloseTo(16, 0);
   // Past the panel the footer's links stay uncovered.
   await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   expect(await panel(page).evaluate((box) => box.getBoundingClientRect().bottom)).toBeLessThan(0);
@@ -860,7 +855,7 @@ test('a linked week that has passed stays blocked, also in a full season', async
   // the panel's heading.
   await bar.locator('.bar-clear:visible').focus();
   await page.keyboard.press('Enter');
-  await expect(panel(page).locator('h2')).toBeFocused();
+  await expect(page.locator('#booking-title')).toBeFocused();
   await expect(page).not.toHaveURL(/arrival=/);
   // The home page: no row to choose, the bar says why, and its cross leads to the heading.
   await open(page, `${site}/de?apartment=laerche&arrival=${passed}`);
@@ -876,7 +871,7 @@ test('a linked week that has passed stays blocked, also in a full season', async
   await open(page, `${site}/de/wohnungen/laerche?arrival=${passed}`);
   await outcome.getByRole('button', { name: 'Gewählte Woche aufheben' }).focus();
   await page.keyboard.press('Enter');
-  await expect(panel(page).locator('h2')).toBeFocused();
+  await expect(page.locator('#booking-title')).toBeFocused();
   await expect(panel(page)).not.toHaveAttribute('data-blocked');
   await expect(page).not.toHaveURL(/arrival=/);
 });
@@ -1084,7 +1079,7 @@ test('a baby does not count towards an apartment’s guests or its tax', async (
   await expect(page.locator('.too-small')).toBeEmpty();
   await (await firstFree(page)).click();
   await expect(panel(page).locator('.outcome:visible .total div').nth(1)).toContainText(
-    'Ortstaxe: 4 Erwachsene × 7 Nächte',
+    'Ortstaxe 4 Erwachsene × 7 Nächte',
   );
   // A second baby is one more than Lärche takes, and Zirbe takes none.
   await pickCount(page, 'children', 2);

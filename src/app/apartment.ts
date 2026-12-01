@@ -72,7 +72,7 @@ type Fold = ReturnType<typeof fold>;
       <h1 class="headline">{{ apartment.name }}</h1>
       <!-- The panel stands beside the main part from 64rem; below, it follows the amenities, and
            the main part's blocks are the grid's own. -->
-      <div class="apartment-columns">
+      <div class="apartment-columns side-columns">
         <div class="apartment-main">
           @if (listing; as listing) {
             <ul class="facts">
@@ -271,24 +271,17 @@ type Fold = ReturnType<typeof fold>;
   `,
   styles: `
     @layer components {
-      /* The apartment page: from 64rem the pictures and the content on the left, the right column
-         free for the booking panel. */
       /* A fold's text ends at the fold's padding, as the house rules do. */
       .spartan-accordion-content-inner .prose > :last-child {
         margin-bottom: 0;
       }
 
-      /* One column on a phone, which nothing may widen: the panel's rows do not break. */
+      /* From 64rem the pictures and the content on the left, the panel on the right. */
       .apartment-columns {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2rem;
+        row-gap: 2rem;
         margin-top: 0.75rem;
 
         @media (min-width: 64rem) {
-          grid-template-columns: minmax(0, 1fr) 24rem;
-          column-gap: 3rem;
-
           > * {
             grid-column: 1;
           }

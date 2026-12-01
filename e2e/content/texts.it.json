@@ -146,10 +146,9 @@
     },
     "small": "{name} ospita fino a {guests}.",
     "from": "da {price} a settimana",
-    "week": "Settimana {stay}",
     "tax": {
-      "night": "Tassa di soggiorno: {guests} × {nights} notti × {amount}",
-      "stay": "Tassa di soggiorno: {guests} × {amount}"
+      "night": "{guests} × {nights} notti × {amount}",
+      "stay": "{guests} × {amount}"
     },
     "total": "Totale",
     "book": "Continua con la prenotazione",

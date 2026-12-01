@@ -11,7 +11,6 @@ const taken = [
   'content',
   'booking',
   'booking-title',
-  'booking-season',
   'ages-missing',
   'description',
   'amenities',
@@ -501,7 +500,6 @@ export const textsSchema = z.strictObject({
     // The apartment is too small for the chosen guests.
     small: text,
     from: text,
-    week: text,
     tax: z.strictObject({ night: text, stay: text }),
     total: text,
     book: text,

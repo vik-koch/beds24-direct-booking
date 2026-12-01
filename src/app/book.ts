@@ -91,7 +91,7 @@ const pairs = [
           <p class="spartan-field-error mt-6" role="alert">{{ failed }}</p>
         }
         <!-- One form for the answers and the summary, whose button sends it. -->
-        <form #element class="booking-step" method="post" [formRoot]="answers">
+        <form #element class="booking-step side-columns" method="post" [formRoot]="answers">
           <div class="answers">
             @for (question of questions; track question.key) {
               @let field = answers[question.key];
@@ -225,14 +225,10 @@ const pairs = [
       /* As on the apartment's page, the summary beside the form from 64rem, where it stays in view
          if the screen is tall enough; below, it ends the form with its button. */
       .booking-step {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2.5rem;
+        row-gap: 2.5rem;
         margin-top: 1.5rem;
 
         @media (min-width: 64rem) {
-          grid-template-columns: minmax(0, 1fr) 24rem;
-          column-gap: 3rem;
           align-items: start;
 
           .summary {
@@ -255,7 +251,6 @@ const pairs = [
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 1.25rem 1rem;
-        max-width: 36rem;
 
         > * {
           grid-column: 1 / -1;

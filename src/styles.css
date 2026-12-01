@@ -735,23 +735,40 @@
     padding-top: var(--space-section);
   }
 
-  /* A card on the page's ground: the hero's text, the free weeks, the booking panel and the
-     booking step's summary. */
+  /* A card: the hero's text, the free weeks, the booking panel and the summaries of the booking
+     step and the confirmation. On a phone those on the page's ground run edge to edge, past the
+     column's gutter; the hero's lies over its photo and stays a card. */
   :is(.hero-copy, .sheet, .panel, .summary) {
     border-radius: var(--radius-card);
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
   }
 
-  /* The booking panel's and the booking step's summary's content, further in from 48rem. */
-  :is(.panel, .summary-text) {
-    --inset: 1.25rem;
-    padding: 1.5rem var(--inset);
-
-    @media (min-width: 48rem) {
-      --inset: 2rem;
-      padding-block: 2rem;
+  @media (width < 48rem) {
+    :is(.sheet, .panel, .summary) {
+      margin-inline: -1rem;
+      border-radius: 0;
+      box-shadow: none;
     }
+  }
+
+  /* A page with a side card, the booking panel or a summary: from 64rem the card in a column of
+     its own beside the content. One column on a phone, which nothing may widen. */
+  .side-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: 64rem) {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      column-gap: 3rem;
+    }
+  }
+
+  /* The side cards' content, as far in as the column's on a phone, so that it lines up with the
+     page's headings there; the same at every width, as the side column is a phone's. */
+  :is(.panel, .summary-text) {
+    --inset: 1rem;
+    padding: 1.5rem var(--inset);
   }
 
   /* A part of such a card, apart from the one above by a line. A total's rows bring their own
