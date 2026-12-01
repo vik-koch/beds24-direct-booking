@@ -9,7 +9,7 @@ content. The application has no wording, no colour and no typeface of its own. T
 <!-- prettier-ignore -->
 | File | What it holds |
 |---|---|
-| `site.json` | The site's name and address, its languages in order as language tags, the apartments' slugs in their order, the seasons, the hero's features, the apartment page's rooms and amenities, the age up to which a guest is a child, the contact, the credits of the pages' pictures, the content pages and the header's and the footer's links. |
+| `site.json` | The site's name and address, its languages in order as language tags, the apartments' slugs in their order, the seasons, the hero's features, the apartment page's rooms and amenities, the age under which a child is a baby, the contact, the credits of the pages' pictures, the content pages and the header's and the footer's links. |
 | `apartments/<slug>.json` | One apartment: its Beds24 room ID, its name, its pictures and optionally its floor plan and its own pages. One file for each slug `site.json` lists, and no other. |
 | `texts.<tag>.json` | Everything one language says: the wording, the address parts and the anchors. One file per language listed in `site.json`, such as `texts.en-GB.json`. |
 | `pages/<key>.<tag>.md` | A content page in one language, such as `pages/faq.en-GB.md`: one file for each page and language `site.json` lists, and no other. |
@@ -37,11 +37,11 @@ content. The application has no wording, no colour and no typeface of its own. T
   [`site-map.md`](site-map.md)'s addresses, such as `wohnungen` for `apartments`; `anchors` are the
   home page's section anchors, also on an apartment's page for its map, never `top`, which is the
   page's top, nor an id the pages hold (`content`, `booking`, `booking-title`, `booking-season`,
-  `guests-note`, `description`, `amenities`, `map-more`, `month-…`). An apartment's slug is the same
-  in every language. Each content page has its address there too, by its key; no two pages share
-  one, and no two of the apartments' pages share one with each other or with `book`. A page whose
-  address a QR code prints, such as a guide's, keeps it: changing `paths.<key>` breaks every code
-  already printed.
+  `ages-missing`, `description`, `amenities`, `map-more`, `month-…`). An apartment's slug is the
+  same in every language. Each content page has its address there too, by its key; no two pages
+  share one, and no two of the apartments' pages share one with each other or with `book`. A page
+  whose address a QR code prints, such as a guide's, keeps it: changing `paths.<key>` breaks every
+  code already printed.
 - **A content page** is a page of text the deployment adds, such as the FAQ, the imprint or a guest
   guide: `site.json` lists its key in `pages`, each texts file gives its address under `paths.<key>`
   and the text of a link to it under `pages.<key>`, and `pages/<key>.<tag>.md` holds it in each
@@ -204,6 +204,13 @@ content. The application has no wording, no colour and no typeface of its own. T
   The room ID is the Beds24 room the apartment is, and the name is how the site calls it in every
   language.
 
+- **The babies** (`babies` in `site.json`, optional) are the children younger than `under`, such as
+  `{ "under": 2, "most": 1 }`: they do not count towards an apartment's guests or its tourist tax,
+  and at most `most` come along. An apartment's file may set its own number, `"babies": 0` for one
+  without room for a cot. Without the key every child counts. Beds24 knows no age: the site sends
+  the children who count and writes every child's age into the booking for the host
+  ([ADR 21](adr/0021-the-childrens-ages-in-an-info-item.md)).
+
 - **An apartment's pictures** (`pictures` in its file) are listed in the order the site shows them,
   at least one, each a `file` and its alternative text `alt` in each of the site's languages by tag.
   A picture is landscape or square, from 1:1 to 2:1 with 1% to spare either way. The file is in
@@ -278,12 +285,12 @@ content. The application has no wording, no colour and no typeface of its own. T
   its codes count as amenities.
 - **The booking panel** (`panel` in a texts file) is the wording of the apartment page's panel: the
   week, the guests, the total and the way on to booking. The same counts stand above the free-weeks
-  list. The optional `guestsNote` says who counts as a child and how babies are counted, and an
-  asterisk beside the children's count points to it: Beds24 knows no age, and where a child ends
-  depends on the place, usually on its tourist tax. Where no apartment asks Beds24 for children, the
-  counts ask only for guests. `small` (`{name}`, `{guests}`) says how many an apartment too small
-  for the chosen guests takes. The tax line takes `{guests}`, `{nights}` and `{amount}`; `adults`
-  has a `one` and an `other` form for it.
+  list. Each child has an age select: `age.label` is its accessible name (`{n}` counts the children
+  from 1), `age.placeholder` its text before an age is chosen, and `age.missing` the error once the
+  visitor goes on without one; the ages themselves are worded by the browser. `small` (`{name}`,
+  `{guests}`) says how many an apartment too small for the chosen guests takes, also where it takes
+  fewer babies than chosen. The tax line takes `{guests}`, `{nights}` and `{amount}`; `adults` has a
+  `one` and an `other` form for it.
 - **The booking step** (`book` in a texts file) labels Beds24's 16 guest fields under `fields`, each
   with the error for a field left empty (`missing`) and, for the first name, the surname, the e-mail
   and the phone, mobile and fax numbers, one for an answer of the wrong form (`invalid`): a name
