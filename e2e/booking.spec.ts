@@ -1012,9 +1012,9 @@ for (const width of [320, 1280])
     },
   );
 
-test('an apartment too small says how many it takes and does not book', async ({ page }) => {
+test('an apartment too small says why and does not book', async ({ page }) => {
   await openNext(page, '/de/wohnungen/laerche?adults=4&child=5');
-  await expect(page.locator('.too-small')).toHaveText('Lärche hat Platz für bis zu 4 Gäste.');
+  await expect(page.locator('.too-small')).toHaveText('Zu klein für 5 Gäste');
   const week = await firstFree(page);
   await week.click();
   const outcome = panel(page).locator('.outcome:visible');
@@ -1089,7 +1089,7 @@ test('a baby does not count towards an apartment’s guests or its tax', async (
   // A second baby is one more than Lärche takes, and Zirbe takes none.
   await pickCount(page, 'children', 2);
   await pickAge(page, 2, '0 Jahre');
-  await expect(page.locator('.too-small')).toHaveText('Lärche hat Platz für bis zu 4 Gäste.');
+  await expect(page.locator('.too-small')).toHaveText('Platz nur für ein Baby');
   await open(page, '/de/wohnungen/zirbe?child=0');
-  await expect(page.locator('.too-small')).toHaveText('Zirbe hat Platz für bis zu 2 Gäste.');
+  await expect(page.locator('.too-small')).toHaveText('Kein Platz für ein Baby');
 });

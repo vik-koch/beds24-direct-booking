@@ -66,18 +66,31 @@ for (const width of [1280, 320]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page, '/en?adults=3&child=5&child=8&child=1');
+    const headers = page.locator('.weeks-columns [role=columnheader]:not(:first-child)');
+    // The header names the apartment and its note once, for the cells below it.
+    await expect
+      .poll(() =>
+        headers.evaluateAll((all) => all.map((one) => one.ariaLabel!.replaceAll('\u00a0', ' '))),
+      )
+      .toEqual([
+        'Zirbe · Too small for 5 guests',
+        'Lärche · Too small for 5 guests',
+        'Ahorn · Up to 6 guests · 96 square metres',
+      ]);
     for (const season of ['shown', 'other']) {
       if (season === 'other') await toOtherSeason(page);
       // In its last week the shown season may have no week left to offer.
       if (await weeks(page).locator('.weeks-empty').count()) continue;
-      // On a phone each apartment's tab shows its own column.
+      // On a phone each apartment's tab shows its own column. A small one's weeks keep their
+      // price or "booked", and none can be chosen.
       for (const [index, small] of [true, true, false].entries()) {
         if (width < 768) await page.locator('.room-tabs label').nth(index).click();
         const cells = column(page, index);
-        if (small) {
-          await expect(cells.first()).toHaveText('too small');
-          await expect(cells.locator('.price')).toHaveCount(0);
-        } else await expect(cells.getByText('too small')).toHaveCount(0);
+        await expect(headers.nth(index).locator('.too-small:not(.invisible)')).toHaveText(
+          small ? ['Too small for 5 guests'] : [],
+        );
+        await expect(cells.first()).toHaveText(/^(booked|€[\d,.]+)$/);
+        if (small) await expect(cells.locator('.price')).toHaveCount(0);
       }
     }
     const cards = page.locator('.teaser-price');
@@ -86,9 +99,9 @@ for (const width of [1280, 320]) {
     await expect(cards.nth(2).locator(':scope > :visible')).toHaveText(
       /^ ?from €[\d,.]+ a week ?$/,
     );
-    // Such a cell is reached by keyboard and announced like a booked one, and neither Enter,
-    // Space nor a click chooses it or clears a chosen week. The next season, shown now, always
-    // has weeks. A phone shows one apartment at a time, and a change of tab clears the week.
+    // Such a cell is reached by keyboard and announced by its price or as booked, and neither
+    // Enter, Space nor a click chooses it or clears a chosen week. The next season, shown now,
+    // always has weeks. A phone shows one apartment at a time, and a change of tab clears the week.
     const wide = width >= 768;
     const chosen = column(page, 2, '.stay').first();
     if (wide) {
@@ -105,7 +118,7 @@ for (const width of [1280, 320]) {
     }
     const cell = page.locator(':focus');
     await expect(cell).toHaveAttribute('aria-colindex', '2');
-    await expect(cell).toHaveAccessibleName('too small');
+    await expect(cell).toHaveAccessibleName(/^(booked|€[\d,.]+)$/);
     for (const key of ['Enter', ' ']) await page.keyboard.press(key);
     await cell.click();
     await expect(cell).not.toHaveAttribute('aria-selected', 'true');
@@ -117,6 +130,42 @@ for (const width of [1280, 320]) {
     expect(axe.violations).toEqual([]);
   });
 }
+
+test('the note says why an apartment is too small, and the header keeps its height', async ({
+  page,
+}) => {
+  const headers = page.locator('.weeks-columns [role=columnheader]:not(:first-child)');
+  const notes = page.locator('.weeks-columns .too-small:not(.invisible)');
+  const height = async () => (await page.locator('.weeks-columns').boundingBox())!.height;
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, '/en');
+    const before = await height();
+    // A baby: Zirbe takes none.
+    await open(page, '/en?child=0');
+    await expect(notes).toHaveText(['No room for a baby']);
+    await expect(headers.first()).toHaveAttribute('aria-label', 'Zirbe · No room for a baby');
+    await expect(page.locator('.teaser-price').first()).toHaveText('No room for a baby');
+    expect(await height(), `${width} px`).toBe(before);
+    // Two babies: one more than any apartment takes.
+    await open(page, '/en?child=0&child=1');
+    await expect(notes).toHaveText([
+      'No room for a baby',
+      'Room for one baby only',
+      'Room for one baby only',
+    ]);
+    expect(await height(), `${width} px`).toBe(before);
+  }
+  // Four apartments with long names: the narrow columns wrap the note in the room kept for it.
+  for (const width of [320, 850, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, 'http://localhost:4002/it');
+    const before = await height();
+    await pickCount(page, 'adults', 3);
+    await expect(notes.first()).toHaveText('Troppo piccolo per 3 ospiti');
+    expect(await height(), `four at ${width} px`).toBe(before);
+  }
+});
 
 test('a week chosen in an apartment that becomes too small stays chosen as blocked', async ({
   page,
@@ -131,7 +180,8 @@ test('a week chosen in an apartment that becomes too small stays chosen as block
   // Too many guests: the week stays chosen, the bar says why and offers only the cross.
   await pickCount(page, 'children', 3);
   const chosen = column(page, 1, '[aria-selected=true]');
-  await expect(chosen).toHaveText('zu klein');
+  await expect(chosen).toHaveText(/^€\s[\d.,]+$/);
+  await expect(chosen.locator('.price')).toHaveCount(0);
   await expect(bar.locator('.bar-parts > span, output small')).toHaveText([
     'Lärche',
     'zu klein',

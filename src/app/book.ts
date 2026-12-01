@@ -36,7 +36,7 @@ import {
   restoreScript,
   type Answers,
 } from './answers';
-import { Choice, fits, seasonOf, taxed, taxFor, type Group } from './choice';
+import { Choice, seasonOf, taxed, taxFor, tooSmall, type Group } from './choice';
 import { heading } from './shell';
 import { Summary } from './summary';
 import { address, count, fill, isDay, LANGUAGE, TEXTS } from './texts';
@@ -459,12 +459,7 @@ export class Book {
       return this.texts.book.unavailable;
     if (Number.isNaN(this.price) || this.returned === 'taken') return this.texts.book.taken;
     if (group.ages.includes(null)) return this.texts.panel.age.missing;
-    if (limits && !fits(limits, this.slug, group))
-      return fill(this.texts.panel.small, {
-        name: this.name,
-        guests: this.count(this.texts.weeks.guests, limits.maxPeople),
-      });
-    return null;
+    return limits ? tooSmall(this.texts, this.language.tag, limits, this.slug, group) : null;
   }
 
   protected labelOf(question: Question) {

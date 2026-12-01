@@ -80,7 +80,14 @@
     },
     "taken": "bezet",
     "small": "te klein",
-    "smallFor": "Te klein voor {guests}",
+    "tooSmall": {
+      "guests": "Te klein voor {guests}",
+      "baby": "Geen plaats voor een baby",
+      "babies": {
+        "one": "Plaats voor slechts één baby",
+        "other": "Plaats voor slechts {count} baby's"
+      }
+    },
     "gone": "niet meer vrij",
     "apartment": "Appartement",
     "next": "Volgend seizoen: {season}",
@@ -143,7 +150,6 @@
       "placeholder": "Leeftijd?",
       "missing": "Kies de leeftijd van elk kind."
     },
-    "small": "{name} biedt plaats aan maximaal {guests}.",
     "from": "vanaf {price} per week",
     "tax": {
       "night": "{guests} × {nights} nachten × {amount}",

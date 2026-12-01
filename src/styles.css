@@ -830,7 +830,7 @@
     }
   }
 
-  /* An apartment too small for the chosen guests: on its card and in its panel. */
+  /* An apartment too small for the chosen guests: on its card, in its column and in its panel. */
   .too-small {
     display: flex;
     gap: 0.5rem;
@@ -1321,6 +1321,12 @@
       font-size: 0.875rem;
       font-weight: var(--font-weight-normal);
     }
+
+    /* The facts and the note keep their words whole; only the names need breaking. */
+    .stack {
+      justify-items: end;
+      hyphens: manual;
+    }
   }
 
   /* Every week starts on the same weekday, so the narrowest screens leave it out of the rows;
@@ -1448,18 +1454,6 @@
     /* A chosen week that cannot be booked, in the colours of a disabled button. */
     .booked.chosen & {
       background: var(--color-line);
-    }
-  }
-
-  /* Too small for the guests: the hint's icon tells it from a booked week. */
-  .taken.small {
-    display: inline-flex;
-    gap: 0.375rem;
-    padding-block: calc((var(--size-control-small) - 1lh + 1px) / 2)
-      calc((var(--size-control-small) - 1lh - 1px) / 2);
-
-    ng-icon {
-      --ng-icon__size: 1rem;
     }
   }
 
@@ -1750,7 +1744,6 @@
     .text-button,
     .plan-pill,
     .season-switch label,
-    .taken.small,
     .other-season > span,
     .facts li,
     .features li,

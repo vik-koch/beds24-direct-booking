@@ -12,8 +12,9 @@ import {
 import type { Tax } from '../beds24/client';
 import type { Capacity, FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
+import type { Texts } from '../content/schema';
 import { Season } from './season';
-import { isDay, replaceQuery } from './texts';
+import { count, fill, isDay, replaceQuery } from './texts';
 
 // A child's age, null until it is chosen.
 export type Age = number | null;
@@ -42,7 +43,7 @@ export function groupOf(query: URLSearchParams): Group {
 export const isBaby = (age: Age) => age !== null && age < (site.babies?.under ?? 0);
 const babiesOf = (ages: Age[]) => ages.filter(isBaby).length;
 // The babies an apartment takes beside its guests.
-const babiesIn = (slug: string) =>
+export const babiesIn = (slug: string) =>
   site.babies ? (site.apartments.find((one) => one.slug === slug)?.babies ?? site.babies.most) : 0;
 const mostBabies = Math.max(...site.apartments.map(({ slug }) => babiesIn(slug)));
 export const guestsOf = ({ adults, ages }: Group) => adults + ages.length - babiesOf(ages);
@@ -55,11 +56,22 @@ const viewIn = (cookies: string): View =>
 export const fits = (room: Capacity, slug: string, group: Group) =>
   guestsOf(group) <= room.maxPeople && babiesOf(group.ages) <= babiesIn(slug);
 
-// Whether a room may take the group once its unset ages are chosen: each a baby while the room
+// Why a room cannot take the group, in the texts' words, or null if it takes it.
+export function tooSmall(texts: Texts, tag: string, room: Capacity, slug: string, group: Group) {
+  const counted = count(tag);
+  const { guests, tooSmall } = texts.weeks;
+  if (guestsOf(group) > room.maxPeople)
+    return fill(tooSmall.guests, { guests: counted(guests, guestsOf(group)) });
+  const most = babiesIn(slug);
+  if (babiesOf(group.ages) <= most) return null;
+  return most ? counted(tooSmall.babies, most) : tooSmall.baby;
+}
+
+// The group as a room may take it once its unset ages are chosen: each a baby while the room
 // takes more of them.
-export const mayFit = (room: Capacity, slug: string, { adults, ages }: Group) => {
+export const atBest = (slug: string, { adults, ages }: Group): Group => {
   let spare = babiesIn(slug) - babiesOf(ages);
-  return fits(room, slug, { adults, ages: ages.map((age) => age ?? (spare-- > 0 ? 0 : null)) });
+  return { adults, ages: ages.map((age) => age ?? (spare-- > 0 ? 0 : null)) };
 };
 
 // Those who pay the tourist tax: the adults, and the children who count where a room counts them

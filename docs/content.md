@@ -288,9 +288,9 @@ content. The application has no wording, no colour and no typeface of its own. T
   list. Each child has an age select: `age.label` is its accessible name (`{n}` counts the children
   from 1, and the label needs it once), `age.placeholder` its text before an age is chosen, and
   `age.missing` the error once the visitor goes on without one; the ages themselves are worded by
-  the browser. `small` (`{name}`, `{guests}`) says how many an apartment too small for the chosen
-  guests takes, also where it takes fewer babies than chosen. The tax line takes `{guests}`,
-  `{nights}` and `{amount}`; `adults` has a `one` and an `other` form for it.
+  the browser. An apartment too small for the chosen guests says why in the words of the free weeks'
+  `tooSmall`. The tax line takes `{guests}`, `{nights}` and `{amount}`; `adults` has a `one` and an
+  `other` form for it.
 - **The booking step** (`book` in a texts file) labels Beds24's 16 guest fields under `fields`, each
   with the error for a field left empty (`missing`) and, for the first name, the surname, the e-mail
   and the phone, mobile and fax numbers, one for an answer of the wrong form (`invalid`): a name
@@ -339,11 +339,13 @@ content. The application has no wording, no colour and no typeface of its own. T
   (a dated season such as "Winter 2026/27"), `{count}` (the guests, with a `one` and an `other`
   form) and `{amount}` (the tourist tax as money). `note` says what the week's price includes, since
   that is how a deployment sets up its Beds24 prices; the tax follows it as `tax.night` or
-  `tax.stay`, by Beds24's upsell item. `small` stands in the cells of an apartment too small for the
-  chosen guests and in place of the price in a chosen week's bar, and `smallFor` (`{guests}`) on its
-  card. `gone` stands in place of the price in the bar of a chosen week that has been booked or has
-  passed since. The apartments' order in the list is their order in `site.json`; their guests, size,
-  prices and tax come from Beds24.
+  `tax.stay`, by Beds24's upsell item. `tooSmall` says why an apartment is too small for the chosen
+  guests, in its column's header, on its card, in its panel and on the booking step: `guests`
+  (`{guests}`) for too many of them, `baby` where it takes none, and `babies` (`{count}`, with a
+  `one` and an `other` form) where it takes fewer than chosen. `small` stands in place of the price
+  in the bar of a chosen week of such an apartment. `gone` stands in place of the price in the bar
+  of a chosen week that has been booked or has passed since. The apartments' order in the list is
+  their order in `site.json`; their guests, size, prices and tax come from Beds24.
 - **A picture** is a file in `pictures/` with an optional `credit`: its title, author, source
   address and licence with its address, and optionally what was changed: `changes` lists `cropped`,
   `scaled` or both, and each language's texts name them under `credits.changes`. The picture credits
