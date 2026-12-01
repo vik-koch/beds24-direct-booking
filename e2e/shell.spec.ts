@@ -685,6 +685,28 @@ test('on the home page the site name scrolls to its top without a load, and Back
   expect(await page.evaluate(() => 'kept' in window)).toBe(true);
 });
 
+test('a page opened after a jump within the home page shows its top in its first frame', async ({
+  page,
+}) => {
+  await page.goto('/en');
+  await expect(page.locator('html')).toHaveAttribute('data-started');
+  await page.getByRole('link', { name: 'See the free weeks' }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    const tops: number[] = [];
+    const sample = () => {
+      if (document.querySelector('h1')?.textContent === 'Imprint') tops.push(scrollY);
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    Object.assign(window, { tops });
+  });
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Imprint' }).click();
+  const tops = () => page.evaluate(() => (window as unknown as { tops: number[] }).tops);
+  await expect.poll(async () => (await tops()).length).toBeGreaterThan(30);
+  expect(new Set(await tops())).toEqual(new Set([0]));
+});
+
 test('a page whose end never arrives is still shown', async ({ page }) => {
   await page.route('**/en', async (route) => {
     const response = await route.fetch();
