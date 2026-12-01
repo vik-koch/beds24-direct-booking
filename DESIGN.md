@@ -337,8 +337,9 @@ downwards, so it reads as lying on the page rather than floating.
   variants: the **pill** (999px corners, an edge all round) for the guests' counts and ages, which
   open a list, 44 px at the free weeks' top and 34 px in the booking panel; and the **field** (44
   px, a white rectangle on the ground with a line below it) for the booking step's text, e-mail,
-  phone, select, date, time and text area. The tick box is a 1.5rem square with straight corners and
-  an edge all round. The apartment tabs have no edge: their names mark them.
+  phone, select, date, time and text area; the text area is two lines high at first and grows with
+  its text. The tick box is a 1.5rem square with straight corners and an edge all round. The
+  apartment tabs have no edge: their names mark them.
 - **Icons** come from one set with round line ends, at 1.375rem beside text: Lucide, the set
   spartan/ui's components use, at its stroke width of 2. Beside text (facts, features, rooms,
   amenities, hints) they are in soft ink, so the prose has less black; in a control they take its

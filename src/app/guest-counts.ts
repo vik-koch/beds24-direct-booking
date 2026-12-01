@@ -147,7 +147,7 @@ class AgeError {
         background: var(--color-surface);
         transition: border-color 0.2s;
 
-        &:hover {
+        &:is(:hover, :focus-within) {
           border-color: var(--color-accent);
         }
 
