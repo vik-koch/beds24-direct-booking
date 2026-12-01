@@ -466,7 +466,8 @@ text button.
   in as many lines as their names need. A tab is at least as wide as the longest word in the names,
   up to half the row: three short names share a row at 320 px, three long ones stand two and one,
   and four stand two by two until all four fit in one row, never three and one. A word longer than
-  half the row is hyphenated in its tab. The chosen tab is filled with ink, its colours changing
+  half the row is hyphenated in its tab. Under the pointer an unchosen tab's edge takes the accent;
+  the focus lands only on the chosen one. The chosen tab is filled with ink, its colours changing
   over 0.2 s like a price's hover tint. A change of tab clears the chosen week. Without the
   application the tabs are not shown and the sheet scrolls sideways instead.
 - **The other season:** the text button above the list. The next season's rows slide in from the

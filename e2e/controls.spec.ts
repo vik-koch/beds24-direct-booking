@@ -61,22 +61,22 @@ test('every control’s edge reaches 3:1 against what it stands on, in both seas
   page,
 }) => {
   const sites = [
-    { home: '/en', apartment: '/en/apartments/ahorn', book: 'book' },
+    { home: '/en', apartment: '/en/apartments/ahorn', book: 'book', seasons: ['winter', 'summer'] },
     {
       home: 'http://localhost:4002/it',
       apartment: 'http://localhost:4002/it/appartamenti/castagno',
       book: 'prenota',
+      seasons: ['summer'],
     },
   ];
-  for (const { home, apartment, book } of sites) {
+  for (const { home, apartment, book, seasons } of sites) {
     const paths = [home, apartment, await step(page, apartment, book)];
     for (const path of paths)
-      for (const season of ['winter', 'summer'])
+      for (const season of seasons)
         for (const width of [320, 1280]) {
           await page.goto(`${path}${path.includes('?') ? '&' : '?'}season=${season}`);
           await expect(page.locator('html')).toHaveAttribute('data-started', '');
-          // The second site has summer only, which a winter link shows too: measured once.
-          if ((await page.locator('html').getAttribute('data-season')) !== season) continue;
+          await expect(page.locator('html')).toHaveAttribute('data-season', season);
           await phoneWidth(page, width, 800);
           const found = await edges(page);
           const place = `${path} in ${season} at ${width}`;

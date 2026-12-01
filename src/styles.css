@@ -1194,9 +1194,10 @@
         color 0.2s;
     }
 
+    /* The accent edge only under the pointer: the focus lands on the chosen tab, which ink fills. */
     @media (hover: hover) {
       :not(:checked) + span:hover {
-        background: var(--color-ground);
+        border-color: var(--color-accent);
       }
     }
 
