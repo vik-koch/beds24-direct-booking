@@ -11,6 +11,7 @@ const taken = [
   'content',
   'booking',
   'booking-title',
+  'booking-season',
   'ages-missing',
   'description',
   'amenities',

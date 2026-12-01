@@ -223,10 +223,11 @@ const pairs = [
   styles: `
     @layer components {
       /* As on the apartment's page, the summary beside the form from 64rem, where it stays in view
-         if the screen is tall enough; below, it ends the form with its button. */
+         if the screen is tall enough; below, it ends the form with its button. 1.25rem below the
+         title, so that it stands level with the apartment page's panel. */
       .booking-step {
         row-gap: 2.5rem;
-        margin-top: 1.5rem;
+        margin-top: 1.25rem;
 
         @media (min-width: 64rem) {
           align-items: start;

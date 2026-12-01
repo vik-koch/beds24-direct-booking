@@ -524,7 +524,9 @@ test('the panel’s season button slides the other season in and keeps the guest
   await expect(page.locator('html')).not.toHaveAttribute('data-season', before!);
   const after = await page.locator('html').getAttribute('data-season');
   await expect(panel(page).locator(`.panel-season[data-for=${after}]`)).toBeVisible();
-  await expect(button.locator('span:visible')).not.toHaveText(label);
+  await expect(button.locator(`[data-for=${after}]`)).not.toHaveText(label);
+  // The section is named by its heading and the season it shows.
+  await expect(page.locator('#booking')).toHaveAccessibleName(`Woche wählen ${label}`);
   await expect(page.locator('#adults')).toHaveText('3');
   await expect(button).toBeFocused();
 });
@@ -595,10 +597,10 @@ test('a week in the address is shown at the first paint, before the application 
   await (await firstFree(page)).click();
   await expect(page).not.toHaveURL(/season=/);
   const stay = await chosen(page).locator('xpath=..').locator('[role=rowheader]').innerText();
-  // On a tall tablet the panel is in view already, and the bar would cover it.
+  // On a tall tablet the panel's card is in view already, and the bar would cover it.
   for (const [width, height, barShown] of [
     [375, 700, true],
-    [820, 1180, false],
+    [820, 1280, false],
     [1280, 700, false],
   ] as const) {
     const fresh = await browser.newPage({ viewport: { width, height } });

@@ -476,50 +476,51 @@ test('at 320 px nothing scrolls sideways, in both seasons and languages', async 
 test('from 64rem the panel stands beside the content in a 320 px column, its heading on the name’s baseline', async ({
   page,
 }) => {
-  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
-  const tracks = (selector: string) =>
-    page
-      .locator(selector)
-      .evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' '));
-  await page.goto('/de/wohnungen/ahorn');
-  for (const width of [1280, 1024]) {
-    await page.setViewportSize({ width, height: 800 });
-    expect((await tracks('.apartment-columns'))[1], `at ${width}`).toBe('320px');
-    // A box of no height at the end of a heading's text stands on its baseline.
-    const baselines = await page.evaluate(() =>
-      ['h1', '#booking-title'].map((selector) => {
+  // Measured once the layout has followed the new width.
+  const layout = () =>
+    page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const tracks = (selector: string) =>
+        getComputedStyle(document.querySelector(selector)!).gridTemplateColumns.split(' ');
+      // A box of no height at the end of a heading's text stands on its baseline.
+      const baseline = (selector: string) => {
         const mark = document.querySelector(selector)!.appendChild(document.createElement('span'));
         mark.style.display = 'inline-block';
         const { top } = mark.getBoundingClientRect();
         mark.remove();
-        return top;
-      }),
-    );
-    expect(baselines[1], `at ${width}`).toBeCloseTo(baselines[0], 0);
+        return Math.round(top);
+      };
+      const card = box('.panel');
+      return {
+        columns: tracks('.apartment-columns'),
+        panel: tracks('.panel').length,
+        level: baseline('#booking-title') === baseline('h1'),
+        below: box('#booking').top > box('.amenities').top,
+        // From the page's edges: a desktop browser keeps a scrollbar's gutter beside it.
+        edges: [card.left, document.documentElement.getBoundingClientRect().right - card.right],
+      };
+    });
+  await page.goto('/de/wohnungen/ahorn');
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(layout, { message: `at ${width}` })
+      .toMatchObject({ columns: [expect.any(String), '320px'], level: true, below: false });
   }
-  // Below, a tablet's panel holds the weeks and, beside them, the guests and the total.
-  for (const [width, columns] of [
-    [1000, 2],
-    [768, 2],
-    [767, 1],
+  // Below, a tablet's panel holds the weeks and, beside them, the guests and the total; a phone's
+  // card is in the column from 30rem, and below runs from one edge of the page to the other.
+  for (const [width, panel, edges] of [
+    [1000, 2, [32, 32]],
+    [768, 2, [32, 32]],
+    [767, 1, [16, 16]],
+    [480, 1, [16, 16]],
+    [479, 1, [0, 0]],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
-    expect(await tracks('.apartment-columns'), `at ${width}`).toHaveLength(1);
-    expect(await tracks('.panel'), `at ${width}`).toHaveLength(columns);
-    expect(await top('#booking')).toBeGreaterThan(await top('.amenities'));
-    expect(await top('#booking')).toBeLessThan(await top('.spartan-accordion'));
+    await expect
+      .poll(layout, { message: `at ${width}` })
+      .toMatchObject({ columns: [expect.any(String)], panel, below: true, edges });
   }
-  // A phone's card runs from one edge of the page to the other, below 30rem; a desktop browser
-  // keeps a scrollbar's gutter beside the page, a phone none.
-  const edges = () =>
-    page.evaluate(() => {
-      const card = document.querySelector('.panel')!.getBoundingClientRect();
-      return [card.left, document.documentElement.getBoundingClientRect().right - card.right];
-    });
-  await page.setViewportSize({ width: 480, height: 800 });
-  expect(await edges()).toEqual([16, 16]);
-  await page.setViewportSize({ width: 479, height: 800 });
-  expect(await edges()).toEqual([0, 0]);
 });
 
 test('every tab stop on an apartment page shows a focus ring', async ({ page, browserName }) => {

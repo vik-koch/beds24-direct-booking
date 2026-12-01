@@ -44,7 +44,7 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
          other; from 64rem the stay beside the others. */
       .confirmation {
         row-gap: 2.5rem;
-        margin-top: 1.5rem;
+        margin-top: 1.25rem;
 
         @media (min-width: 64rem) {
           grid-template-rows: auto 1fr;

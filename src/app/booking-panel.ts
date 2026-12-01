@@ -93,9 +93,13 @@ const shownMonths = new InjectionToken('booking panel months', {
     }),
   ],
   template: `
-    <!-- The season is named by the header's switch, the month and the other season's button. -->
-    <section id="booking" aria-labelledby="booking-title">
+    <!-- The season is shown by the header's switch, the month and the other season's button; the
+         section's name says it. -->
+    <section id="booking" aria-labelledby="booking-title booking-season">
       <h2 id="booking-title" tabindex="-1">{{ texts.panel.title }}</h2>
+      @if (shownSeason(); as shown) {
+        <span id="booking-season" hidden>{{ dated(shown) }}</span>
+      }
       <div class="panel" [attr.data-blocked]="blocked() ? '' : null">
         @if (weeks && limits) {
           <div class="panel-line">
@@ -401,12 +405,6 @@ const shownMonths = new InjectionToken('booking panel months', {
           position: sticky;
           top: min(5.5rem, 100dvh - var(--height, 0px) - 1rem);
         }
-      }
-
-      /* So that the card starts level with the booking step's summary, which stands 1.5rem below
-         the page's title: the heading shares the title's baseline. */
-      #booking-title {
-        margin-bottom: 1.25rem;
       }
 
       .panel {
@@ -893,7 +891,8 @@ export class BookingPanel {
       const script = this.document.createElement('script');
       script.textContent =
         '{let b=document.querySelector(".booking-bar");' +
-        'if(b&&document.getElementById("booking").getBoundingClientRect().top<innerHeight)b.hidden=true}';
+        'let p=document.querySelector("#booking .panel");' +
+        'if(b&&p.getBoundingClientRect().top<innerHeight)b.hidden=true}';
       this.document.body.appendChild(script);
     }
     const destroyRef = inject(DestroyRef);
@@ -994,6 +993,12 @@ export class BookingPanel {
       0,
     );
   }
+
+  protected readonly shownSeason = computed(() =>
+    this.weeks?.seasons[0].years
+      ? this.weeks.seasons.find(({ name }) => name === this.season.current())
+      : undefined,
+  );
 
   protected dated(season: SeasonWeeks) {
     const name = this.texts.seasons[season.name]!;
