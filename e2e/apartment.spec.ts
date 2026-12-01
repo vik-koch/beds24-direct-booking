@@ -496,6 +496,7 @@ test('from 64rem the panel stands beside the content in a 320 px column, its hea
         panel: tracks('.panel').length,
         level: baseline('#booking-title') === baseline('h1'),
         below: box('#booking').top > box('.amenities').top,
+        beforeRules: box('#booking').top < box('.spartan-accordion').top,
         // From the page's edges: a desktop browser keeps a scrollbar's gutter beside it.
         edges: [card.left, document.documentElement.getBoundingClientRect().right - card.right],
       };
@@ -517,9 +518,13 @@ test('from 64rem the panel stands beside the content in a 320 px column, its hea
     [479, 1, [0, 0]],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
-    await expect
-      .poll(layout, { message: `at ${width}` })
-      .toMatchObject({ columns: [expect.any(String)], panel, below: true, edges });
+    await expect.poll(layout, { message: `at ${width}` }).toMatchObject({
+      columns: [expect.any(String)],
+      panel,
+      below: true,
+      beforeRules: true,
+      edges,
+    });
   }
 });
 

@@ -597,9 +597,11 @@ test('a week in the address is shown at the first paint, before the application 
   await (await firstFree(page)).click();
   await expect(page).not.toHaveURL(/season=/);
   const stay = await chosen(page).locator('xpath=..').locator('[role=rowheader]').innerText();
-  // On a tall tablet the panel's card is in view already, and the bar would cover it.
+  // On a tall tablet the panel's card is in view already, and the bar would cover it; a little
+  // lower, only its heading is, and the bar shows.
   for (const [width, height, barShown] of [
     [375, 700, true],
+    [820, 1180, true],
     [820, 1280, false],
     [1280, 700, false],
   ] as const) {
