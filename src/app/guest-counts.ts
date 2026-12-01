@@ -79,7 +79,15 @@ class AgeError {
             <hlm-select-trigger [buttonId]="id" class="w-full justify-end" [aria-invalid]="unset">
               <span class="years">
                 @if (age === null) {
-                  {{ texts.panel.age.placeholder }}
+                  <!-- Where an age's unit starts, and further left where it needs the room. -->
+                  <span class="before-unit" aria-hidden="true">
+                    @for (part of beforeUnit; track $index) {
+                      <span [class]="part.type === 'integer' ? 'number' : 'unit'">{{
+                        part.value
+                      }}</span>
+                    }
+                  </span>
+                  <span class="placeholder">{{ texts.panel.age.placeholder }}</span>
                 } @else {
                   <ng-container [ngTemplateOutlet]="parts" [ngTemplateOutletContext]="{ age }" />
                 }
@@ -102,7 +110,7 @@ class AgeError {
     <!-- An age's number stands out from its unit, in the order the language writes them. -->
     <ng-template #parts let-age="age">
       @for (part of unit.formatToParts(age); track $index) {
-        <span [class.unit]="part.type !== 'integer'">{{ part.value }}</span>
+        <span [class]="part.type === 'integer' ? 'number' : 'unit'">{{ part.value }}</span>
       }
     </ng-template>
     @if (missing()) {
@@ -159,10 +167,8 @@ class AgeError {
         }
       }
 
-      /* A child's age: only its value, so every one is as wide as the widest, "17 years", and a
-         chosen age moves nothing. */
       /* A child's age: only its value, at the pill's start, and every pill as wide as the widest
-         age, "17 Jahre", so a chosen one moves nothing. */
+         age, so that choosing one does not move the pills beside it. */
       .count.age {
         flex: none;
         width: 7.25rem;
@@ -177,18 +183,44 @@ class AgeError {
       .years {
         display: flex;
         flex: 1;
+        justify-content: flex-start;
+        min-width: 0;
         white-space: nowrap;
 
-        :not(.unit) {
-          min-width: 2ch;
+        /* As wide as two digits of the font: a zero-height line of them after it, which leaves
+           its baseline, by which the trigger aligns, to the number. */
+        .number {
           text-align: end;
           font-variant-numeric: tabular-nums;
+
+          &::after {
+            content: '00';
+            display: block;
+            height: 0;
+            overflow: hidden;
+            visibility: hidden;
+          }
         }
 
         /* A flex row drops the template's spaces, not the language's own. */
         .unit {
           font-weight: var(--font-weight-normal);
           white-space: pre;
+        }
+
+        /* It gives way first, and a placeholder longer than the whole pill is cut. */
+        .before-unit {
+          display: flex;
+          flex-shrink: 100;
+          min-width: 0;
+          overflow: hidden;
+          visibility: hidden;
+        }
+
+        .placeholder {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
       }
 
@@ -303,6 +335,11 @@ export class GuestCounts {
     unitDisplay: 'long',
   });
   protected readonly years = (age: number) => this.unit.format(age);
+  // What stands before a two-digit age's unit.
+  protected readonly beforeUnit = this.unit.formatToParts(10).slice(
+    0,
+    this.unit.formatToParts(10).findIndex((part) => part.type === 'unit'),
+  );
 
   protected range(from: number, to: number) {
     return Array.from({ length: to - from + 1 }, (_, i) => from + i);

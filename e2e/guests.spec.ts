@@ -229,7 +229,7 @@ test('each child has an age select, and a baby does not count towards the guests
   await pickCount(page, 'children', 2);
   // Both unset, each named for its child; the address keeps them unset.
   const ages = page.locator('.guest-bar .age button');
-  await expect(ages).toHaveText(['Age?', 'Age?']);
+  await expect(ages).toHaveText(['Age?', 'Age?'], { useInnerText: true });
   await expect(ages.nth(0)).toHaveAccessibleName('Age of child 1');
   await expect(ages.nth(1)).toHaveAccessibleName('Age of child 2');
   await expect(page).toHaveURL(/\?adults=4&child=&child=$/);
@@ -283,10 +283,11 @@ test('at 320 px two ages stand side by side and the bar does not scroll sideways
   // Each age in the list stands under the pill's, and the list is as wide as the pill.
   const option = page.getByRole('option', { name: '17 Jahre', exact: true });
   const first = async (locator: Locator) => (await locator.locator('.years').boundingBox())!;
-  expect((await first(option)).x).toBe((await first(ages.nth(1))).x);
-  expect((await page.locator('.spartan-select-content').boundingBox())!.width).toBe(
-    (await ages.nth(1).locator('button').boundingBox())!.width,
-  );
+  // Polled, while the list may still be placed.
+  await expect.poll(async () => (await first(option)).x).toBe((await first(ages.nth(1))).x);
+  await expect
+    .poll(async () => (await page.locator('.spartan-select-content').boundingBox())!.width)
+    .toBe((await ages.nth(1).locator('button').boundingBox())!.width);
   await option.click();
   await expect(ages.nth(1).locator('button')).toHaveText('17 Jahre');
   expect(await place()).toEqual(before);

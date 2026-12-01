@@ -159,12 +159,16 @@ test(
     // Fewer children keep the ages of those left, and more start unset.
     await pickCount(page, 'children', 1);
     await pickCount(page, 'children', 2);
-    await expect(page.locator('.age button')).toHaveText(['Alter?', 'Alter?']);
+    await expect(page.locator('.age button')).toHaveText(['Alter?', 'Alter?'], {
+      useInnerText: true,
+    });
     await pickCount(page, 'children', 0);
     await pickCount(page, 'children', 3);
     await pickAge(page, 2, '9 Jahre');
     await pickCount(page, 'children', 2);
-    await expect(page.locator('.age button')).toHaveText(['Alter?', '9 Jahre']);
+    await expect(page.locator('.age button')).toHaveText(['Alter?', '9 Jahre'], {
+      useInnerText: true,
+    });
     await expect(page.locator('#children')).toHaveAccessibleName('Kinder');
     await expect(page.locator('#child-2')).toHaveAccessibleName('Alter von Kind 2');
 
