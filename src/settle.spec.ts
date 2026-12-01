@@ -156,6 +156,23 @@ describe('the timer that settles payments', () => {
     expect(await marks(session)).toHaveProperty('recorded', '1');
   });
 
+  it('sends the confirmation of a mark Stripe saved but whose answer was lost', async () => {
+    const { booking, session } = await checkout();
+    await pay(session);
+    later(42);
+    const real = globalThis.fetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const answer = await real(url, init);
+      return String(init?.body).includes('metadata%5Brecorded%5D')
+        ? new Response(null, { status: 500 })
+        : answer;
+    });
+    await settle();
+    await settle();
+    expect(saved(booking).invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
+    expect(saved(booking).notified).toBe(1);
+  });
+
   it('logs a paid booking whose room has no page', async () => {
     const { booking, session } = await checkout(1);
     await pay(session);

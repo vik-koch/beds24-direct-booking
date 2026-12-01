@@ -78,8 +78,18 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
   try {
     await markSession(id, 'recorded', booking);
   } catch (error) {
-    failed(error, `booking ${booking} is confirmed; the timer marks it and sends its confirmation`);
-    return booked;
+    // Stripe may have saved a mark whose answer was lost: no later try sends a marked one's e-mail.
+    const read = await readSession(id).catch(() => null);
+    if (!read?.metadata['recorded']) {
+      failed(
+        error,
+        read
+          ? `booking ${booking} is confirmed; the timer marks it and sends its confirmation`
+          : `booking ${booking} is confirmed: if its session in Stripe has the metadata ` +
+              '`recorded`, send its confirmation from Beds24',
+      );
+      return booked;
+    }
   }
   unmarked.delete(id);
   await sendConfirmation(booking).catch((error: unknown) =>
