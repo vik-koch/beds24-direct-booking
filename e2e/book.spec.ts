@@ -419,7 +419,7 @@ test('a child without an age is asked for, and the server books no such stay', a
 test('more guests than the apartment takes are named on the booking step', async ({ page }) => {
   const arrival = await weekOf(page, '/en/apartments/zirbe', 'free');
   await page.goto(`/en/apartments/zirbe/book?arrival=${arrival}&adults=3`);
-  await expect(page.locator('main p').first()).toHaveText('Zirbe sleeps up to 2 guests.');
+  await expect(page.locator('main p').first()).toHaveText('Too small for 3 guests');
   await expect(page.getByRole('link', { name: 'Back to Zirbe' })).toHaveAttribute(
     'href',
     `/en/apartments/zirbe?arrival=${arrival}&adults=3#booking`,

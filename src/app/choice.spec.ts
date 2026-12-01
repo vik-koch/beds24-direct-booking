@@ -1,7 +1,8 @@
 import { Location } from '@angular/common';
 import { provideLocationMocks, SpyLocation } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
-import { Choice, fits, groupOf, guestsOf, taxed } from './choice';
+import texts from '../content/generated/texts.en';
+import { atBest, Choice, fits, groupOf, guestsOf, taxed, tooSmall } from './choice';
 import { Season } from './season';
 
 const at = (url: string) => {
@@ -55,6 +56,21 @@ describe('Choice', () => {
     expect(fits({ ...family, maxPeople: 3 }, 'laerche', group)).toBe(false);
     expect(fits(family, 'laerche', { adults: 2, ages: [0, 1] })).toBe(false);
     expect(fits(twin, 'zirbe', { adults: 2, ages: [0] })).toBe(false);
+  });
+
+  it('says why an apartment is too small: too many guests first, then its babies', () => {
+    const small = (room: typeof twin, slug: string, adults: number, ages: number[]) =>
+      tooSmall(texts, 'en', room, slug, { adults, ages })?.replaceAll('\u00a0', ' ') ?? null;
+    expect(small(twin, 'zirbe', 3, [0])).toBe('Too small for 3 guests');
+    expect(small(twin, 'zirbe', 2, [0])).toBe('No room for a baby');
+    expect(small(family, 'laerche', 2, [0, 1])).toBe('Room for one baby only');
+    expect(small(family, 'laerche', 2, [0, 5])).toBe(null);
+    // An unset age is a baby while the room takes one.
+    expect(atBest('laerche', { adults: 2, ages: [null, null] })).toEqual({
+      adults: 2,
+      ages: [0, null],
+    });
+    expect(atBest('zirbe', { adults: 2, ages: [null] })).toEqual({ adults: 2, ages: [null] });
   });
 
   it('offers as many children as the largest room takes beside the adults, and a baby', () => {

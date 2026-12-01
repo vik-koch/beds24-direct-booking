@@ -97,7 +97,11 @@
     },
     "taken": "booked",
     "small": "too small",
-    "smallFor": "Too small for {guests}",
+    "tooSmall": {
+      "guests": "Too small for {guests}",
+      "baby": "No room for a baby",
+      "babies": { "one": "Room for one baby only", "other": "Room for {count} babies only" }
+    },
     "gone": "no longer free",
     "apartment": "Apartment",
     "next": "Next season: {season}",
@@ -160,7 +164,6 @@
       "placeholder": "Age?",
       "missing": "Please choose each child’s age."
     },
-    "small": "{name} sleeps up to {guests}.",
     "from": "from {price} a week",
     "tax": {
       "night": "{guests} × {nights} nights × {amount}",

@@ -444,9 +444,15 @@ export const textsSchema = z.strictObject({
     guests: z.strictObject({ one: text, other: text }),
     size: z.strictObject({ shown: text, spoken: text }),
     taken: text,
-    // An apartment too small for the chosen guests: in its cells, and on its card.
+    // In a bar, in place of the price: a chosen week of an apartment too small for the guests.
     small: text,
-    smallFor: text,
+    // Why an apartment is too small for the guests: too many of them ({guests}), no room for a
+    // baby, or for no more than {count} babies.
+    tooSmall: z.strictObject({
+      guests: text.refine((value) => value.split('{guests}').length === 2, 'needs {guests} once'),
+      baby: text,
+      babies: z.strictObject({ one: text, other: text }),
+    }),
     // In a bar, in place of the price: a chosen week booked or passed since.
     gone: text,
     apartment: text,
@@ -497,8 +503,6 @@ export const textsSchema = z.strictObject({
       placeholder: text,
       missing: text,
     }),
-    // The apartment is too small for the chosen guests.
-    small: text,
     from: text,
     tax: z.strictObject({ night: text, stay: text }),
     total: text,

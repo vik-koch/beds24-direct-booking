@@ -97,7 +97,11 @@
     },
     "taken": "belegt",
     "small": "zu klein",
-    "smallFor": "Zu klein für {guests}",
+    "tooSmall": {
+      "guests": "Zu klein für {guests}",
+      "baby": "Kein Platz für ein Baby",
+      "babies": { "one": "Platz nur für ein Baby", "other": "Platz nur für {count} Babys" }
+    },
     "gone": "nicht mehr frei",
     "apartment": "Wohnung",
     "next": "Nächste Saison: {season}",
@@ -160,7 +164,6 @@
       "placeholder": "Alter?",
       "missing": "Bitte wählen Sie das Alter jedes Kindes."
     },
-    "small": "{name} hat Platz für bis zu {guests}.",
     "from": "ab {price} pro Woche",
     "tax": {
       "night": "{guests} × {nights} Nächte × {amount}",

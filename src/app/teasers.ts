@@ -10,7 +10,7 @@ import {
 import type { FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
 import { placesOf, srcset } from '../content/names';
-import { Choice, fits, guestsOf } from './choice';
+import { Choice, tooSmall } from './choice';
 import { Files } from './files';
 import { Season } from './season';
 import { address, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
@@ -218,11 +218,6 @@ export class Teasers {
     const weeks = this.weeks();
     const listed = weeks?.apartments ?? [];
     const group = this.choice.group();
-    const count = guestsOf(group);
-    const { one, other } = this.texts.weeks.guests;
-    const small = fill(this.texts.weeks.smallFor, {
-      guests: fill(this.plural.select(count) === 'one' ? one : other, { count }),
-    });
     return site.apartments.map(({ slug, name, pictures }) => {
       const index = listed.findIndex((one) => one.slug === slug);
       const capacity = weeks?.capacities[slug];
@@ -234,7 +229,7 @@ export class Teasers {
         place: placesOf(pictures, this.seasons)[0],
         link: this.choice.link(address(this.language, 'apartment', slug)),
         facts: listed[index] ?? null,
-        small: capacity && !fits(capacity, slug, group) ? small : null,
+        small: capacity && tooSmall(this.texts, this.language.tag, capacity, slug, group),
       };
     });
   });

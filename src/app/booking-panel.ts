@@ -29,7 +29,7 @@ import type { FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
 import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
-import { Choice, mayFit, seasonOf, taxed, taxFor, type View } from './choice';
+import { atBest, Choice, seasonOf, taxed, taxFor, tooSmall, type View } from './choice';
 import { GuestCounts } from './guest-counts';
 import { Season } from './season';
 import { swapper } from './swap';
@@ -303,8 +303,8 @@ const shownMonths = new InjectionToken('booking panel months', {
               <app-guest-counts [asked]="asked()" />
               <!-- Beside the counts that would make the apartment fit. -->
               <p class="too-small" role="status">
-                @if (!fitting()) {
-                  <ng-icon name="lucideInfo" aria-hidden="true" />{{ small() }}
+                @if (small(); as small) {
+                  <ng-icon name="lucideInfo" aria-hidden="true" />{{ small }}
                 }
               </p>
             </div>
@@ -806,19 +806,19 @@ export class BookingPanel {
   protected readonly choice = inject(Choice);
   // In the root injector, so that links carry it to the next apartment.
   protected readonly view = this.choice.view;
-  // The apartment's own limits, which the choice for every apartment may exceed. An unset age
-  // that could make the group fit is asked for first.
-  protected readonly fitting = computed(
-    () => !this.limits || mayFit(this.limits, this.slug, this.choice.group()),
+  // Why the apartment cannot take the guests, by its own limits, which the choice for every
+  // apartment may exceed. An unset age that could make the group fit is asked for first.
+  protected readonly small = computed(
+    () =>
+      this.limits &&
+      tooSmall(
+        this.texts,
+        this.language.tag,
+        this.limits,
+        this.slug,
+        atBest(this.slug, this.choice.group()),
+      ),
   );
-  protected readonly small = computed(() => {
-    const count = this.limits!.maxPeople;
-    const { one, other } = this.texts.weeks.guests;
-    return fill(this.texts.panel.small, {
-      name: this.name,
-      guests: fill(this.plural.select(count) === 'one' ? one : other, { count }),
-    });
-  });
   protected readonly announced = signal('');
   protected readonly asked = signal(false);
   private readonly document = inject(DOCUMENT);
@@ -1059,7 +1059,7 @@ export class BookingPanel {
     const pick = this.chosen();
     if (!pick) return null;
     if (this.pickIn(pick.season)!.price === null) return this.texts.weeks.gone;
-    return this.fitting() ? null : this.texts.weeks.small;
+    return this.small() ? this.texts.weeks.small : null;
   });
 
   // The chosen week's days in a calendar: from its first day to its last.

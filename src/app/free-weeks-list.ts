@@ -21,7 +21,7 @@ import { lucideArrowLeft, lucideArrowRight, lucideInfo } from '@ng-icons/lucide'
 import type { FreeWeeks } from '../beds24/weeks';
 import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
-import { Choice, fits, seasonOf } from './choice';
+import { babiesIn, Choice, mostBabies, seasonOf, tooSmall } from './choice';
 import { GuestCounts } from './guest-counts';
 import { Season } from './season';
 import { swapper } from './swap';
@@ -129,16 +129,32 @@ const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: 
             <div class="weeks-row weeks-columns" role="row" aria-rowindex="1">
               <span role="columnheader" aria-colindex="1">{{ texts.weeks.week }}</span>
               @for (apartment of weeks.apartments; track apartment.slug) {
+                @let small = smalls()[$index];
                 <span
                   role="columnheader"
                   [attr.aria-colindex]="$index + 2"
                   [attr.aria-label]="
-                    apartment.name + ' · ' + guests(apartment) + ' · ' + size(apartment, 'spoken')
+                    apartment.name +
+                    ' · ' +
+                    (small ?? guests(apartment) + ' · ' + size(apartment, 'spoken'))
                   "
                   [class.elsewhere]="$index !== tab()"
                 >
                   <span class="weeks-name">{{ apartment.name }}</span>
-                  <small>{{ guests(apartment) }} · {{ size(apartment, 'shown') }}</small>
+                  <!-- The facts and why the apartment is too small lie over each other, with its
+                       longest reasons unseen, so a change of guests does not move the rows. -->
+                  <small class="stack">
+                    <span [class.invisible]="small">
+                      {{ guests(apartment) }} · {{ size(apartment, 'shown') }}
+                    </span>
+                    @for (reason of [small].concat(reasons()[$index]); track $index) {
+                      @if (reason) {
+                        <span class="too-small" [class.invisible]="!$first">
+                          <ng-icon name="lucideInfo" aria-hidden="true" />{{ reason }}
+                        </span>
+                      }
+                    }
+                  </small>
                 </span>
               }
             </div>
@@ -163,7 +179,7 @@ const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: 
                               }}</span
                             >
                             @for (price of week.prices; track $index) {
-                              @let free = price !== null && fitting()[$index];
+                              @let free = price !== null && !smalls()[$index];
                               <!-- A booked cell, or one too small for the guests, can be
                                    reached but not chosen: Enter, Space or a click on it would
                                    clear the chosen week. A chosen one, as a link's week, counts
@@ -189,14 +205,10 @@ const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: 
                               >
                                 @if (free) {
                                   <span class="price">{{ money(price!) }}</span>
-                                } @else if (fitting()[$index] || (chosen && price === null)) {
-                                  <span class="taken">{{ texts.weeks.taken }}</span>
                                 } @else {
-                                  <span class="taken small"
-                                    ><ng-icon name="lucideInfo" aria-hidden="true" />{{
-                                      texts.weeks.small
-                                    }}</span
-                                  >
+                                  <span class="taken">{{
+                                    price === null ? texts.weeks.taken : money(price)
+                                  }}</span>
                                 }
                               </span>
                             }
@@ -246,11 +258,27 @@ export class FreeWeeksList implements OnInit {
   private readonly choice = inject(Choice);
   private readonly location = inject(Location);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  // Per apartment, whether it takes the chosen guests.
-  protected readonly fitting = computed(() => {
+  // Per apartment, why it cannot take the chosen guests, or null if it can.
+  protected readonly smalls = computed(() => {
     const weeks = this.weeks();
     return (weeks?.apartments ?? []).map(({ slug }) =>
-      fits(weeks!.capacities[slug], slug, this.choice.group()),
+      tooSmall(this.texts, this.language.tag, weeks!.capacities[slug], slug, this.choice.group()),
+    );
+  });
+  // Per apartment, its longest reasons to be too small: for the most guests the counts offer, as
+  // many as the largest apartment takes and older children in place of its babies, and for one
+  // baby more than it takes.
+  protected readonly reasons = computed(() => {
+    const weeks = this.weeks();
+    const rooms = weeks ? Object.values(weeks.capacities) : [];
+    const adults = Math.max(...rooms.map(({ maxPeople }) => maxPeople)) + mostBabies;
+    return (weeks?.apartments ?? []).map(({ slug }) =>
+      [
+        { adults, ages: [] },
+        { adults: 1, ages: Array(babiesIn(slug) + 1).fill(0) },
+      ].map((group) =>
+        tooSmall(this.texts, this.language.tag, weeks!.capacities[slug], slug, group),
+      ),
     );
   });
   // Why the chosen week cannot be booked, if it cannot.
@@ -258,7 +286,7 @@ export class FreeWeeksList implements OnInit {
     const pick = this.chosen();
     if (!pick) return null;
     if (this.weekOf(pick).price === null) return this.texts.weeks.gone;
-    return this.fitting()[pick.apartment] ? null : this.texts.weeks.small;
+    return this.smalls()[pick.apartment] ? this.texts.weeks.small : null;
   });
   protected readonly bar = computed((): BarLine[] => {
     const pick = this.chosen();
