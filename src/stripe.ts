@@ -159,8 +159,9 @@ export async function recentSessions(seconds: number) {
       `?created[gte]=${since}&limit=100${after && `&starting_after=${after}`}`,
       'the recent sessions',
     );
-    sessions.push(...(page?.data ?? []));
-    if (!page?.has_more) return sessions;
+    if (!page) throw new Error('Stripe answered 404 to the recent sessions');
+    sessions.push(...page.data);
+    if (!page.has_more) return sessions;
   }
 }
 

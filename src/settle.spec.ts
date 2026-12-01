@@ -17,7 +17,7 @@ describe('the timer that settles payments', () => {
 
   // A week held in Beds24 and its session, as the booking step makes them, for a guest who booked
   // in German.
-  const checkout = async () => {
+  const checkout = async (pageRoom = roomId) => {
     const { days } = await loadInventory('2027-06-05', '2027-09-30', ['de', 'en'], guestFields);
     const list = days[roomId];
     const index = list.findIndex(
@@ -33,7 +33,7 @@ describe('the timer that settles payments', () => {
     const url = await createCheckout({
       hold: {
         booking,
-        roomId,
+        roomId: pageRoom,
         arrival,
         adults: 2,
         children: 0,
@@ -131,5 +131,44 @@ describe('the timer that settles payments', () => {
     await settle();
     expect(saved(paid.booking).status).toBe('confirmed');
     expect(saved(unpaid.booking).status).toBe('cancelled');
+  });
+
+  it('records a payment once while its mark keeps failing, and marks it later', async () => {
+    const { booking, session } = await checkout();
+    await pay(session);
+    later(42);
+    const real = globalThis.fetch;
+    const refused = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((url, init) =>
+        String(init?.body).includes('metadata%5Brecorded%5D')
+          ? Promise.resolve(new Response(null, { status: 500 }))
+          : real(url, init),
+      );
+    await settle();
+    await settle();
+    refused.mockRestore();
+    expect(saved(booking).notified).toBe(0);
+    expect(await marks(session)).not.toHaveProperty('recorded');
+    await settle();
+    expect(saved(booking).invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
+    expect(saved(booking).notified).toBe(1);
+    expect(await marks(session)).toHaveProperty('recorded', '1');
+  });
+
+  it('logs a paid booking whose room has no page', async () => {
+    const { booking, session } = await checkout(1);
+    await pay(session);
+    later(42);
+    await settle();
+    expect(saved(booking).status).toBe('new');
+    expect(vi.mocked(console.error).mock.calls.join('\n')).toContain(
+      `Settling booking ${booking}: room 1 is on no page`,
+    );
+  });
+
+  it('fails a run where Stripe has no list of sessions', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 404 }));
+    await expect(settle()).rejects.toThrow('Stripe answered 404 to the recent sessions');
   });
 });

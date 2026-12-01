@@ -36,7 +36,12 @@ export async function settle() {
     if (!hold || session.expires_at > due || recorded || released) continue;
     const language = site.languages.find(({ code }) => code === hold.language) ?? site.languages[0];
     await (
-      session.payment_status === 'paid' ? confirm(session.id, language) : free(session, hold)
+      session.payment_status === 'paid'
+        ? confirm(session.id, language).then((answer) => {
+            if (answer === 'unknown')
+              throw new Error(`room ${hold.roomId} is on no page: record its payment in Beds24`);
+          })
+        : free(session, hold)
     ).catch((error: unknown) =>
       console.error(`Settling booking ${hold.booking}: ${(error as Error).message}`),
     );
