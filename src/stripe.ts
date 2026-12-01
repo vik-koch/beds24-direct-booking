@@ -52,7 +52,7 @@ export interface Checkout {
   language: string;
   // Stripe asks for it where the session does not give it.
   email: string;
-  // The confirmation page's address, without a query: it gets the session's ID.
+  // The confirmation page's address, without a query: it gets the session's ID and the arrival.
   success: string;
   cancel: string;
 }
@@ -108,7 +108,8 @@ export async function createCheckout({
     'metadata[language]': hold.language,
     // Stripe takes 30 minutes at least, counted from its own clock: a minute more.
     expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
-    success_url: `${success}?session={CHECKOUT_SESSION_ID}`,
+    // The arrival day gives the confirmation the stay's season before its first paint.
+    success_url: `${success}?session={CHECKOUT_SESSION_ID}&arrival=${hold.arrival}`,
     cancel_url: cancel,
   });
   charges.forEach(({ description, qty, amount }, index) => {

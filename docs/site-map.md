@@ -51,8 +51,9 @@ slug is the same in both languages and comes from the deployment's content.
   week as no longer free, while `busy`, `limit` and `answers` keep the form under a line that says
   what happened. A reload of the step then never posts again.
 - **The confirmation** has one address per language, because Stripe returns the guest to it with
-  `?session=` and the session's ID. The server reads the session from Stripe and records a paid one
-  in Beds24 the first time (ADR 18); the page then shows the stay, the amount paid and the booking's
+  `?session=` and the session's ID, and with the stay's `arrival`, which gives the page the stay's
+  season as on the booking step. The server reads the session from Stripe and records a paid one in
+  Beds24 the first time (ADR 18); the page then shows the stay, the amount paid and the booking's
   number. A session that is not paid, or not one the site created, says only that the address names
   no paid booking; while Stripe cannot be reached, the page asks for a reload (503). It is rendered
   per request and never cached. Once it shows a booking, the answers the tab kept for the booking

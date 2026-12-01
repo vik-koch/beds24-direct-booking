@@ -2,12 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { toLanguage } from './header';
 
-// The free or the booked weeks of the apartment's later season, as its page offers them.
-async function weeksOf(page: Page, path: string, kind: 'free' | 'full') {
+type Season = 'winter' | 'summer';
+
+// The free or the booked weeks of the apartment's season, the later one by default, as its page
+// offers them.
+async function weeksOf(page: Page, path: string, kind: 'free' | 'full', season?: Season) {
   await page.goto(path);
-  const later = (await page.locator('.panel-season').last().getAttribute('data-for'))!;
+  const shown = season ?? (await page.locator('.panel-season').last().getAttribute('data-for'))!;
   const cells = page.locator(
-    `.panel-season[data-for=${later}] .week${kind === 'full' ? '.full' : ':not(.full)'} .week-cell`,
+    `.panel-season[data-for=${shown}] .week${kind === 'full' ? '.full' : ':not(.full)'} .week-cell`,
   );
   return (await cells.evaluateAll((all) => all.map((cell) => cell.dataset['date']!))) as string[];
 }
@@ -512,18 +515,24 @@ const postFromOwnAddress = (page: Page) =>
 // The free weeks a test may hold: the later season's last first, away from the weeks other tests
 // choose, as a hold shows in every page while the site's cache keeps it.
 // The page lists a week in more than one place.
-const holdable = async (page: Page, path: string) => [
-  ...new Set((await weeksOf(page, path, 'free')).reverse()),
+const holdable = async (page: Page, path: string, season?: Season) => [
+  ...new Set((await weeksOf(page, path, 'free', season)).reverse()),
 ];
 
 // Books a free week of the apartment through its form. Other tests book the same apartments at
 // the same time, so each takes the later half of the holdable weeks in an order of its own, away
 // from the first free week other tests take, and a week taken meanwhile gives way to the next.
 // The summary's total, and the week.
-async function book(page: Page, path: string, lang: 'de' | 'en', guests = 'adults=2') {
+async function book(
+  page: Page,
+  path: string,
+  lang: 'de' | 'en',
+  guests = 'adults=2',
+  season?: Season,
+) {
   const step = `${path}/${lang === 'de' ? 'buchen' : 'book'}`;
   await postFromOwnAddress(page);
-  const all = await holdable(page, path);
+  const all = await holdable(page, path, season);
   const later = all.slice(0, Math.ceil(all.length / 2)).sort(() => Math.random() - 0.5);
   const weeks = [...later, ...all.slice(later.length)];
   for (const arrival of weeks) {
@@ -550,7 +559,7 @@ for (const [lang, path, confirmation] of [
     await stepOf(page, path);
     await expect(page.locator('main form')).toBeVisible();
     await expect(page.locator('main [autocomplete^="cc-"]')).toHaveCount(0);
-    const { total } = await book(page, path, lang);
+    const { arrival, total } = await book(page, path, lang);
     await expect(page).toHaveURL(/^http:\/\/localhost:4300\/simulated-checkout\/cs_/);
     const id = new URL(page.url()).pathname.split('/').pop();
     const session = await (
@@ -565,7 +574,7 @@ for (const [lang, path, confirmation] of [
         currency: 'eur',
         locale: lang === 'de' ? 'de' : 'en-GB',
         client_reference_id: String(booking),
-        success_url: `http://localhost:4000${confirmation}?session={CHECKOUT_SESSION_ID}`,
+        success_url: `http://localhost:4000${confirmation}?session={CHECKOUT_SESSION_ID}&arrival=${arrival}`,
       });
       const cancel = new URL(session.cancel_url);
       expect(cancel.pathname).toBe(`${path}/${lang === 'de' ? 'buchen' : 'book'}`);
@@ -776,6 +785,45 @@ for (const [lang, path, heading, guests, paid] of [
       const after = await bookingOf(request, booking);
       expect(after).toMatchObject(recorded);
       expect(after.invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
+    } finally {
+      await cancel(request, booking);
+    }
+  });
+
+for (const [lang, stay, other] of [
+  ['de', 'summer', 'winter'],
+  ['en', 'winter', 'summer'],
+] as const)
+  test(`the confirmation opens in the stay's season, also on a reload (${lang}, ${stay})`, async ({
+    page,
+    request,
+  }) => {
+    const path = lang === 'de' ? '/de/wohnungen/laerche' : '/en/apartments/laerche';
+    const { arrival } = await book(page, path, lang, 'adults=2', stay);
+    const booking = Number((await sessionOf(request, checkoutId(page))).metadata.booking);
+    try {
+      // Meanwhile the guest looked at the other season in another tab, which the site remembers.
+      const look = await page.context().newPage();
+      await look.goto(`${path}?season=${other}`);
+      await expect(look.locator('html')).toHaveAttribute('data-started', '');
+      await look.close();
+      // Only the inline script in the head runs.
+      const scripts = /\/(main|chunk)-[\w-]+\.js$/;
+      await page.route(scripts, () => undefined);
+      await page.getByRole('button', { name: lang === 'de' ? /^Bezahlen/ : /^Pay/ }).click();
+      await page.waitForURL(/\?session=/, { waitUntil: 'commit' });
+      expect(new URL(page.url()).searchParams.get('arrival')).toBe(arrival);
+      await expect(page.locator('html')).toHaveAttribute('data-script', '');
+      await expect(page.locator('html')).toHaveAttribute('data-season', stay);
+      await page.unroute(scripts);
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-started', '');
+      await expect(page.locator('html')).toHaveAttribute('data-season', stay);
+      await expect(page.locator('main .summary')).toBeVisible();
+      await page.locator(`.season-switch label[data-for=${other}]`).click();
+      await expect(page.locator('html')).toHaveAttribute('data-season', other);
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-season', other);
     } finally {
       await cancel(request, booking);
     }
