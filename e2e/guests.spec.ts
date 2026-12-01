@@ -241,7 +241,7 @@ test('each child has an age select, and a baby does not count towards the guests
   await page.keyboard.press('Enter');
   await expect(ages.nth(0)).toHaveAttribute('aria-activedescendant', /./);
   await page.keyboard.press('Enter');
-  await expect(ages.nth(0)).toHaveText('< 1 year');
+  await expect(ages.nth(0)).toHaveText('0 years');
   await ages.nth(1).click();
   await page.getByRole('option', { name: '7 years', exact: true }).click();
   await expect(page).toHaveURL(/\?adults=4&child=0&child=7$/);
@@ -252,13 +252,13 @@ test('each child has an age select, and a baby does not count towards the guests
   await expect(cards.nth(1).locator(':scope > :visible')).toHaveText(/^ ?from €[\d,.]+ a week ?$/);
   await expect(cards.nth(0)).toHaveText('Too small for 4 guests');
   await page.reload();
-  await expect(ages).toHaveText(['< 1 year', '7 years']);
+  await expect(ages).toHaveText(['0 years', '7 years']);
   // On to an apartment and back.
   await page.locator('.teaser h3 a', { hasText: 'Lärche' }).click();
   await expect(page).toHaveURL(/\/en\/apartments\/laerche\?adults=3&child=0&child=7$/);
-  await expect(page.locator('.panel .age button')).toHaveText(['< 1 year', '7 years']);
+  await expect(page.locator('.panel .age button')).toHaveText(['0 years', '7 years']);
   await page.goBack();
-  await expect(ages).toHaveText(['< 1 year', '7 years']);
+  await expect(ages).toHaveText(['0 years', '7 years']);
   const axe = await new AxeBuilder({ page }).include('.guest-bar').analyze();
   expect(axe.violations).toEqual([]);
 });

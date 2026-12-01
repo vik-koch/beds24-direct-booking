@@ -1031,29 +1031,48 @@ test('an apartment too small says how many it takes and does not book', async ({
 test('going on needs every child’s age, which the panel asks for at its select', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openNext(page, '/de/wohnungen/laerche?child=4&child=');
+  await page.setViewportSize({ width: 390, height: 800 });
+  // Four adults and a child without an age may fit Lärche, which takes a baby beside four.
+  await openNext(page, '/de/wohnungen/laerche?adults=4&child=');
+  await expect(page.locator('.too-small')).toBeEmpty();
+  // Before a week is chosen the phone bar's button leads to the weeks, not to the ages.
+  await page.locator('.booking-bar').getByRole('button', { name: 'Woche wählen' }).click();
+  await expect(page.locator('#booking-title')).toBeFocused();
   await (await firstFree(page)).click();
-  const link = panel(page).getByRole('link', { name: 'Weiter zur Buchung' });
+  // Until every age is chosen the way on is a button, with no address to open elsewhere.
+  const outcome = panel(page).locator('.outcome:visible');
+  await expect(outcome.getByRole('link')).toHaveCount(0);
   const here = page.url();
-  await link.click();
+  await outcome.getByRole('button', { name: 'Weiter zur Buchung' }).click();
   await expect(page).toHaveURL(here);
-  const unset = page.locator('#child-2');
+  const unset = page.locator('#child-1');
   await expect(unset).toBeFocused();
   await expect(unset).toHaveAccessibleDescription('Bitte wählen Sie das Alter jedes Kindes.');
   await expect(unset).toHaveAttribute('aria-invalid', 'true');
+  // Beside three adults and a baby, the unset age fits either way; only it is described by the
+  // error.
+  const url = new URL(here);
+  await open(page, url.pathname + url.search.replace('adults=4&child=', 'adults=3&child=1&child='));
+  await outcome.getByRole('button', { name: 'Weiter zur Buchung' }).click();
+  await expect(page.locator('#child-2')).toBeFocused();
+  for (const id of ['adults', 'children', 'child-1'])
+    await expect(page.locator(`#${id}`)).not.toHaveAccessibleDescription(/./);
   await expect(page.locator('#child-1')).not.toHaveAttribute('aria-invalid', 'true');
   expect((await new AxeBuilder({ page }).include('.booking').analyze()).violations).toEqual([]);
-  // On a phone the bar's button asks the same.
-  await page.setViewportSize({ width: 390, height: 800 });
+  // Once a week is chosen, the phone bar's button asks the same.
   await page.evaluate(() => scrollTo(0, 0));
   await page.locator('.booking-bar').getByRole('button', { name: 'Weiter' }).click();
-  await expect(unset).toBeFocused();
-  await pickAge(page, 2, '1 Jahr');
+  await expect(page.locator('#child-2')).toBeFocused();
+  await pickAge(page, 2, '0 Jahre');
   await expect(page.locator('.ages-missing')).toHaveCount(0);
-  await expect(unset).not.toHaveAttribute('aria-invalid', 'true');
-  await link.click();
-  await expect(page).toHaveURL(/\/de\/wohnungen\/laerche\/buchen\?arrival=.+&child=4&child=1$/);
+  await expect(page.locator('#child-2')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('.too-small')).not.toBeEmpty();
+  // Two babies are one more than Lärche takes; a child of 9 counts and fits beside 3 adults.
+  await pickAge(page, 2, '9 Jahre');
+  await outcome.getByRole('link', { name: 'Weiter zur Buchung' }).click();
+  await expect(page).toHaveURL(
+    /\/de\/wohnungen\/laerche\/buchen\?arrival=.+&adults=3&child=1&child=9$/,
+  );
 });
 
 test('a baby does not count towards an apartment’s guests or its tax', async ({ page }) => {
@@ -1065,7 +1084,7 @@ test('a baby does not count towards an apartment’s guests or its tax', async (
   );
   // A second baby is one more than Lärche takes, and Zirbe takes none.
   await pickCount(page, 'children', 2);
-  await pickAge(page, 2, '< 1 Jahr');
+  await pickAge(page, 2, '0 Jahre');
   await expect(page.locator('.too-small')).toHaveText('Lärche hat Platz für bis zu 4 Gäste.');
   await open(page, '/de/wohnungen/zirbe?child=0');
   await expect(page.locator('.too-small')).toHaveText('Zirbe hat Platz für bis zu 2 Gäste.');

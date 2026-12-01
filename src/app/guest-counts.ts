@@ -1,8 +1,32 @@
-import { Component, computed, effect, inject, input, ViewEncapsulation } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  computed,
+  Directive,
+  effect,
+  inject,
+  input,
+  ViewEncapsulation,
+} from '@angular/core';
 import { BrnFieldA11yService } from '@spartan-ng/brain/field';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { Choice } from './choice';
 import { fill, LANGUAGE, TEXTS } from './texts';
+
+// An age's select described by the missing ages' error while it is unset, and no other select.
+@Directive({ selector: '[appAgeError]', providers: [BrnFieldA11yService] })
+class AgeError {
+  readonly appAgeError = input(false);
+
+  constructor() {
+    const a11y = inject(BrnFieldA11yService);
+    effect(() =>
+      this.appAgeError()
+        ? a11y.registerDescription('ages-missing')
+        : a11y.unregisterDescription('ages-missing'),
+    );
+  }
+}
 
 // The group's adults and children, within what one of the apartments takes, each a pill with
 // its label and its count, and after them a pill per child with its age, unset until chosen. On
@@ -11,9 +35,7 @@ import { fill, LANGUAGE, TEXTS } from './texts';
 @Component({
   encapsulation: ViewEncapsulation.None,
   selector: 'app-guest-counts',
-  imports: [HlmSelectImports],
-  // Gives the selects the missing ages' error as their description.
-  providers: [BrnFieldA11yService],
+  imports: [HlmSelectImports, NgTemplateOutlet, AgeError],
   template: `
     <div class="counts">
       <div class="count">
@@ -44,7 +66,8 @@ import { fill, LANGUAGE, TEXTS } from './texts';
       </div>
       @for (age of choice.ages(); track $index) {
         @let id = 'child-' + ($index + 1);
-        <div class="count age">
+        @let unset = missing() && age === null;
+        <div class="count age" [appAgeError]="unset">
           <label class="sr-only" [for]="id">{{
             fill(texts.panel.age.label, { n: $index + 1 })
           }}</label>
@@ -53,22 +76,35 @@ import { fill, LANGUAGE, TEXTS } from './texts';
             [itemToString]="years"
             (valueChange)="choice.age($index, $event ?? null)"
           >
-            <hlm-select-trigger
-              [buttonId]="id"
-              class="w-full justify-end"
-              [aria-invalid]="missing() && age === null"
-            >
-              <hlm-select-value [placeholder]="texts.panel.age.placeholder" />
+            <hlm-select-trigger [buttonId]="id" class="w-full justify-end" [aria-invalid]="unset">
+              <span class="years">
+                @if (age === null) {
+                  {{ texts.panel.age.placeholder }}
+                } @else {
+                  <ng-container [ngTemplateOutlet]="parts" [ngTemplateOutletContext]="{ age }" />
+                }
+              </span>
             </hlm-select-trigger>
-            <hlm-select-content *hlmSelectPortal>
+            <hlm-select-content *hlmSelectPortal class="ages w-max">
               @for (n of range(0, 17); track n) {
-                <hlm-select-item [value]="n">{{ years(n) }}</hlm-select-item>
+                <hlm-select-item [value]="n"
+                  ><span class="years"
+                    ><ng-container
+                      [ngTemplateOutlet]="parts"
+                      [ngTemplateOutletContext]="{ age: n }" /></span
+                ></hlm-select-item>
               }
             </hlm-select-content>
           </hlm-select>
         </div>
       }
     </div>
+    <!-- An age's number stands out from its unit, in the order the language writes them. -->
+    <ng-template #parts let-age="age">
+      @for (part of unit.formatToParts(age); track $index) {
+        <span [class.unit]="part.type !== 'integer'">{{ part.value }}</span>
+      }
+    </ng-template>
     @if (missing()) {
       <p class="spartan-field-error ages-missing" id="ages-missing">
         {{ texts.panel.age.missing }}
@@ -128,6 +164,39 @@ import { fill, LANGUAGE, TEXTS } from './texts';
       .count.age {
         flex: none;
         width: 6.5rem;
+      }
+
+      .years {
+        flex: 1;
+        text-align: end;
+        white-space: nowrap;
+
+        .unit {
+          font-weight: var(--font-weight-normal);
+        }
+      }
+
+      /* Every age on one line, and all of them where the screen is tall enough. */
+      .spartan-select-content.ages {
+        min-width: var(--brn-select-width);
+        max-height: calc(100dvh - 2rem);
+
+        .spartan-select-item {
+          justify-content: flex-start;
+          min-height: 1.75rem;
+        }
+
+        /* The numbers in one column, whatever their unit's length. */
+        .years {
+          text-align: start;
+        }
+
+        .years :not(.unit) {
+          display: inline-block;
+          min-width: 2ch;
+          text-align: end;
+          font-variant-numeric: tabular-nums;
+        }
       }
 
       .count:has([aria-invalid='true']) {
@@ -223,23 +292,12 @@ export class GuestCounts {
   // The visitor went on, which needs every child's age.
   readonly asked = input(false);
   protected readonly missing = computed(() => this.asked() && this.choice.ages().includes(null));
-  private readonly unit = new Intl.NumberFormat(inject(LANGUAGE).tag, {
+  protected readonly unit = new Intl.NumberFormat(inject(LANGUAGE).tag, {
     style: 'unit',
     unit: 'year',
     unitDisplay: 'long',
   });
-  // A baby before its first birthday is younger than one year.
-  protected readonly years = (age: number) =>
-    age ? this.unit.format(age) : `< ${this.unit.format(1)}`;
-
-  constructor() {
-    const a11y = inject(BrnFieldA11yService);
-    effect(() =>
-      this.missing()
-        ? a11y.registerDescription('ages-missing')
-        : a11y.unregisterDescription('ages-missing'),
-    );
-  }
+  protected readonly years = (age: number) => this.unit.format(age);
 
   protected range(from: number, to: number) {
     return Array.from({ length: to - from + 1 }, (_, i) => from + i);
