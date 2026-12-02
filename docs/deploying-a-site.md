@@ -36,7 +36,7 @@ the reasons and says how this differs from the demo's delivery.
      image's admin user, `sudo bash setup-machine.sh`. The SSH session stays open while the firewall
      is switched on.
 
-   `docker ps` then shows the proxy. The script can run again on the same machine: it changes
+   `sudo docker ps` then shows the proxy. The script can run again on the same machine: it changes
    nothing that is already set up, and leaves the proxy's files alone once they exist.
 
 4. **Point the host name at the machine** and wait until it resolves.
@@ -175,8 +175,8 @@ a deployment the machine holds the old and the new image at once.
 Run by the maintainer on 2026-11-15 on two fresh Ubuntu 24.04 VMs at Hetzner, a CPX02 (x64, 1 vCPU,
 1 GB, 20 GB) and a CAX11 (ARM, 2 vCPU, 4 GB, 40 GB), from a private repository with the template and
 `VERSION` at `0.1.0`. Both ended with the site live behind a certificate from Let's Encrypt; the ARM
-machine was set up from `infra/cloud-init.yml`, which `infra/setup-machine.sh` replaced in release
-`0.9.0` with the same steps.
+machine was set up from `infra/cloud-init.yml`, which `infra/setup-machine.sh` later replaced with
+the same steps.
 
 On 2026-11-18 the maintainer deployed a second site, from the same private repository with `VERSION`
 raised to `0.2.0`, onto an x64 machine that already ran another site. The steps of "A second site on
@@ -184,17 +184,22 @@ the same machine" were followed with `SITE_PASSWORD` set. The first run went thr
 answered 401 with a `WWW-Authenticate` header without the password and kept its `X-Robots-Tag`, and
 the other site kept answering.
 
+On 2026-12-02 the maintainer set up a fresh Ubuntu 24.04 VM at Hetzner with `infra/setup-machine.sh`
+as its user data, then ran the script a second time on the same machine with `sudo`. Both runs ended
+without an error.
+
 - **Tried:** the machine from nothing on both architectures; the proxy with its certificate and the
   redirect from HTTP; the template from a private repository with a private image; the site against
   a real Beds24 account; a failed check of the address, which turns the run red; a second site
   beside another one behind the same proxy; a site closed with a password; a new release in the
-  template's `VERSION`, onto a machine that had not run the site before.
-- **Not tried:** the set-up stopping on an address that was not filled in, beyond the check itself
-  run by hand; the simulator beside the app (`SIM_IMAGE`); opening the site to search engines
-  (`INDEXED`); a move to a new release on a machine that runs the old one, and going back by a
-  revert; two sites deployed at the same moment; a run for a commit that is no longer the head of
-  `main`; a deployment by hand from a workstation; a restart of the machine; a certificate's
-  renewal; another provider.
+  template's `VERSION`, onto a machine that had not run the site before; the machine's script as
+  user data and a second time by hand.
+- **Not tried:** the machine's script over SSH on a fresh machine; the set-up stopping on an address
+  that was not filled in, beyond the check itself run by hand; the simulator beside the app
+  (`SIM_IMAGE`); opening the site to search engines (`INDEXED`); a move to a new release on a
+  machine that runs the old one, and going back by a revert; two sites deployed at the same moment;
+  a run for a commit that is no longer the head of `main`; a deployment by hand from a workstation;
+  a restart of the machine; a certificate's renewal; another provider.
 - **Checked without a machine:** `infra/cloud-init.yml` against cloud-init's schema, the Compose
   files with `docker compose config`, and the template's deploy step against stand-ins for `ssh` and
   `scripts/deploy.sh`. `infra/setup-machine.sh` is checked by ShellCheck in CI.
