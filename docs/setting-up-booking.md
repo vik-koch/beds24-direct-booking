@@ -77,9 +77,12 @@ booking step was tried on had a plan that books.
    - **Switch off every part Beds24 appends** (tried): they list Beds24's own details in plain text,
      such as the room's internal name and an empty "Rate:".
    - **Use only what an API booking fills in:** the template's variables were tried; dates are
-     written in the booking's language. Leave out a field the form does not ask (see the booking
-     questions above), a cancellation link if guests should not cancel on their own, and any text
-     about paying by Beds24's gateway, since the guest has paid on the site already.
+     written in the booking's language. The apartment's name is Beds24's, not the site's:
+     `[ROOMNAME]` prints the room's Display Name and `[PROPERTYNAME]` the property's name, so take
+     the one that names it as the site does, and check it in the preview. Leave out a field the form
+     does not ask (see the booking questions above), a cancellation link if guests should not cancel
+     on their own, and any text about paying by Beds24's gateway, since the guest has paid on the
+     site already.
    - **`[PRICE]` needs the currency symbol** under the property's Price and Currency settings: it
      prints "Currency Symbol to Show after Price" as written, so ` €` with its leading space gives
      `2,253.60 €` (tried). The number is written in the booking's language.
