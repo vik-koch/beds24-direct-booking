@@ -18,13 +18,21 @@ if [[ $deploy_public_key == REPLACE_* || $acme_email == REPLACE_* ]]; then
   exit 1
 fi
 
-# Docker from Ubuntu's own archive, so the machine's unattended upgrades cover it. On a fresh
-# machine those upgrades may hold apt's lock for a few minutes.
+# Docker from Ubuntu's own archive, so the machine's unattended upgrades cover it, also after this
+# first run: a second one upgrades nothing, as that could restart Docker under a running site. On a
+# fresh machine those upgrades may hold apt's locks for a few minutes, and apt-get update does not
+# wait for the lock on the package lists, so it is tried again for ten minutes.
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 apt=(apt-get -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confold)
-"${apt[@]}" update
-"${apt[@]}" upgrade
-"${apt[@]}" install docker.io docker-compose-v2 ufw
+if ! dpkg -s docker.io docker-compose-v2 ufw >/dev/null 2>&1; then
+  for try in {1..60}; do
+    "${apt[@]}" update && break
+    ((try < 60))
+    sleep 10
+  done
+  "${apt[@]}" upgrade
+  "${apt[@]}" install docker.io docker-compose-v2 ufw
+fi
 
 # A container's output on disk is capped, so logs cannot fill the machine. Docker is restarted
 # only when this changes, so a second run leaves a running site alone.
@@ -45,13 +53,16 @@ grep -qxF "$deploy_public_key" "$keys" 2>/dev/null || echo "$deploy_public_key" 
 chown deploy:deploy "$keys"
 chmod 600 "$keys"
 
+# The swap file gets its name only once it is complete, so a run stopped halfway is finished by
+# the next one.
 if [ ! -e /swapfile ]; then
-  fallocate -l 1G /swapfile
-  chmod 600 /swapfile
-  mkswap /swapfile
-  swapon /swapfile
-  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fallocate -l 1G /swapfile.new
+  chmod 600 /swapfile.new
+  mkswap /swapfile.new
+  mv /swapfile.new /swapfile
 fi
+swapon --show=NAME --noheadings | grep -qx /swapfile || swapon /swapfile
+grep -qxF '/swapfile none swap sw 0 0' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 # Docker publishes 80 and 443 past ufw by itself; the rules below say what is meant and close
 # everything else that may ever listen on the machine. SSH comes first, so an open session stays.
@@ -100,4 +111,4 @@ docker compose -f /srv/proxy/compose.yml up -d
 
 # Where scripts/deploy.sh puts a stack named "site".
 install -d -o deploy -g deploy /srv/site
-echo 'The machine is set up: docker ps shows the proxy.'
+echo 'The machine is set up: sudo docker ps shows the proxy.'
