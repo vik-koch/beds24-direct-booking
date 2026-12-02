@@ -41,7 +41,7 @@ export function groupOf(query: URLSearchParams): Group {
 // A child younger than the deployment's age, who is no guest of an apartment's and pays no tax.
 // A child without an age counts until it has one.
 export const isBaby = (age: Age) => age !== null && age < (site.babies?.under ?? 0);
-const babiesOf = (ages: Age[]) => ages.filter(isBaby).length;
+export const babiesOf = (ages: Age[]) => ages.filter(isBaby).length;
 // The babies an apartment takes beside its guests.
 export const babiesIn = (slug: string) =>
   site.babies ? (site.apartments.find((one) => one.slug === slug)?.babies ?? site.babies.most) : 0;
