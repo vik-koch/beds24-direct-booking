@@ -887,7 +887,7 @@ export class BookingPanel {
           after,
           detail: '',
           link: null,
-          label: this.texts.panel.bar.choose,
+          label: this.bookable ? this.texts.panel.bar.choose : '',
           chosen: false,
           blocked: false,
         },
