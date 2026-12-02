@@ -12,7 +12,7 @@ set -euo pipefail
 content=${CONTENT_DIR:-content/demo}
 map=$content/map
 scripts=$(cd "$(dirname "$0")" && pwd)
-branch=map-data
+branch='map-data'
 
 # The services fail now and then, so each script gets three tries.
 for script in map-tiles map-routes map-lifts; do

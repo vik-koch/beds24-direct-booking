@@ -65,6 +65,8 @@ jobs:
           key: ${{ steps.modules.outputs.cache-primary-key }}
       - run: npm run format:check
       - run: npm run lint
+      # ShellCheck comes with the runner's image; notes are left out, warnings and errors fail.
+      - run: shellcheck --severity=warning infra/*.sh scripts/*.sh
       - run: npm test
 
   # The suite in parts on runners of their own, as one runner takes no more than two workers:
