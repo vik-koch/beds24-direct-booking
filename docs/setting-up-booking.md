@@ -91,6 +91,10 @@ booking step was tried on had a plan that books.
     - **Check it** with the page's "Send Test Email" and with the test booking's confirmation: it
       must arrive in the inbox, and its headers must show `dmarc=pass` for the deployment's From
       domain. SPF and DKIM can pass for the provider's own domain while DMARC fails.
+11. **A cot for a baby** (optional). A booking with a baby has the info item `BABIES`, with the
+    number of babies; one without has none. An auto action (Settings, Guest Management, Auto
+    Actions) with the condition info code `BABIES` can e-mail the cleaners, who can read the number
+    as `[BOOKINGINFOCODETEXT:BABIES]` (documented, not tried).
 
 ## Stripe
 
@@ -128,8 +132,9 @@ the site:
    booking with `4000 0000 0000 3220` goes through 3-D Secure (documented).
 3. **The site** shows the confirmation with the booking's number.
 4. **Beds24** has the booking `confirmed`, the price, an invoice line per charge in the guest's
-   language, the payment as a line of its own, the children's ages as the info item `CHILDREN` and
-   Stripe's payment as `STRIPE_PAYMENT`. The week is taken on the site after its next refresh.
+   language, the payment as a line of its own, the children's ages as the info item `CHILDREN` (and
+   `BABIES` with a baby) and Stripe's payment as `STRIPE_PAYMENT`. The week is taken on the site
+   after its next refresh.
 5. **Stripe** has the session paid, in the dashboard's test mode.
 6. **The guest's confirmation** arrives in the inbox, in the language booked in, as step 9 of Beds24
    set it up.

@@ -161,8 +161,13 @@ Checked on 20 November 2026 on a real account with a read-only token.
 - **An info item carries the ages** (checked on 1 December 2026 on a test room): a new booking with
   `infoItems: [{ "code": "CHILDREN", "text": "5, 1" }]`, `numAdult: 2` and `numChild: 1` was saved
   with the item and read back with `includeInfoItems=true`; an update adding a second item kept it,
-  and its answer named the added item under `new`, not `modified`. How the item shows in the control
-  panel and in Beds24's e-mail templates is not checked.
+  and its answer named the added item under `new`, not `modified`. The control panel shows it in the
+  booking's Info tab (seen on 2 December 2026); how it shows in Beds24's e-mail templates is not
+  checked.
+- **An auto action fires for a booking made through the API,** in the booking's language (tried on 1
+  December 2026). Its conditions test an info item's code, not its text (seen in the control panel
+  on 2 December 2026, not tried). So the site adds the item `BABIES`, with the number of babies,
+  only to a booking with a baby.
 - **A tourist tax per adult is charged for adults only** on the guest form (checked on 21 November
   2026): two adults with two children (`numadult=2&numchild=2`) pay the same tax line as two adults
   alone, four adults twice that, and the form lists the children as such. With "Don't Ask" every
@@ -448,7 +453,6 @@ talks to Stripe directly; Beds24 is told afterwards.
   live payments.
 - **Stripe in live mode:** live keys, wallets, and a real card's 3-D Secure.
 - **Stripe's cancel return and a session left to expire:** documented by Stripe, not run.
-- **Whether a Beds24 auto action** fires for a booking made through the API.
 - **The time zone of the lead time's days,** near midnight.
 - **Whether the override reaches the channels** as closed to arrival and departure.
 - **A property with several rooms:** known from the API's structure only.

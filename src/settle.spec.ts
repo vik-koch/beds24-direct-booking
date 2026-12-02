@@ -29,7 +29,7 @@ describe('the timer that settles payments', () => {
     const arrival = list[index].date;
     const stay = { roomId, arrival, departure: addDays(arrival, 7), adults: 2, children: 0 };
     const guest = { firstName: 'Anna', lastName: 'Muster', email: 'anna@example.com' };
-    const booking = (await createBooking(stay, [], guest, 'de', charges)) as number;
+    const booking = (await createBooking(stay, [], 0, guest, 'de', charges)) as number;
     const url = await createCheckout({
       hold: {
         booking,

@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { answerRules, keptAnswers, type Answers } from './app/answers';
-import { fits, groupOf, guestsOf, taxed } from './app/choice';
+import { babiesOf, fits, groupOf, guestsOf, taxed } from './app/choice';
 import { addDays, address, fill, formatStay, isDay } from './app/texts';
 import { cancelBooking, createBooking, offerPrice, type Charge } from './beds24/client';
 import site from './content/generated/site';
@@ -160,6 +160,7 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     const id = await createBooking(
       stay,
       ages,
+      babiesOf(ages),
       keptAnswers(questions, answers, language.code),
       language.code,
       charges,

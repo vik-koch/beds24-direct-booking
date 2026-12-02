@@ -795,11 +795,14 @@ for (const [lang, path, heading, guests, paid] of [
     const id = checkoutId(page);
     const booking = Number((await sessionOf(request, id)).metadata.booking);
     try {
-      // Beds24 counts the child and not the baby, and keeps both ages for the host.
+      // Beds24 counts the child and not the baby, and keeps both ages and the baby for the host.
       expect(await bookingOf(request, booking)).toMatchObject({
         numAdult: 2,
         numChild: 1,
-        infoItems: [{ code: 'CHILDREN', text: '5, 1' }],
+        infoItems: [
+          { code: 'CHILDREN', text: '5, 1' },
+          { code: 'BABIES', text: '1' },
+        ],
       });
       await page.getByRole('button', { name: lang === 'de' ? /^Bezahlen/ : /^Pay/ }).click();
       await page.waitForURL(/\?session=/);

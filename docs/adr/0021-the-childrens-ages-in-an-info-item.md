@@ -1,6 +1,6 @@
 # ADR 21: The children's ages go to Beds24 as an info item, and babies are not counted
 
-Status: accepted, 2026-12-01. Group: product.
+Status: accepted, 2026-12-01; the babies' item added on 2026-12-02. Group: product.
 
 ## Context
 
@@ -26,7 +26,9 @@ each child's age, as Booking.com's search does, lets the site itself count. What
    apartment's file sets. Without the key every child counts.
 3. **Beds24 gets the counted guests** as today: `numChild` holds the children who count, and in a
    room that asks for no children they go as adults. **The ages, babies' included, go into one info
-   item,** code `CHILDREN`, text such as `5, 1`.
+   item,** code `CHILDREN`, text such as `5, 1`. **A booking with a baby gets a second item,** code
+   `BABIES`, text the number of babies, such as `1`: Beds24's auto actions test whether an item is
+   there, not what it says, so a host can have the cleaners bring a cot.
 4. **Stripe's session metadata keeps the ages** as one value, `ages: "[5,1]"`, never empty, which
    Stripe would take as no key, so the confirmation names the babies apart. A session from before
    keeps its `children` count, read as children whose ages are unknown.
@@ -47,9 +49,11 @@ each child's age, as Booking.com's search does, lets the site itself count. What
   `infoItems: [{ code: "CHILDREN", text: "5, 1" }]` is saved and read back with it, and a later
   update adding the payment's info item keeps it.
 - **Verified by the e2e suite:** a booking through the site reaches the simulator with `numChild`
-  without the baby and the `CHILDREN` item, and its confirmation names the baby apart.
-- **Not checked:** how the item shows in the control panel's booking view and whether Beds24's
-  e-mail templates can print it.
+  without the baby and the `CHILDREN` and `BABIES` items, and its confirmation names the baby apart.
+- **Seen in the control panel** (2026-12-02): the `CHILDREN` item in the booking's Info tab, and an
+  auto action's conditions offering an info code, without its text. An auto action on `BABIES` is
+  not tried.
+- **Not checked:** whether Beds24's e-mail templates can print an item.
 
 ## Consequences
 
