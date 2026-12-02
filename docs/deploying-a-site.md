@@ -8,7 +8,7 @@ the reasons and says how this differs from the demo's delivery.
 
 ## What is needed
 
-- **A VM with Ubuntu 24.04** and a public address, x64 or ARM, with or without user data at its
+- **A VM with Ubuntu 26.04** and a public address, x64 or ARM, with or without user data at its
   provider. 1 vCPU, 1 GB of memory and 20 GB of disk are enough; "The machine's size" below has the
   figures.
 - **A host name** with an A record on the machine's address, and an AAAA record only if the machine
@@ -184,22 +184,24 @@ the same machine" were followed with `SITE_PASSWORD` set. The first run went thr
 answered 401 with a `WWW-Authenticate` header without the password and kept its `X-Robots-Tag`, and
 the other site kept answering.
 
-On 2026-12-02 the maintainer set up a fresh Ubuntu 24.04 VM at Hetzner with `infra/setup-machine.sh`
-as its user data, then ran the script a second time on the same machine with `sudo`. Both runs ended
-without an error.
+On 2026-12-02 the maintainer set up two fresh Ubuntu 26.04 VMs at Hetzner with
+`infra/setup-machine.sh`, each run a second time on the same machine with `sudo`: a CPX02 (x64, 1
+vCPU, 1 GB, 20 GB) with the script as its user data, and a CX23 (x64, 2 vCPU, 4 GB, 40 GB) with the
+script run over SSH. Every run ended without an error. On the CX23 the second run left apt alone and
+found the proxy still running, and the swap file was active and in `/etc/fstab`.
 
 - **Tried:** the machine from nothing on both architectures; the proxy with its certificate and the
   redirect from HTTP; the template from a private repository with a private image; the site against
   a real Beds24 account; a failed check of the address, which turns the run red; a second site
   beside another one behind the same proxy; a site closed with a password; a new release in the
   template's `VERSION`, onto a machine that had not run the site before; the machine's script as
-  user data and a second time by hand.
-- **Not tried:** the machine's script over SSH on a fresh machine; the set-up stopping on an address
-  that was not filled in, beyond the check itself run by hand; the simulator beside the app
-  (`SIM_IMAGE`); opening the site to search engines (`INDEXED`); a move to a new release on a
-  machine that runs the old one, and going back by a revert; two sites deployed at the same moment;
-  a run for a commit that is no longer the head of `main`; a deployment by hand from a workstation;
-  a restart of the machine; a certificate's renewal; another provider.
+  user data and over SSH, each run a second time.
+- **Not tried:** the set-up stopping on an address that was not filled in, beyond the check itself
+  run by hand; the simulator beside the app (`SIM_IMAGE`); opening the site to search engines
+  (`INDEXED`); a move to a new release on a machine that runs the old one, and going back by a
+  revert; two sites deployed at the same moment; a run for a commit that is no longer the head of
+  `main`; a deployment by hand from a workstation; a restart of the machine; a certificate's
+  renewal; another provider.
 - **Checked without a machine:** `infra/cloud-init.yml` against cloud-init's schema, the Compose
   files with `docker compose config`, and the template's deploy step against stand-ins for `ssh` and
   `scripts/deploy.sh`. `infra/setup-machine.sh` is checked by ShellCheck in CI.

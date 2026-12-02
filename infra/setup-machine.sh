@@ -1,5 +1,5 @@
 #!/bin/bash
-# Turns a fresh Ubuntu 24.04 VM into the machine a site is deployed to: Docker, a firewall, swap,
+# Turns a fresh Ubuntu 26.04 VM into the machine a site is deployed to: Docker, a firewall, swap,
 # the user "deploy" with its key, the directory /srv/site and the Traefik proxy that compose.yml
 # registers with. Fill in the two values below, then paste the file into the provider's user data
 # when the VM is created, or run it on the machine with sudo. A second run changes nothing.
