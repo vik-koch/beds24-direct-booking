@@ -16,6 +16,11 @@
   Names, address and links in the header and footer are the demo's. Write each message between the
   two "Body" comments; Beds24 fills in the variables in square brackets per booking. [PRICE] needs
   the property's currency symbol (step 9).
+
+  The guests read "2 adults, 1 child, 1 baby": a word in the singular for one, children only when
+  there are any, and babies from the info item BABIES the site adds only to a booking with a baby.
+  Beds24 takes one IF of each type in each form: the inner IFs use the form with ^ and ~, which it
+  works out first.
 -->
 <html lang="en">
   <head>
@@ -88,7 +93,7 @@
                   <tr>
                     <td style="padding: 8px 0; border-top: 1px solid #e9e3db; color: #5a666e">Guests</td>
                     <td style="padding: 8px 0; border-top: 1px solid #e9e3db" align="right">
-                      [NUMADULT] adults, [NUMCHILD] children
+                      [NUMADULT] [IF=:[NUMADULT]:1:adult|adults][IF>:[NUMCHILD]:0:, [NUMCHILD] [IF=^[NUMCHILD]^1^child~children]|][IFIN:BABIES:[BOOKINGINFOCODES]:, [BOOKINGINFOCODETEXT:BABIES] [IF>^[BOOKINGINFOCODETEXT:BABIES]^1^babies~baby]|]
                     </td>
                   </tr>
                   <tr>
