@@ -361,9 +361,18 @@ const shownMonths = new InjectionToken('booking panel months', {
                       {{ from[0] }}<strong>{{ money(lowest(season)) }}</strong
                       >{{ from[1] }}
                     </p>
-                    <button type="button" class="button wide" disabled>
-                      {{ texts.panel.choose }}
-                    </button>
+                    @if (bookable) {
+                      <button type="button" class="button wide" disabled>
+                        {{ texts.panel.choose }}
+                      </button>
+                    }
+                  }
+                  @if (!bookable) {
+                    <p class="too-small closed">
+                      <ng-icon name="lucideInfo" aria-hidden="true" />{{
+                        texts.book.unavailable.text
+                      }}
+                    </p>
                   }
                 </div>
               }
@@ -736,7 +745,7 @@ const shownMonths = new InjectionToken('booking panel months', {
               margin-bottom: 1rem;
             }
 
-            > .button {
+            > :is(.button, .closed) {
               margin-top: auto;
             }
           }
