@@ -48,8 +48,8 @@ A spike on 2026-11-27 read them through the API and tried bookings against them.
 5. **A question the site does not support,** such as a type it does not know or one missing its text
    in a language, is found when the property is loaded and on each refresh. An optional one is left
    out and logged as a warning; one that must be answered closes the property's booking, its
-   apartments showing no booking button, and is logged as an error. Telling the host is #363's, as
-   for decision 6.
+   apartments saying they cannot be booked online instead of a button (#407), and is logged as an
+   error. Telling the host is #363's, as for decision 6.
 6. **Beds24's booking rules must say what the site does.** The site takes one payment of the full
    price at booking, through its own Stripe Checkout (ADR 18). A property takes bookings on the site
    only when Beds24 says the same: `bookingType` `confirmedWithDepositCollection1`, deposit 1 at 100

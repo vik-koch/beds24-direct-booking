@@ -20,6 +20,9 @@ account's data. Amounts here are example figures.
   `{ token, expiresIn: 86400 }`, for half a credit. A wrong or missing refresh token answers 401
   `Token not valid` without rate limit headers (tried on 2026-11-27). `GET /authentication/details`
   reports scopes and expiry.
+- **The IP whitelist** holds for the invite code too (tried on 2026-12-02): a whitelisted code was
+  refused from another address, with the 401 `Token not valid` of a bad code, and redeemed on the
+  whitelisted machine.
 - **Scopes:** reading the listings needs `read:inventory` and `read:properties`. Booking adds
   `write:bookings`, `write:bookings-personal` and `write:bookings-financial`. A write scope does not
   include reading: a token with only these five runs the whole booking step but cannot read a
@@ -164,10 +167,11 @@ Checked on 20 November 2026 on a real account with a read-only token.
   and its answer named the added item under `new`, not `modified`. The control panel shows it in the
   booking's Info tab (seen on 2 December 2026); how it shows in Beds24's e-mail templates is not
   checked.
-- **An auto action fires for a booking made through the API,** in the booking's language (tried on 1
-  December 2026). Its conditions test an info item's code, not its text (seen in the control panel
-  on 2 December 2026, not tried). So the site adds the item `BABIES`, with the number of babies,
-  only to a booking with a baby.
+- **An auto action fires for a booking made through the API,** in Beds24's next batch rather than at
+  once, and in the booking's language (tried on 1 December 2026); Beds24's wiki counts API bookings
+  as source "Direct". Its conditions test an info item's code, not its text (seen in the control
+  panel on 2 December 2026, not tried). So the site adds the item `BABIES`, with the number of
+  babies, only to a booking with a baby.
 - **A tourist tax per adult is charged for adults only** on the guest form (checked on 21 November
   2026): two adults with two children (`numadult=2&numchild=2`) pay the same tax line as two adults
   alone, four adults twice that, and the form lists the children as such. With "Don't Ask" every
@@ -329,6 +333,15 @@ Checked on 2026-11-26 with a token holding the five scopes above, on both rooms 
 - **`actions: { notifyGuest: true }`** sends Beds24's guest confirmation, also for an existing
   booking. With the account's settings at the time, an API booking without it got no e-mail. The
   confirmation lists the invoice items' descriptions word for word.
+- **The confirmation's first part takes full HTML** (tried on 2026-12-01 and -02, in Outlook, light
+  and dark): Beds24 sends it in the booking's language and appends plain details of its own (the
+  room's internal name, an empty "Rate:") unless they are switched off. Variables tried:
+  `[GUESTFIRSTNAME]`, `[BOOKID]`, `[PROPERTYNAME]`, `[FIRSTNIGHT:{%A, %e %B %Y}]` and
+  `[LEAVINGDAY:…]`, whose day and month names follow the booking's language, `[NUMADULT]`,
+  `[NUMCHILD]`, `[PRICE]` and `[IFBETWEEN:…]` inside a `style` attribute, a stay in each season
+  getting its colour; whether both ends of the range count as inside is not checked. `[PRICE]`
+  prints the property's "Currency Symbol to Show after Price" as it is written, without a space
+  (`123,00€`), and the number in the property's format, the same in every language.
 - **An update** goes through the same call with the booking's `id`: a status (`confirmed`,
   `cancelled`), invoice items to add, any guest field. An unknown `id` answers 201 with
   `{ "success": false, "errors": [{ "action": "modify booking", "message": "access denied" }] }`.
@@ -416,11 +429,18 @@ talks to Stripe directly; Beds24 is told afterwards.
   gives `status: complete`, `payment_status: paid`, `amount_total` and the metadata. A plain test
   card and a 3-D Secure test card, its challenge passed, both worked. From the booking to
   `confirmed` in Beds24 took about ten seconds.
-- **The way back** (documented, not checked): Stripe fills in `{CHECKOUT_SESSION_ID}` only in
-  `success_url`, not in `cancel_url`, so the site gives the cancel address a token of its own, which
-  it also sets in the session's metadata. An open session can be expired
-  (`POST /v1/checkout/sessions/{id}/expire`); Stripe refuses one that is no longer open, such as one
-  paid meanwhile.
+- **The way back** (documented): Stripe fills in `{CHECKOUT_SESSION_ID}` only in `success_url`, not
+  in `cancel_url`, so the site gives the cancel address a token of its own, which it also sets in
+  the session's metadata. An open session can be expired (`POST /v1/checkout/sessions/{id}/expire`);
+  Stripe refuses one that is no longer open, such as one paid meanwhile. Tried on 2026-12-01 and -02
+  with a real Beds24 account: the back link returns to the form and cancels the booking; a session
+  left open shows `expired` after its time, and the site's timer cancels its booking; a session paid
+  in a tab closed before the return stays `complete` and `paid` without the site's mark, and the
+  timer records it and sends the confirmation.
+- **A booking changed in Beds24 while its guest pays** (tried on 2026-12-02): one cancelled is
+  `confirmed` again by the payment's update; one deleted answers "access denied" to it, and the
+  guest has paid for no booking; a week blocked, or another booking added on it, does not stop the
+  payment, and both bookings stand. The site cannot see any of it, as its token reads no booking.
 
 ## What follows for the site
 
@@ -452,7 +472,6 @@ talks to Stripe directly; Beds24 is told afterwards.
 - **`createStripeSession` on Beds24's Stripe Connect,** which needs a Stripe account approved for
   live payments.
 - **Stripe in live mode:** live keys, wallets, and a real card's 3-D Secure.
-- **Stripe's cancel return and a session left to expire:** documented by Stripe, not run.
 - **The time zone of the lead time's days,** near midnight.
 - **Whether the override reaches the channels** as closed to arrival and departure.
 - **A property with several rooms:** known from the API's structure only.
