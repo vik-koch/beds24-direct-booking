@@ -58,6 +58,12 @@ import {
           max-width: 24rem;
           margin-top: 2.5rem;
           text-align: start;
+
+          /* Edge to edge, as every card on a phone: past the column's gutter on both sides. */
+          @media (width < 30rem) {
+            width: calc(100% + 2rem);
+            max-width: none;
+          }
         }
 
         > [role='alert'] {

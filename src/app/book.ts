@@ -339,7 +339,7 @@ export class Book {
     : null;
   private readonly price: number;
   protected readonly lines: { label: string; amount: number }[];
-  protected readonly problem: { icon: string; title: string; text: string } | null;
+  protected readonly problem: { kind: string; icon: string; title: string; text: string } | null;
   protected readonly back: string;
 
   private readonly element = viewChild<ElementRef<HTMLFormElement>>('element');
@@ -439,7 +439,7 @@ export class Book {
       delete this.kept.posted;
       return keepInTab(this.kept);
     }
-    if (this.problem?.title !== this.texts.book.taken.title) return;
+    if (this.problem?.kind !== 'taken') return;
     const url = new URL(this.document.location.href);
     url.searchParams.delete('problem');
     url.searchParams.set('cancelled', this.kept.attempt);
@@ -456,15 +456,20 @@ export class Book {
   // form cannot be asked.
   private problemOf(valid: boolean, limits: Capacity | undefined, group: Group) {
     const { book, panel } = this.texts;
-    if (!valid) return { icon: 'lucideCalendarOff', ...book.invalid };
+    if (!valid) return { kind: 'invalid', icon: 'lucideCalendarOff', ...book.invalid };
     if (!this.weeks || !this.questions.length || !this.weeks.apartments[0].bookable)
-      return { icon: 'lucideCircleAlert', ...book.unavailable };
+      return { kind: 'unavailable', icon: 'lucideCircleAlert', ...book.unavailable };
     if (Number.isNaN(this.price) || this.returned === 'taken')
-      return { icon: 'lucideCalendarX', ...book.taken };
+      return { kind: 'taken', icon: 'lucideCalendarX', ...book.taken };
     if (group.ages.includes(null))
-      return { icon: 'lucideCircleHelp', title: book.ageMissing, text: panel.age.missing };
+      return {
+        kind: 'age',
+        icon: 'lucideCircleHelp',
+        title: book.ageMissing,
+        text: panel.age.missing,
+      };
     const small = limits && tooSmall(this.texts, this.language.tag, limits, this.slug, group);
-    return small ? { icon: 'lucideUsers', title: small, text: book.tooSmall } : null;
+    return small ? { kind: 'small', icon: 'lucideUsers', title: small, text: book.tooSmall } : null;
   }
 
   protected labelOf(question: Question) {

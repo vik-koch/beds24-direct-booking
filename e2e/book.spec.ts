@@ -1020,6 +1020,15 @@ test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers
     const answer = await page.goto(`http://localhost:4001/en/booking-confirmation?session=${id}`);
     expect(answer?.status()).toBe(200);
     await expect(page.locator('main h1')).toHaveText('Your payment has arrived');
+    await expect(page.locator('main .message-icon')).toHaveAttribute('data-paid', '');
+    // On a phone the card runs from one edge of the screen to the other.
+    expect(
+      await page.locator('main .summary').evaluate((card) => {
+        const { left, right } = card.getBoundingClientRect();
+        const main = document.querySelector('main')!.getBoundingClientRect();
+        return [left - main.left, right - main.right];
+      }),
+    ).toEqual([0, 0]);
     await expect(page.locator('main .summary .sum dd')).toHaveText('€1,200');
     await expect(page.locator('main .summary .guests dd')).toHaveText('3 adults');
     expect(await page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth)).toBe(
