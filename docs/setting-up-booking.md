@@ -92,9 +92,10 @@ booking step was tried on had a plan that books.
       must arrive in the inbox, and its headers must show `dmarc=pass` for the deployment's From
       domain. SPF and DKIM can pass for the provider's own domain while DMARC fails.
 11. **A cot for a baby** (optional). A booking with a baby has the info item `BABIES`, with the
-    number of babies; one without has none. An auto action (Settings, Guest Management, Auto
-    Actions) with the condition info code `BABIES` can e-mail the cleaners, who can read the number
-    as `[BOOKINGINFOCODETEXT:BABIES]` (documented, not tried).
+    number of babies; one without has none (tried). The item is there from the hold on, before the
+    guest pays, so an auto action (Settings, Guest Management, Auto Actions) that e-mails the
+    cleaners needs two conditions: status confirmed and info code `BABIES`. The e-mail can name the
+    number as `[BOOKINGINFOCODETEXT:BABIES]` (documented, not tried).
 
 ## Stripe
 

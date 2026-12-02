@@ -38,7 +38,7 @@ each child's age, as Booking.com's search does, lets the site itself count. What
 <!-- prettier-ignore -->
 | Option | For | Against | Result |
 |---|---|---|---|
-| An info item | The host sets nothing up; the site already writes one for the payment. Shown to the host only. | How it shows in the control panel and in Beds24's templates is not checked. | Chosen. |
+| An info item | The host sets nothing up; the site already writes one for the payment. Shown to the host only. | How it shows in Beds24's e-mail templates is not checked. | Chosen. |
 | The booking's `notes` | Shown prominently in the control panel. | A field the host also writes in; the site would have to merge with what is there. | Rejected. |
 | A custom booking question set to `internal` | A field of its own, shown only in the control panel. | Each host must set it up, and its number differs per property; the form leaves internal questions out (ADR 19), so the site would need a key naming it. | Rejected. |
 | Babies counted in `numChild` | Nothing new. | `offers` refuses a family that fits once the baby is left out. | Rejected. |
@@ -50,9 +50,9 @@ each child's age, as Booking.com's search does, lets the site itself count. What
   update adding the payment's info item keeps it.
 - **Verified by the e2e suite:** a booking through the site reaches the simulator with `numChild`
   without the baby and the `CHILDREN` and `BABIES` items, and its confirmation names the baby apart.
-- **Seen in the control panel** (2026-12-02): the `CHILDREN` item in the booking's Info tab, and an
-  auto action's conditions offering an info code, without its text. An auto action on `BABIES` is
-  not tried.
+- **Seen in the control panel** (2026-12-02): the `CHILDREN` item in the booking's Info tab, a real
+  booking with a baby carrying `BABIES`, and an auto action's conditions offering an info code,
+  without its text. An auto action on `BABIES` is not tried.
 - **Not checked:** whether Beds24's e-mail templates can print an item.
 
 ## Consequences
