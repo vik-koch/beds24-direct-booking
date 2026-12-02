@@ -24,14 +24,19 @@ fi
 # wait for the lock on the package lists, so it is tried again for ten minutes.
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 apt=(apt-get -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confold)
-if ! dpkg -s docker.io docker-compose-v2 ufw >/dev/null 2>&1; then
+# A run stopped during the install leaves packages unpacked but not configured: apt refuses to go
+# on until dpkg has finished them.
+packages=(docker.io docker-compose-v2 ufw)
+status=$(dpkg-query -W -f '${db:Status-Status} ' "${packages[@]}" 2>/dev/null || true)
+if [ "$status" != 'installed installed installed ' ]; then
+  [ -z "$(dpkg --audit)" ] || dpkg --configure -a
   for try in {1..60}; do
     "${apt[@]}" update && break
     ((try < 60))
     sleep 10
   done
   "${apt[@]}" upgrade
-  "${apt[@]}" install docker.io docker-compose-v2 ufw
+  "${apt[@]}" install "${packages[@]}"
 fi
 
 # A container's output on disk is capped, so logs cannot fill the machine. Docker is restarted
