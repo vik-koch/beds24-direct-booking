@@ -1,0 +1,138 @@
+<!doctype html>
+<!--
+  A guest e-mail for Beds24, in the demo's colours: the first part of its Confirmation Messages, or
+  an auto action's HTML (docs/setting-up-booking.md, step 9). One copy per language.
+
+  The accent is set in one place, the header band, and follows the season of the stay:
+    [IFBETWEEN:[FIRSTNIGHT:{%m%d}]:0401:0831:SUMMER|WINTER|WINTER]
+  is meant to take SUMMER for an arrival from 1 April to 31 August and WINTER before or after it, as
+  the demo's seasons start on 04-01 and 09-01. A stay in each season was tried; whether both ends of
+  the range count as inside was not, so preview arrivals on 1 April and 31 August. Replace the two
+  colours; for one colour all year, write a plain hex instead.
+
+  The other colours, to replace by hand:
+    #f5f1ec  ground (behind the card)    #27323a  ink (text, links)
+    #ffffff  surface (the card)          #5a666e  ink-soft (labels, footer)
+    #e9e3db  line (rules between rows)
+  Names, address and links in the header and footer are the demo's. Write each message between the
+  two "Body" comments; Beds24 fills in the variables in square brackets per booking. [PRICE] needs
+  the property's currency symbol (step 9).
+
+  The apartment's name is Beds24's, not the site's: [ROOMNAME] prints the room's Display Name and
+  [PROPERTYNAME] the property's name (both tried). Take the one that names the apartment as the site
+  does: [ROOMNAME] here, as the demo's houses hold several apartments; [PROPERTYNAME] where each
+  property is one apartment and the room keeps a generic name for the channels, such as
+  "One-Bedroom Apartment". Check it in the preview.
+
+  The guests read "2 adults, 1 child, 1 baby": a word in the singular for one, children only when
+  there are any, and babies from the info item BABIES the site adds only to a booking with a baby
+  (tried). Beds24 takes one IF of each type in each form: the inner IFs use the form with ^ and ~,
+  which it works out first. A room whose children are set to "Don't Ask" gets them as adults, so
+  there the line would say "3 adults" for two adults and a child; name the guests instead:
+    [NUMPEOPLE] [IF=:[NUMPEOPLE]:1:guest|guests][IFIN:BABIES:[BOOKINGINFOCODES]:, ...|]
+  with the babies' part as below.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Firn &amp; Farn Appartements</title>
+  </head>
+  <body style="margin: 0; padding: 0; background: #f5f1ec">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f5f1ec">
+      <tr>
+        <td align="center" style="padding: 24px 12px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="
+              max-width: 560px;
+              background: #ffffff;
+              border-radius: 16px;
+              font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+              color: #27323a;
+              font-size: 16px;
+              line-height: 1.5;
+            "
+          >
+            <tr>
+              <td
+                style="
+                  background: [IFBETWEEN:[FIRSTNIGHT:{%m%d}]:0401:0831:#2c7060|#3b587c|#3b587c];
+                  border-radius: 16px 16px 0 0;
+                  padding: 20px 24px;
+                "
+              >
+                <a href="https://beds24.vikkoch.com" style="color: #ffffff; font-size: 20px; text-decoration: none">
+                  Firn &amp; Farn Appartements
+                </a>
+              </td>
+            </tr>
+            <!-- Body -->
+            <tr>
+              <td style="padding: 24px">
+                <h1 style="margin: 0 0 16px; font-size: 22px; font-weight: 500">Your booking is confirmed</h1>
+                <p style="margin: 0 0 16px">Dear [GUESTFIRSTNAME],</p>
+                <p style="margin: 0 0 24px">
+                  thank you for your booking. Your payment has arrived, and the week is yours.
+                </p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 24px">
+                  <tr>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db; color: #5a666e">Booking number</td>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db" align="right">[BOOKID]</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db; color: #5a666e">Apartment</td>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db" align="right">[ROOMNAME]</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db; color: #5a666e">Check-in</td>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db" align="right">
+                      [FIRSTNIGHT:{%A, %e %B %Y}]
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db; color: #5a666e">Check-out</td>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db" align="right">
+                      [LEAVINGDAY:{%A, %e %B %Y}]
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db; color: #5a666e">Guests</td>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db" align="right">
+                      [NUMADULT] [IF=:[NUMADULT]:1:adult|adults][IF>:[NUMCHILD]:0:, [NUMCHILD] [IF=^[NUMCHILD]^1^child~children]|][IFIN:BABIES:[BOOKINGINFOCODES]:, [BOOKINGINFOCODETEXT:BABIES] [IF>^[BOOKINGINFOCODETEXT:BABIES]^1^babies~baby]|]
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db; border-bottom: 1px solid #e9e3db; color: #5a666e">
+                      Paid
+                    </td>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db; border-bottom: 1px solid #e9e3db" align="right">
+                      [PRICE]
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin: 0 0 16px">The full amount is paid, so nothing more is due.</p>
+                <p style="margin: 0">
+                  We look forward to your stay. If you have a question, simply reply to this e-mail.
+                </p>
+              </td>
+            </tr>
+            <!-- Body -->
+            <tr>
+              <td style="padding: 16px 24px 24px; border-top: 1px solid #e9e3db; color: #5a666e; font-size: 14px">
+                Firn &amp; Farn Appartements · Musterweg 0 · 5753 Saalbach · Austria<br />
+                <a href="tel:+430000000000" style="color: #27323a">+43 000 0000000</a> ·
+                <a href="mailto:demo@vikkoch.com" style="color: #27323a">demo@vikkoch.com</a> ·
+                <a href="https://beds24.vikkoch.com" style="color: #27323a">beds24.vikkoch.com</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

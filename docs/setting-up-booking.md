@@ -7,10 +7,10 @@ account at each to a test booking on the site. The machine and the repository co
 `STRIPE_KEY` secrets.
 
 Each step says what it rests on. **Tried** means the maintainer did it on the business's accounts
-during the spikes of November 2026, recorded in [the Beds24 findings](beds24-findings.md).
-**Documented** means it is taken from Beds24's wiki or Stripe's documentation, read on 2026-12-01,
-and not yet done by us. Control-panel menus move: where a path below no longer matches, the
-setting's name still does.
+during the spikes of November 2026 or the test round of 1 and 2 December 2026, recorded in
+[the Beds24 findings](beds24-findings.md). **Documented** means it is taken from Beds24's wiki or
+Stripe's documentation, read on 2026-12-01, and not yet done by us. Control-panel menus move: where
+a path below no longer matches, the setting's name still does.
 
 ## Beds24
 
@@ -54,13 +54,15 @@ booking step was tried on had a plan that books.
      `write:bookings-personal` and `write:bookings-financial` for booking (tried: these five run the
      whole booking step). Scopes cannot be changed later (documented): a code with the wrong ones is
      replaced by a new one.
-   - **IP whitelisting:** the machine's public address, IPv6 too if it uses one (documented, not
-     tried). The token can change any booking by its number, so it must not work from anywhere else.
-   - **Exchange the code on the machine, at once,** as it expires after 24 hours (documented):
+   - **IP whitelisting:** the machine's public address, IPv6 too if it uses one (tried: the code was
+     refused from another address). The token can change any booking by its number, so it must not
+     work from anywhere else.
+   - **Exchange the code on the machine, at once,** as it expires after 24 hours (documented).
+     Beds24 shows only the code, never the refresh token:
      `curl -H "code: <invite code>" https://api.beds24.com/v2/authentication/setup` answers a
-     `refreshToken` (tried, without a whitelist). It goes into the secret `BEDS24_REFRESH_TOKEN`. A
-     refresh token lives while it is used within 30 days (documented), so a site stopped for longer
-     needs a new code. Whitelist no other address, not even for the exchange.
+     `refreshToken` (tried). It goes into the secret `BEDS24_REFRESH_TOKEN`. A refresh token lives
+     while it is used within 30 days (documented), so a site stopped for longer needs a new code.
+     Whitelist no other address, not even for the exchange.
 8. **Beds24's own booking page goes to the site,** so that its form never takes a booking past the
    site's rules (ADR 18, decision 9). Settings, Booking Engine, Property Booking Page, Behaviour
    (documented, not tried): "Booking Redirect" set to "Immediately" and "Booking Redirect Url" to
@@ -68,16 +70,26 @@ booking step was tried on had a plan that books.
    control panel.
 9. **The guest's confirmation.** The site has Beds24 send its confirmation e-mail once the payment
    is recorded, in the booking's language (tried). It is set up under Settings, Guest Management,
-   Confirmation Messages (documented): a first and a last part, per language, beside messages per
-   booking type and period. The confirmation of an API booking listed the site's invoice lines word
-   for word (tried); which of the type and period messages it carries is not checked. So:
-   - write each part in each of the site's languages;
-   - leave out what an API booking does not fill in: a field the form does not ask (see the booking
-     questions above), a cancellation link if guests should not cancel on their own, and any text
-     about paying by Beds24's gateway, since the guest has paid on the site already;
-   - preview it with the Confirmation Messages simulator (documented: it takes a booking number) on
-     the test booking below. Whether the parts can be HTML is not documented; the simulator shows
-     what the guest gets.
+   Confirmation Messages (documented): a first part per language, and parts Beds24 appends after it.
+   - **The first part takes full HTML** (tried). [`booking-email.html`](booking-email.html) is a
+     template in the demo's colours, whose header follows the stay's season; its comment says which
+     colours to replace. Write one copy per language of the site.
+   - **Switch off every part Beds24 appends** (tried): they list Beds24's own details in plain text,
+     such as the room's internal name and an empty "Rate:".
+   - **Use only what an API booking fills in:** the template's variables were tried; dates are
+     written in the booking's language. The apartment's name is Beds24's, not the site's:
+     `[ROOMNAME]` prints the room's Display Name and `[PROPERTYNAME]` the property's name, so take
+     the one that names it as the site does, and check it in the preview. Leave out a field the form
+     does not ask (see the booking questions above), a cancellation link if guests should not cancel
+     on their own, and any text about paying by Beds24's gateway, since the guest has paid on the
+     site already.
+   - **`[PRICE]` needs the currency symbol** under the property's Price and Currency settings: it
+     prints "Currency Symbol to Show after Price" as written, so ` €` with its leading space gives
+     `2,253.60 €` (tried). The number is written in the booking's language.
+   - **No auto action for the same mail:** an auto action sends too, so one left on doubles the
+     guest's mail (tried).
+   - **Preview it** with the Confirmation Messages simulator (documented: it takes a booking number)
+     on the test booking below.
 10. **Sending from the deployment's domain.** Without this, Beds24 sends from its own server and a
     confirmation at the demo's domain landed in spam (tried). Under Settings, Account, Outgoing
     Email (documented), choose the own address and the mail provider that sends it, by SMTP or
@@ -87,15 +99,16 @@ booking step was tried on had a plan that books.
       record, so the includes go into the same one.
     - **DKIM and DMARC:** Beds24's wiki says nothing of them. With SMTP or Mailgun the provider
       signs and names its DKIM record. A DMARC record, the TXT value `v=DMARC1; p=none` at
-      `_dmarc.<domain>`, then tells receivers what to do with mail that fails. Not tried.
+      `_dmarc.<domain>`, is needed: without it Outlook put the confirmation in spam (tried).
     - **Check it** with the page's "Send Test Email" and with the test booking's confirmation: it
       must arrive in the inbox, and its headers must show `dmarc=pass` for the deployment's From
-      domain. SPF and DKIM can pass for the provider's own domain while DMARC fails.
+      domain (not checked). SPF and DKIM can pass for the provider's own domain while DMARC fails.
 11. **A cot for a baby** (optional). A booking with a baby has the info item `BABIES`, with the
     number of babies; one without has none (tried). The item is there from the hold on, before the
     guest pays, so an auto action (Settings, Guest Management, Auto Actions) that e-mails the
-    cleaners needs two conditions: status confirmed and info code `BABIES`. The e-mail can name the
-    number as `[BOOKINGINFOCODETEXT:BABIES]` (documented, not tried).
+    cleaners needs two conditions: status confirmed and info code `BABIES` (documented, not tried).
+    Its e-mail can name the number as `[BOOKINGINFOCODETEXT:BABIES]`, as the guest's confirmation
+    does (tried).
 
 ## Stripe
 
@@ -140,26 +153,47 @@ the site:
 6. **The guest's confirmation** arrives in the inbox, in the language booked in, as step 9 of Beds24
    set it up.
 7. **A cancelled payment:** start a booking, and leave Stripe's page by its back link. The site
-   shows the form again, and Beds24 has that booking cancelled.
-8. **Clean up:** cancel the test bookings in Beds24. A test payment needs no refund.
+   shows the form again, and Beds24 has that booking cancelled (tried).
+8. **A guest who does not come back:** close the tab on Stripe's page, once without paying and once
+   right after paying. About 45 minutes after the booking started, the site cancels the unpaid one
+   and frees its week, and records the paid one and has Beds24 send its confirmation (tried). The
+   timer runs only in the built server, not in the development server.
+9. **Clean up:** cancel the test bookings in Beds24. A test payment needs no refund.
 
 ## Going live
 
 1. **Close booking,** while the test key is still in place: set the properties' booking type in
    Beds24 to anything but "confirmed with deposit collection 1". The site then closes their booking,
-   their apartments show no booking button, and the server logs it at each refresh (ADR 19, decision
-   6).
-2. **Open the site** once every apartment shows no booking button: unset `SITE_PASSWORD` and deploy.
-   Stripe's review needs the site without a password, with its terms, privacy page and contact
-   ([Stripe's review](stripe-review.md)).
+   their apartments say they cannot be booked online instead of a button, and the server logs it at
+   each refresh (ADR 19, decision 6).
+2. **Open the site** once the server's log names every property's booking as closed, at its next
+   refresh; an apartment with a week on offer also says on its page that it cannot be booked online.
+   Then unset `SITE_PASSWORD` and deploy. Stripe's review needs the site without a password, with
+   its terms, privacy page and contact ([Stripe's review](stripe-review.md)).
 3. **Apply** for live payments in Stripe, and wait for the approval.
 4. **Open booking:** create the restricted key again in live mode, with the same permission, put it
    into `STRIPE_KEY` and deploy, then set the booking type back as in step 4 of Beds24. Booking
    opens at the server's next refresh of the listings.
 
 Never test with a real card in live mode: Stripe's terms forbid it (documented). The first real
-guest's payment shows the live path. Refunds are always made by hand, in Stripe and in Beds24 (ADR
-18).
+guest's payment shows the live path.
+
+## Running it
+
+- **Leave a `new` booking alone.** The site holds a week as a `new` booking while its guest pays,
+  and cancels it by itself about 45 minutes later if the guest does not pay. Cancelled or deleted in
+  Beds24 meanwhile, it does not stop the payment: a cancelled one is confirmed again when the guest
+  pays, and for a deleted one the guest pays for no booking and the server logs that Beds24 refused
+  the payment (tried). Then refund the guest. The site cannot tell, as its token reads no booking.
+- **Block weeks and add bookings around a payment with care:** Beds24's control panel lets the host
+  overlap a `new` booking, and the guest's payment then confirms it beside the other (tried).
+- **Refunds are made by hand** (ADR 18): first in Stripe's dashboard, under Payments, the payment,
+  Refund, in full or in part; the guest's bank shows it within 5 to 10 business days, and Stripe
+  keeps its fee. Then cancel the booking in Beds24, or record the refund there (documented, not
+  tried).
+- **Stripe's own receipt** goes to the guest's e-mail beside Beds24's confirmation when the
+  account's Customer emails settings send one for successful payments; in test mode it is not sent
+  (documented, not tried). Whether to send both is the host's choice.
 
 ## What the site reads, requires and ignores
 

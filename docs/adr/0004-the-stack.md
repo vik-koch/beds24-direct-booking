@@ -26,7 +26,7 @@ weighs on the choices:
    the version the Angular CLI pins, Node 24, npm.
 2. **Server-side rendering with `@angular/ssr`** on the Express server the CLI generates. Pages with
    listings or weeks are rendered per request, the others prerendered, as the brief says. The
-   availability route and the preview lock live in the same server.
+   booking step and the preview lock live in the same server.
 3. **Languages are keyed text files in the deployment's content,** one per language, with the
    language as the first URL segment. The templates read them as a typed object; numbers, dates and
    plurals are formatted with the platform's `Intl`. Every key exists in both languages; there is no

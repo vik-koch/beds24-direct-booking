@@ -2,29 +2,31 @@
 
 A direct-booking website for holiday apartments that are rented by the week. Beds24 is the property
 management system: it holds availability, prices, listing texts and the bookings. The site shows the
-free weeks with their prices. The booking step planned for 0.8.0 is its own form, which books the
-chosen week through the Beds24 API; the guest pays on Stripe Checkout.
+free weeks with their prices and books them: its own form books the chosen week through the Beds24
+API, and the guest pays on Stripe Checkout.
 
-**Status:** `0.7.0` is the current release. The home page shows the two seasons, each with its hero
+**Status:** `0.8.0` is the current release. The home page shows the two seasons, each with its hero
 picture and tab icon, the free weeks of every apartment with their prices from Beds24, and each
 apartment as a card. Every apartment has its own page with its pictures, the facts and texts of its
-Beds24 listing, its registration number, and a booking panel to choose a week and the guests. The
-booking step says that online booking opens soon and can link where the apartment is booked
-meanwhile, with the week and the guests filled in. An apartment with a floor plan shows it in its
-gallery: each picture's room is framed on the plan, and a room chosen on the plan opens its
-pictures. The home page and every apartment page show a map of the place from the site's own tiles,
-with walking routes from the apartments to the places guests look for; a weekly workflow proposes
-newer map data as a pull request. The content pages, such as the company page, the FAQ and the legal
-pages, are Markdown files in both languages, with icons, pictures and an optional map of their own
-places; an apartment can have pages of its own, such as how to get there, linked from its "Good to
-know" or reached by a QR code in the apartment. The header, the footer and the demo notice come from
-a deployment's [content folder](docs/content.md) too. Every page tells search engines and link
-previews what it is, with its description and its picture; the home page and the apartments' pages
-also name the business and its address, and the site lists its pages in a sitemap. A site of its own
-is deployed from a release, also beside another one on the same machine and closed with a password
-while it is under test. The demo is live at <https://beds24.vikkoch.com/> and follows `main`. This
-repository carries a fictional demo only: _Firn & Farn_, an invented business in Saalbach in
-Austria, in German and English. Its Beds24 is a [simulator](sim/README.md).
+Beds24 listing, its registration number, and a booking panel to choose a week, the guests and each
+child's age. The chosen week leads to the booking step: the stay with its rent and tourist tax, and
+a form that asks what the property's Beds24 booking questions ask. The server books the week in
+Beds24 and sends the guest to Stripe Checkout; the confirmation records the payment and has Beds24
+send its e-mail, and a timer settles a payment whose guest did not come back. An apartment with a
+floor plan shows it in its gallery: each picture's room is framed on the plan, and a room chosen on
+the plan opens its pictures. The home page and every apartment page show a map of the place from the
+site's own tiles, with walking routes from the apartments to the places guests look for; a weekly
+workflow proposes newer map data as a pull request. The content pages, such as the company page, the
+FAQ and the legal pages, are Markdown files in both languages, with icons, pictures and an optional
+map of their own places; an apartment can have pages of its own, such as how to get there, linked
+from its "Good to know" or reached by a QR code in the apartment. The header, the footer and the
+demo notice come from a deployment's [content folder](docs/content.md) too. Every page tells search
+engines and link previews what it is, with its description and its picture; the home page and the
+apartments' pages also name the business and its address, and the site lists its pages in a sitemap.
+A site of its own is deployed from a release, also beside another one on the same machine and closed
+with a password while it is under test. The demo is live at <https://beds24.vikkoch.com/> and
+follows `main`. This repository carries a fictional demo only: _Firn & Farn_, an invented business
+in Saalbach in Austria, in German and English. Its Beds24 is a [simulator](sim/README.md).
 
 ## Documents
 
@@ -33,7 +35,7 @@ Austria, in German and English. Its Beds24 is a [simulator](sim/README.md).
   the sections of the home page.
 - [docs/content.md](docs/content.md): a site's content folder: wording, languages, theme, map.
 - [docs/beds24-findings.md](docs/beds24-findings.md): what the Beds24 API and booking page really
-  do, from a spike against a real account.
+  do, from spikes and a test round against a real account.
 - [docs/working-agreements.md](docs/working-agreements.md): how the project is built, tested and
   reviewed.
 - [docs/deploying-a-site.md](docs/deploying-a-site.md): from an empty machine to a live site of its
@@ -52,7 +54,7 @@ Node 24 and npm. After `npm ci`:
 | Command | What it does |
 |---|---|
 | `npm run sim` | The Beds24 simulator on `localhost:4300`. The app needs it running. |
-| `npm start` | The development server on `localhost:4200`, pointed at the simulator as Beds24 and Stripe unless `BEDS24_URL` is set; then it reads `BEDS24_REFRESH_TOKEN`, `STRIPE_URL` and `STRIPE_KEY` too. |
+| `npm start` | The development server on `localhost:4200`, pointed at the simulator as Beds24 and Stripe unless `BEDS24_URL` is set; then it reads `BEDS24_REFRESH_TOKEN`, `STRIPE_URL` and `STRIPE_KEY` too. The timer that settles payments whose guest did not come back runs only in the built server. |
 | `npm run lint` and `npm run format:check` | ESLint and Prettier. `npm run format` rewrites. |
 | `npm test` | The unit tests, once. |
 | `npm run e2e` | Builds, starts the simulator and the built server and runs the e2e suite on Chromium, WebKit with an iPhone device and Firefox. The browsers are installed once with `npx playwright install --with-deps`. |
