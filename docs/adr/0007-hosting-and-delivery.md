@@ -70,7 +70,7 @@ A site of its own reuses the stack and the script and differs in what it has to 
 <!-- prettier-ignore -->
 | | The demo | A site of its own |
 |---|---|---|
-| Machine | Shared, exists, runs a proxy already. | Its own, set up from nothing by `infra/cloud-init.yml`, which also starts the proxy. |
+| Machine | Shared, exists, runs a proxy already. | Its own, set up from nothing by `infra/setup-machine.sh`, as user data or over SSH, which also starts the proxy. |
 | Where the image is built | Here, on `main`. | In the site's private repository, from a released version and the site's content, because the pages are prerendered. The workflow is the template `infra/site-deploy.yml`. |
 | Architecture | x64, fixed here. | The runner the site's workflow names, to match its machine. |
 | Registry | Public packages, pulled without a login. | The private repository's packages. The machine is logged in with the run's own token for the length of the run, so no long-lived credential is stored on it. |
@@ -124,5 +124,5 @@ tag work as described. Both did, on 2026-11-13, and the condition is met:
   `scripts/prune-images.mjs`: it keeps every release and the newest ten commits of each image, so a
   commit further back than that can no longer be tagged as a release.
 - **A site of its own** builds its image in a private repository from a released tag and its
-  content, and calls the same script against its own machine, which it sets up with the proxy from
-  one cloud-init file. The section above says what differs.
+  content, and calls the same script against its own machine, which it sets up, proxy included, with
+  `infra/setup-machine.sh`. The section above says what differs.

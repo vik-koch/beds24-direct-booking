@@ -2,15 +2,15 @@
 
 A site of its own is a private repository and a small machine. The repository holds the site's
 content and one workflow; the machine runs a proxy and the site. Both use only what this repository
-publishes: a released version, [`infra/cloud-init.yml`](../infra/cloud-init.yml) and
+publishes: a released version, [`infra/setup-machine.sh`](../infra/setup-machine.sh) and
 [`infra/site-deploy.yml`](../infra/site-deploy.yml). [ADR 7](adr/0007-hosting-and-delivery.md) has
 the reasons and says how this differs from the demo's delivery.
 
 ## What is needed
 
-- **A VM with Ubuntu 24.04** and a public address, at a provider that takes cloud-init user data,
-  x64 or ARM. 1 vCPU, 1 GB of memory and 20 GB of disk are enough; "The machine's size" below has
-  the figures.
+- **A VM with Ubuntu 26.04** and a public address, x64 or ARM, with or without user data at its
+  provider. 1 vCPU, 1 GB of memory and 20 GB of disk are enough; "The machine's size" below has the
+  figures.
 - **A host name** with an A record on the machine's address, and an AAAA record only if the machine
   answers on IPv6. With a proxying DNS service the record must go straight to the machine: the
   certificate is fetched over port 80.
@@ -22,15 +22,23 @@ the reasons and says how this differs from the demo's delivery.
 
 1. **Make the deploy key,** on a workstation, for this machine alone and without a passphrase:
    `ssh-keygen -t ed25519 -f site-deploy -N '' -C site-deploy`.
-2. **Fill in the machine's file.** In a copy of `infra/cloud-init.yml`, replace
+2. **Fill in the machine's script.** In a copy of `infra/setup-machine.sh`, replace
    `REPLACE_WITH_THE_DEPLOY_PUBLIC_KEY` by the content of `site-deploy.pub` and
    `REPLACE_WITH_AN_EMAIL_ADDRESS` by a real address for the Let's Encrypt account. Without a valid
-   address no certificate is issued, and the set-up stops before it starts the proxy when the value
-   was left as it is.
-3. **Create the VM** with that file as its user data. If the provider has a firewall of its own,
-   open the ports 22, 80 and 443 there too. The set-up takes a few minutes after the first start;
-   `cloud-init status --wait` on the machine ends when it is through, and `docker ps` then shows the
-   proxy.
+   address no certificate is issued, and the script stops before it changes anything while either
+   value is left as it is.
+3. **Set up the VM** with that script, in one of two ways. If the provider has a firewall of its
+   own, open the ports 22, 80 and 443 there too.
+   - **As user data,** where the provider takes it: paste the script in when the VM is created. The
+     set-up takes a few minutes after the first start; `cloud-init status --wait` on the machine
+     ends when it is through.
+   - **Over SSH,** where it does not: copy the script to the running VM and run it there as the
+     image's admin user, `sudo bash setup-machine.sh`. The SSH session stays open while the firewall
+     is switched on.
+
+   `sudo docker ps` then shows the proxy. The script can run again on the same machine: it changes
+   nothing that is already set up, and leaves the proxy's files alone once they exist.
+
 4. **Point the host name at the machine** and wait until it resolves.
 5. **Pin the machine's host key.** `ssh-keyscan <address>` prints it. Compare its fingerprint
    (`ssh-keyscan <address> | ssh-keygen -lf -`) with the one in the provider's console log of the
@@ -131,7 +139,7 @@ stack of its own behind the one proxy, with its own host name, directory and rep
 3. **Give it a stack name no other site on the machine uses.** The template names its stack `site`
    (`STACK_NAME` in `deploy.yml`); the second one changes that line if the first one also came from
    the template. Create its directory, `sudo install -d -o deploy -g deploy /srv/<stack name>`; a
-   machine from `cloud-init.yml` has `/srv/site` already.
+   machine from `setup-machine.sh` has `/srv/site` already.
 4. **Set up and push** as in steps 6 and 7, with `DEPLOY_HOST` and `DEPLOY_KNOWN_HOSTS` as for the
    first site, and `SITE_PASSWORD` while it is under test.
 
@@ -167,7 +175,8 @@ a deployment the machine holds the old and the new image at once.
 Run by the maintainer on 2026-11-15 on two fresh Ubuntu 24.04 VMs at Hetzner, a CPX02 (x64, 1 vCPU,
 1 GB, 20 GB) and a CAX11 (ARM, 2 vCPU, 4 GB, 40 GB), from a private repository with the template and
 `VERSION` at `0.1.0`. Both ended with the site live behind a certificate from Let's Encrypt; the ARM
-machine was set up from `infra/cloud-init.yml` as it is now.
+machine was set up from `infra/cloud-init.yml`, which `infra/setup-machine.sh` later replaced with
+the same steps.
 
 On 2026-11-18 the maintainer deployed a second site, from the same private repository with `VERSION`
 raised to `0.2.0`, onto an x64 machine that already ran another site. The steps of "A second site on
@@ -175,11 +184,18 @@ the same machine" were followed with `SITE_PASSWORD` set. The first run went thr
 answered 401 with a `WWW-Authenticate` header without the password and kept its `X-Robots-Tag`, and
 the other site kept answering.
 
+On 2026-12-02 the maintainer set up two fresh Ubuntu 26.04 VMs at Hetzner with
+`infra/setup-machine.sh`, each run a second time on the same machine with `sudo`: a CPX02 (x64, 1
+vCPU, 1 GB, 20 GB) with the script as its user data, and a CX23 (x64, 2 vCPU, 4 GB, 40 GB) with the
+script run over SSH. Every run ended without an error. On the CX23 the second run left apt alone and
+found the proxy still running, and the swap file was active and in `/etc/fstab`.
+
 - **Tried:** the machine from nothing on both architectures; the proxy with its certificate and the
   redirect from HTTP; the template from a private repository with a private image; the site against
   a real Beds24 account; a failed check of the address, which turns the run red; a second site
   beside another one behind the same proxy; a site closed with a password; a new release in the
-  template's `VERSION`, onto a machine that had not run the site before.
+  template's `VERSION`, onto a machine that had not run the site before; the machine's script as
+  user data and over SSH, each run a second time.
 - **Not tried:** the set-up stopping on an address that was not filled in, beyond the check itself
   run by hand; the simulator beside the app (`SIM_IMAGE`); opening the site to search engines
   (`INDEXED`); a move to a new release on a machine that runs the old one, and going back by a
@@ -188,4 +204,4 @@ the other site kept answering.
   renewal; another provider.
 - **Checked without a machine:** `infra/cloud-init.yml` against cloud-init's schema, the Compose
   files with `docker compose config`, and the template's deploy step against stand-ins for `ssh` and
-  `scripts/deploy.sh`.
+  `scripts/deploy.sh`. `infra/setup-machine.sh` is checked by ShellCheck in CI.
