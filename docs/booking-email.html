@@ -5,9 +5,10 @@
 
   The accent is set in one place, the header band, and follows the season of the stay:
     [IFBETWEEN:[FIRSTNIGHT:{%m%d}]:0401:0831:SUMMER|WINTER|WINTER]
-  takes SUMMER for an arrival from 1 April to 31 August and WINTER before or after it, as the demo's
-  seasons start on 04-01 and 09-01. Replace the two colours; for one colour all year, write a plain
-  hex instead.
+  is meant to take SUMMER for an arrival from 1 April to 31 August and WINTER before or after it, as
+  the demo's seasons start on 04-01 and 09-01. A stay in each season was tried; whether both ends of
+  the range count as inside was not, so preview arrivals on 1 April and 31 August. Replace the two
+  colours; for one colour all year, write a plain hex instead.
 
   The other colours, to replace by hand:
     #f5f1ec  ground (behind the card)    #27323a  ink (text, links)
@@ -17,10 +18,17 @@
   two "Body" comments; Beds24 fills in the variables in square brackets per booking. [PRICE] needs
   the property's currency symbol (step 9).
 
+  The apartment is [ROOMNAME], the room's name as Beds24's booking page shows it (documented, not
+  tried; [PROPERTYNAME] was tried and fits only a property with one apartment): check it in the
+  preview.
+
   The guests read "2 adults, 1 child, 1 baby": a word in the singular for one, children only when
-  there are any, and babies from the info item BABIES the site adds only to a booking with a baby.
-  Beds24 takes one IF of each type in each form: the inner IFs use the form with ^ and ~, which it
-  works out first.
+  there are any, and babies from the info item BABIES the site adds only to a booking with a baby
+  (tried). Beds24 takes one IF of each type in each form: the inner IFs use the form with ^ and ~,
+  which it works out first. A room whose children are set to "Don't Ask" gets them as adults, so
+  there the line would say "3 adults" for two adults and a child; name the guests instead:
+    [NUMPEOPLE] [IF=:[NUMPEOPLE]:1:guest|guests][IFIN:BABIES:[BOOKINGINFOCODES]:, ...|]
+  with the babies' part as below.
 -->
 <html lang="en">
   <head>
@@ -76,7 +84,7 @@
                   </tr>
                   <tr>
                     <td style="padding: 8px 0; border-top: 1px solid #e9e3db; color: #5a666e">Apartment</td>
-                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db" align="right">[PROPERTYNAME]</td>
+                    <td style="padding: 8px 0; border-top: 1px solid #e9e3db" align="right">[ROOMNAME]</td>
                   </tr>
                   <tr>
                     <td style="padding: 8px 0; border-top: 1px solid #e9e3db; color: #5a666e">Check-in</td>

@@ -103,8 +103,9 @@ booking step was tried on had a plan that books.
 11. **A cot for a baby** (optional). A booking with a baby has the info item `BABIES`, with the
     number of babies; one without has none (tried). The item is there from the hold on, before the
     guest pays, so an auto action (Settings, Guest Management, Auto Actions) that e-mails the
-    cleaners needs two conditions: status confirmed and info code `BABIES`. The e-mail can name the
-    number as `[BOOKINGINFOCODETEXT:BABIES]` (documented, not tried).
+    cleaners needs two conditions: status confirmed and info code `BABIES` (documented, not tried).
+    Its e-mail can name the number as `[BOOKINGINFOCODETEXT:BABIES]`, as the guest's confirmation
+    does (tried).
 
 ## Stripe
 
@@ -162,9 +163,10 @@ the site:
    Beds24 to anything but "confirmed with deposit collection 1". The site then closes their booking,
    their apartments say they cannot be booked online instead of a button, and the server logs it at
    each refresh (ADR 19, decision 6).
-2. **Open the site** once every apartment says it cannot be booked online: unset `SITE_PASSWORD` and
-   deploy. Stripe's review needs the site without a password, with its terms, privacy page and
-   contact ([Stripe's review](stripe-review.md)).
+2. **Open the site** once the server's log names every property's booking as closed, at its next
+   refresh; an apartment with a week on offer also says on its page that it cannot be booked online.
+   Then unset `SITE_PASSWORD` and deploy. Stripe's review needs the site without a password, with
+   its terms, privacy page and contact ([Stripe's review](stripe-review.md)).
 3. **Apply** for live payments in Stripe, and wait for the approval.
 4. **Open booking:** create the restricted key again in live mode, with the same permission, put it
    into `STRIPE_KEY` and deploy, then set the booking type back as in step 4 of Beds24. Booking
