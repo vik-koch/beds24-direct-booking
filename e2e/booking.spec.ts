@@ -130,14 +130,10 @@ test(
     const link = panel(page).getByRole('link', { name: 'Weiter zur Buchung' });
     const href = new URL((await link.getAttribute('href'))!, 'http://localhost');
     expect(href.pathname).toBe('/de/wohnungen/laerche/buchen');
-    expect([...href.searchParams.keys()]).toEqual(['arrival', 'departure', 'adults', 'child']);
+    expect([...href.searchParams.keys()]).toEqual(['arrival', 'adults', 'child']);
+    expect(href.searchParams.get('arrival')).toBe(kept.get('arrival'));
     expect(href.searchParams.get('adults')).toBe('3');
     expect(href.searchParams.get('child')).toBe('5');
-    const days =
-      (Date.parse(href.searchParams.get('departure')!) -
-        Date.parse(href.searchParams.get('arrival')!)) /
-      864e5;
-    expect(days).toBe(7);
   },
 );
 
@@ -221,7 +217,7 @@ test(
       'http://localhost',
     );
     expect(book.searchParams.get('arrival')).toBe(arrival);
-    expect(book.searchParams.get('departure')).toBe(plus(arrival, 7));
+    expect(book.searchParams.has('departure')).toBe(false);
     // A week that is not free is not chosen.
     await open(page, '/de/wohnungen/laerche?arrival=2020-01-04&departure=2020-01-11');
     await expect(panel(page).locator('[aria-selected=true]')).toHaveCount(0);
@@ -1028,7 +1024,7 @@ test('an apartment too small says why and does not book', async ({ page }) => {
   await expect(page.locator('.too-small')).toBeEmpty();
   await expect(outcome.getByRole('link', { name: 'Weiter zur Buchung' })).toHaveAttribute(
     'href',
-    /\/de\/wohnungen\/laerche\/buchen\?arrival=.+&departure=.+&adults=4$/,
+    /\/de\/wohnungen\/laerche\/buchen\?arrival=[\d-]+&adults=4$/,
   );
 });
 
