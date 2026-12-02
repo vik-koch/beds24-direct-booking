@@ -251,14 +251,22 @@
       "one": "{count} baby",
       "other": "{count} babies"
     },
-    "invalid": "This address names no week that can be booked.",
-    "taken": "This week is no longer free.",
+    "invalid": {
+      "title": "No week to book",
+      "text": "This address names no week that can be booked."
+    },
+    "taken": { "title": "This week is no longer free", "text": "Please choose another week." },
+    "ageMissing": "A child’s age is missing",
+    "tooSmall": "Please choose fewer guests or another apartment.",
     "failed": {
       "busy": "The booking could not be completed just now, and no payment was started. Please try again in a few minutes.",
       "limit": "Several bookings have been started from your connection in the last hour. Please try again in an hour.",
       "answers": "Some of your answers could not be taken, and nothing was booked. Please fill in the form again."
     },
-    "unavailable": "This apartment cannot be booked online at the moment.",
+    "unavailable": {
+      "title": "Not bookable online",
+      "text": "This apartment cannot be booked online at the moment."
+    },
     "retry": "Try again",
     "back": "Back to {apartment}",
     "optional": "optional",
@@ -372,8 +380,11 @@
       "title": "Your payment has arrived",
       "text": "Thank you. Your booking is still being completed. On a real website the booking confirmation would follow by e-mail; this demo sends none."
     },
-    "unknown": "This address names no paid booking.",
-    "unreachable": "Your payment cannot be checked just now. Please reload this page in a few minutes.",
+    "unknown": { "title": "No booking found", "text": "This address names no paid booking." },
+    "unreachable": {
+      "title": "Your payment cannot be checked yet",
+      "text": "Please reload this page in a few minutes."
+    },
     "paid": "Paid",
     "number": "Booking number {number}",
     "home": "To the home page"

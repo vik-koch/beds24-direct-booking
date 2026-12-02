@@ -244,17 +244,22 @@ amounts can be compared down a column.
   reflows.
 - **Column:** content sits in a centred column of 72rem with a gutter of 1rem on a phone and 2rem
   from 48rem up. The hero photo and, later, the map run edge to edge up to 120rem.
-- **Side card:** an apartment's page, the booking step and the confirmation hold their card (the
-  booking panel or the stay's summary) in a 20rem column beside the content from 64rem up, 4rem
-  apart: at the full column 704 + 64 + 320 px, as wide as the home page's 1088 px, the content as
-  wide as a content page's text. Below 64rem the card follows the content. It keeps one look at
-  every width, 1.5rem inside and the phone's sizes; below 30rem 1rem, see Cards on a phone. On an
-  apartment's page the panel's heading, "Choose a week" in one line, stands on the name's baseline,
-  and the card starts as far below the name as the booking step's summary below its title, so the
-  card stands at one height on the three pages. The season is named by the header's switch, the
-  month and the button to the other season, which shares the card's first line with the view's
-  toggle. Where the panel spans the page, from 48rem to 64rem, it holds the weeks on the left and
-  the guests and the total on the right, with the button at the card's foot.
+- **A page of one message:** the confirmation, the booking step where it shows no form and the page
+  not found centre their message in a column of 34rem: an icon in a 4rem circle, the heading that
+  names the state, the text and the one way on below. The icon says the kind of message, Lucide's,
+  in the accent's soft tint for a paid booking and in oak otherwise, so that a problem reads calm. A
+  paid booking's summary follows the text as a 24rem card.
+- **Side card:** an apartment's page and the booking step hold their card (the booking panel or the
+  stay's summary) in a 20rem column beside the content from 64rem up, 4rem apart: at the full column
+  704 + 64 + 320 px, as wide as the home page's 1088 px, the content as wide as a content page's
+  text. Below 64rem the card follows the content. It keeps one look at every width, 1.5rem inside
+  and the phone's sizes; below 30rem 1rem, see Cards on a phone. On an apartment's page the panel's
+  heading, "Choose a week" in one line, stands on the name's baseline, and the card starts as far
+  below the name as the booking step's summary below its title, so the card stands at one height on
+  the two pages. The season is named by the header's switch, the month and the button to the other
+  season, which shares the card's first line with the view's toggle. Where the panel spans the page,
+  from 48rem to 64rem, it holds the weeks on the left and the guests and the total on the right,
+  with the button at the card's foot.
 - **Cards on a phone:** below 30rem, every phone held upright, the cards on the page's ground (the
   free weeks' sheet, the booking panel, a summary) and the map's panel run from one edge of the
   screen to the other, without corners or shadow, the map's panel joined to the map's foot. Their
@@ -271,10 +276,11 @@ amounts can be compared down a column.
 - **Rhythm:** `--space-section` above every section and above the footer: 2rem on a phone, 2.75rem
   from 48rem up. A page's title stands `--space-title`, 1rem, below the header, whatever kind of
   page it is, so that a change of page moves neither the title nor a side card; nothing stands above
-  it. 1.5rem between a heading and what follows (1rem above the free weeks' card on a phone). More
-  space above a section's heading than below it; a title has the header's own air above it. A jump
-  to a section places its heading where a page's title stands; after the hero the photo's last strip
-  then shows blurred in the header's upper part, as it does while the page scrolls past it.
+  it. A page of one message is the exception: its icon stands above its title, centred lower. 1.5rem
+  between a heading and what follows (1rem above the free weeks' card on a phone). More space above
+  a section's heading than below it; a title has the header's own air above it. A jump to a section
+  places its heading where a page's title stands; after the hero the photo's last strip then shows
+  blurred in the header's upper part, as it does while the page scrolls past it.
 - **Jumps:** a jump within the page scrolls smoothly, at once with reduced motion. An address with a
   section's anchor opens at that section, with no scroll to be seen. Without JavaScript, Chromium
   scrolls there from the top, and we leave it so: CSS cannot tell the browser's arrival at an anchor

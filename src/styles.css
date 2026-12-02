@@ -706,10 +706,10 @@
     }
   }
 
-  /* The headings of an apartment's page, its booking step and the confirmation, and a map's
+  /* The headings of an apartment's page, its booking step and a page of one message, and a map's
      section after an apartment's or a content page's text: the map runs edge to edge, its heading
      stays in the column. */
-  :is(.apartment, .confirmation, .map-section) {
+  :is(.apartment, .message, .map-section) {
     --size-heading: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
 
     h2 {

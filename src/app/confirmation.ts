@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { forgetTab } from './answers';
 import type { Booked } from './booked';
 import { Choice } from './choice';
+import { Message } from './message';
 import { Summary } from './summary';
 import { address, fill, LANGUAGE, TEXTS } from './texts';
 
@@ -10,52 +11,32 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
 // proven the payment; otherwise what can be said without details.
 @Component({
   selector: 'app-confirmation',
-  imports: [Summary],
+  imports: [Message, Summary],
   template: `
-    <div class="column pt-(--space-title)">
-      <h1 class="headline">{{ title }}</h1>
-      <div class="confirmation side-columns">
-        <p class="text-ink-soft">{{ text }}</p>
-        @if (booked) {
-          <app-summary
-            [slug]="booked.slug"
-            [arrival]="booked.arrival"
-            [adults]="booked.adults"
-            [ages]="booked.ages"
-            [asksChildren]="booked.listing?.asksChildren ?? true"
-            [listing]="booked.listing"
-            [currency]="booked.currency"
-            [lines]="[{ label: texts.confirmation.paid, amount: booked.amount }]"
-          >
-            <p class="booking-number">
-              {{ fill(texts.confirmation.number, { number: booked.booking }) }}
-            </p>
-          </app-summary>
-        }
-        <p class="confirmation-home">
-          <a class="button" [href]="choice.link(home)">{{ texts.confirmation.home }}</a>
-        </p>
-      </div>
-    </div>
+    <app-message [icon]="shown.icon" [title]="shown.title" [text]="shown.text" [paid]="!!booked">
+      @if (booked) {
+        <app-summary
+          [slug]="booked.slug"
+          [arrival]="booked.arrival"
+          [adults]="booked.adults"
+          [ages]="booked.ages"
+          [asksChildren]="booked.listing?.asksChildren ?? true"
+          [listing]="booked.listing"
+          [currency]="booked.currency"
+          [lines]="[{ label: texts.confirmation.paid, amount: booked.amount }]"
+        >
+          <p class="booking-number">
+            {{ fill(texts.confirmation.number, { number: booked.booking }) }}
+          </p>
+        </app-summary>
+      }
+      <p class="message-ways">
+        <a class="button" [href]="choice.link(home)">{{ texts.confirmation.home }}</a>
+      </p>
+    </app-message>
   `,
   styles: `
     @layer components {
-      /* Below the title, as on the booking step: the text, the stay and the way home, one below the
-         other; from 64rem the stay beside the others. */
-      .confirmation {
-        row-gap: 2.5rem;
-        margin-top: 1.25rem;
-
-        @media (min-width: 64rem) {
-          grid-template-rows: auto 1fr;
-
-          .summary {
-            grid-column: 2;
-            grid-row: 1 / span 2;
-          }
-        }
-      }
-
       .booking-number {
         margin-top: 1rem;
         color: var(--color-ink-soft);
@@ -72,15 +53,16 @@ export class Confirmation {
   private readonly answer: Booked | 'unknown' | null =
     inject(ActivatedRoute).snapshot.data['booked'];
   protected readonly booked = typeof this.answer === 'object' ? this.answer : null;
-  protected readonly title: string;
-  protected readonly text: string;
+  private readonly confirmation = this.texts.confirmation;
+  protected readonly shown = this.booked
+    ? this.booked.recorded
+      ? { icon: 'lucideCheck', ...this.confirmation.confirmed }
+      : { icon: 'lucideClock', ...this.confirmation.pending }
+    : this.answer === 'unknown'
+      ? { icon: 'lucideSearchX', ...this.confirmation.unknown }
+      : { icon: 'lucideRefreshCw', ...this.confirmation.unreachable };
 
   constructor() {
-    const { confirmation } = this.texts;
-    const shown = this.booked && confirmation[this.booked.recorded ? 'confirmed' : 'pending'];
-    this.title = shown?.title ?? this.texts.pages.confirmation;
-    this.text =
-      shown?.text ?? (this.answer === 'unknown' ? confirmation.unknown : confirmation.unreachable);
     // The answers kept for the booking step are of no more use once a booking is paid.
     if (this.booked) afterNextRender(forgetTab);
   }

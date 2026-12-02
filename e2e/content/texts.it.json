@@ -202,14 +202,22 @@
       "one": "{count} neonato",
       "other": "{count} neonati"
     },
-    "invalid": "Questo indirizzo non indica una settimana prenotabile.",
-    "taken": "Questa settimana non è più libera.",
+    "invalid": {
+      "title": "Nessuna settimana da prenotare",
+      "text": "Questo indirizzo non indica una settimana prenotabile."
+    },
+    "taken": { "title": "Questa settimana non è più libera", "text": "Scegli un’altra settimana." },
+    "ageMissing": "Manca l’età di un bambino",
+    "tooSmall": "Scegli meno ospiti o un altro appartamento.",
     "failed": {
       "busy": "Non è stato possibile completare la prenotazione e nessun pagamento è stato avviato. Riprova tra qualche minuto.",
       "limit": "Dalla tua connessione sono state avviate diverse prenotazioni nell'ultima ora. Riprova tra un'ora.",
       "answers": "Alcune risposte non sono state accettate e nulla è stato prenotato. Compila di nuovo il modulo."
     },
-    "unavailable": "Questo appartamento al momento non si può prenotare online.",
+    "unavailable": {
+      "title": "Non prenotabile online",
+      "text": "Questo appartamento al momento non si può prenotare online."
+    },
     "retry": "Riprova",
     "back": "Torna a {apartment}",
     "optional": "facoltativo",
@@ -323,8 +331,14 @@
       "title": "Il pagamento è arrivato",
       "text": "Grazie. La prenotazione è ancora in corso di completamento, poi la conferma arriverà per e-mail. Se domani non è ancora arrivata, scrivici."
     },
-    "unknown": "A questo indirizzo non c'è nessuna prenotazione pagata.",
-    "unreachable": "Al momento non è possibile verificare il pagamento. Ricarica questa pagina tra qualche minuto.",
+    "unknown": {
+      "title": "Nessuna prenotazione trovata",
+      "text": "A questo indirizzo non c'è nessuna prenotazione pagata."
+    },
+    "unreachable": {
+      "title": "Il pagamento non è ancora verificabile",
+      "text": "Ricarica questa pagina tra qualche minuto."
+    },
     "paid": "Pagato",
     "number": "Prenotazione numero {number}",
     "home": "Alla pagina iniziale"

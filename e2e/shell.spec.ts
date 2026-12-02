@@ -529,7 +529,7 @@ test('the header stays in place between a long page and a short one', async ({
   await browser.close();
 });
 
-test('every page’s title, and a section’s heading reached by its anchor, stands 16 px below the header', async ({
+test('every page’s title but a message’s, and a section’s heading reached by its anchor, stands 16 px below the header', async ({
   page,
 }) => {
   const gap = (title: string) =>
@@ -555,12 +555,9 @@ test('every page’s title, and a section’s heading reached by its anchor, sta
     for (const [path, title] of [
       ['/en/apartments/laerche', 'main h1'],
       [`/en/apartments/laerche/book?arrival=${arrival}&adults=2`, 'main h1'],
-      ['/en/apartments/laerche/book', 'main h1'],
-      ['/en/booking-confirmation', 'main h1'],
       ['/en/about', 'main h1'],
       ['/en/faq', 'main h1'],
       ['/en/picture-credits', 'main h1'],
-      ['/en/no-such-page', 'main h1'],
       ['/en#free-weeks', '#free-weeks h2'],
       ['/en#apartments', '#apartments h2'],
       ['/en#location', '#location h2'],
