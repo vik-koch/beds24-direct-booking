@@ -61,8 +61,10 @@ on it:
   (`docs/beds24-findings.md`).
 - **Not checked:** how often a real account's prices and bookings change compared with the 2
   minutes.
-- **Not built yet:** the availability route, and keeping the last good answer on disk across a
-  restart, which `docs/beds24-findings.md` suggests.
+- **Not built yet:** keeping the last good answer on disk across a restart, which
+  `docs/beds24-findings.md` suggests.
+- **Not planned:** the availability route. A link to a page with Beds24's data loads that page in
+  full, from the server, which is fast enough (#68, closed 2026-12-02).
 
 ## Consequences
 
