@@ -351,6 +351,39 @@ test("an apartment that Beds24's settings let the site not book shows no booking
   }
 });
 
+test("a closed apartment's panel says it cannot be booked online, before and after a week is chosen", async ({
+  page,
+}) => {
+  for (const [path, text] of [
+    [
+      'http://localhost:4002/it/appartamenti/fienile',
+      'Questo appartamento al momento non si può prenotare online.',
+    ],
+    [
+      'http://localhost:4002/nl/appartementen/fienile',
+      'Dit appartement is op dit moment niet online te boeken.',
+    ],
+  ] as const)
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      const arrival = await weekOf(page, path, 'free');
+      for (const query of ['', `?arrival=${arrival}`]) {
+        await page.goto(path + query);
+        const outcome = page.locator('.panel .outcome:visible');
+        await expect(outcome.locator('.closed')).toHaveText(text);
+        await expect(outcome.locator('.total')).toHaveCount(query ? 1 : 0);
+        await expect(outcome.locator('button, a')).toHaveCount(0);
+        // Nor does the phone's bar, shown while the panel is out of view, offer a way on.
+        const bar = page.locator('.booking-bar');
+        if (width === 320) await expect(bar).toBeVisible();
+        await expect(bar.locator('.button')).toHaveCount(0);
+        await expect
+          .poll(() => page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth))
+          .toBe(0);
+      }
+    }
+});
+
 for (const [lang, path, invalid, taken, back] of [
   [
     'de',
