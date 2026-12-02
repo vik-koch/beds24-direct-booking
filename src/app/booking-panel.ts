@@ -1073,8 +1073,8 @@ export class BookingPanel {
     };
   }
 
-  protected bookingLink({ arrival, departure }: Stay) {
-    const query = new URLSearchParams({ arrival, departure });
+  protected bookingLink({ arrival }: Stay) {
+    const query = new URLSearchParams({ arrival });
     this.choice.put(query);
     return `${address(this.language, 'book', this.slug)}?${query}`;
   }
