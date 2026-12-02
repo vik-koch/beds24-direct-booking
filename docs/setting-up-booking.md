@@ -82,7 +82,7 @@ booking step was tried on had a plan that books.
      about paying by Beds24's gateway, since the guest has paid on the site already.
    - **`[PRICE]` needs the currency symbol** under the property's Price and Currency settings: it
      prints "Currency Symbol to Show after Price" as written, so ` €` with its leading space gives
-     `123,00 €` (tried). The number's format is the property's, the same in every language.
+     `2,253.60 €` (tried). The number is written in the booking's language.
    - **No auto action for the same mail:** an auto action sends too, so one left on doubles the
      guest's mail (tried).
    - **Preview it** with the Confirmation Messages simulator (documented: it takes a booking number)

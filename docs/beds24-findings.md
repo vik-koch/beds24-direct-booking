@@ -341,7 +341,10 @@ Checked on 2026-11-26 with a token holding the five scopes above, on both rooms 
   `[NUMCHILD]`, `[PRICE]` and `[IFBETWEEN:…]` inside a `style` attribute, a stay in each season
   getting its colour; whether both ends of the range count as inside is not checked. `[PRICE]`
   prints the property's "Currency Symbol to Show after Price" as it is written, without a space
-  (`123,00€`), and the number in the property's format, the same in every language.
+  (`123,00€`), and the number in the booking's language: `2,253.60 €` in English, `2 253,60 €` in
+  French. The template's guests line tried `[IF=…]`, `[IF>…]` and `[IFIN…]`, with their `^`/`~` form
+  inside the `:`/`|` one, `[BOOKINGINFOCODES]` and `[BOOKINGINFOCODETEXT:BABIES]` (2026-12-02): "2
+  adults, 1 child, 1 baby".
 - **An update** goes through the same call with the booking's `id`: a status (`confirmed`,
   `cancelled`), invoice items to add, any guest field. An unknown `id` answers 201 with
   `{ "success": false, "errors": [{ "action": "modify booking", "message": "access denied" }] }`.
