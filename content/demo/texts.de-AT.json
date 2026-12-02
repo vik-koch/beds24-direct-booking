@@ -251,14 +251,25 @@
       "one": "{count} Baby",
       "other": "{count} Babys"
     },
-    "invalid": "Diese Adresse nennt keine Woche, die sich buchen lässt.",
-    "taken": "Diese Woche ist nicht mehr frei.",
+    "invalid": {
+      "title": "Keine Woche zu buchen",
+      "text": "Diese Adresse nennt keine Woche, die sich buchen lässt."
+    },
+    "taken": {
+      "title": "Diese Woche ist nicht mehr frei",
+      "text": "Bitte wählen Sie eine andere Woche."
+    },
+    "ageMissing": "Das Alter eines Kindes fehlt",
+    "tooSmall": "Bitte wählen Sie weniger Gäste oder eine andere Wohnung.",
     "failed": {
       "busy": "Die Buchung ließ sich gerade nicht abschließen; eine Zahlung wurde nicht begonnen. Bitte versuchen Sie es in ein paar Minuten noch einmal.",
       "limit": "Über Ihre Verbindung wurden in der letzten Stunde schon mehrere Buchungen begonnen. Bitte versuchen Sie es in einer Stunde noch einmal.",
       "answers": "Einige Ihrer Angaben ließen sich nicht übernehmen; es wurde nichts gebucht. Bitte füllen Sie das Formular noch einmal aus."
     },
-    "unavailable": "Diese Wohnung lässt sich derzeit nicht online buchen.",
+    "unavailable": {
+      "title": "Nicht online buchbar",
+      "text": "Diese Wohnung lässt sich derzeit nicht online buchen."
+    },
     "retry": "Erneut versuchen",
     "back": "Zurück zu {apartment}",
     "optional": "optional",
@@ -372,8 +383,14 @@
       "title": "Ihre Zahlung ist angekommen",
       "text": "Vielen Dank. Ihre Buchung wird noch abgeschlossen. Auf einer echten Website folgte die Buchungsbestätigung per E-Mail; diese Demo verschickt keine."
     },
-    "unknown": "Unter dieser Adresse gibt es keine bezahlte Buchung.",
-    "unreachable": "Ihre Zahlung lässt sich gerade nicht prüfen. Bitte laden Sie diese Seite in ein paar Minuten neu.",
+    "unknown": {
+      "title": "Keine Buchung gefunden",
+      "text": "Unter dieser Adresse gibt es keine bezahlte Buchung."
+    },
+    "unreachable": {
+      "title": "Ihre Zahlung lässt sich noch nicht prüfen",
+      "text": "Bitte laden Sie diese Seite in ein paar Minuten neu."
+    },
     "paid": "Bezahlt",
     "number": "Buchungsnummer {number}",
     "home": "Zur Startseite"

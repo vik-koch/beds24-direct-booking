@@ -37,6 +37,7 @@ import {
   type Answers,
 } from './answers';
 import { Choice, seasonOf, taxed, taxFor, tooSmall, type Group } from './choice';
+import { Message } from './message';
 import { heading } from './shell';
 import { Summary } from './summary';
 import { address, count, fill, isDay, LANGUAGE, TEXTS } from './texts';
@@ -58,6 +59,7 @@ const pairs = [
   selector: 'app-book',
   imports: [
     NgIcon,
+    Message,
     Summary,
     FormRoot,
     FormField,
@@ -68,24 +70,23 @@ const pairs = [
   ],
   providers: [provideIcons({ lucideCalendar, lucideChevronDown, lucideClock })],
   template: `
-    <div class="column apartment pt-(--space-title)">
-      <h1 class="headline">{{ heading }}</h1>
-      @if (problem) {
+    @if (problem) {
+      <app-message [icon]="problem.icon" [title]="problem.title" [text]="problem.text">
         @if (retry()) {
-          <p class="spartan-field-error mt-6" role="alert">{{ failed }}</p>
+          <p class="spartan-field-error" role="alert">{{ failed }}</p>
         }
-        <p class="text-ink-soft mt-6">{{ problem }}</p>
-        @if (retry(); as retry) {
-          <p class="mt-6">
+        <p class="message-ways">
+          @if (retry(); as retry) {
             <a class="button" [href]="retry">{{ texts.book.retry }}</a>
-          </p>
-        }
-        <p class="mt-6">
+          }
           <a class="text-button" [href]="choice.link(back)">{{
             fill(texts.book.back, { apartment: name })
           }}</a>
         </p>
-      } @else {
+      </app-message>
+    } @else {
+      <div class="column apartment pt-(--space-title)">
+        <h1 class="headline">{{ heading }}</h1>
         @if (failed) {
           <!-- An error's look, as the fields' own. -->
           <p class="spartan-field-error mt-6" role="alert">{{ failed }}</p>
@@ -213,8 +214,8 @@ const pairs = [
           </app-summary>
           <input type="hidden" name="attempt" [value]="kept.attempt" />
         </form>
-      }
-    </div>
+      </div>
+    }
   `,
   // A field pressed with a pointer shows no focus ring, as a button does not; Tab brings it back.
   // Set at once, not on the next render, which would show the ring for a frame.
@@ -338,7 +339,7 @@ export class Book {
     : null;
   private readonly price: number;
   protected readonly lines: { label: string; amount: number }[];
-  protected readonly problem: string | null;
+  protected readonly problem: { icon: string; title: string; text: string } | null;
   protected readonly back: string;
 
   private readonly element = viewChild<ElementRef<HTMLFormElement>>('element');
@@ -438,7 +439,7 @@ export class Book {
       delete this.kept.posted;
       return keepInTab(this.kept);
     }
-    if (this.problem !== this.texts.book.taken) return;
+    if (this.problem?.title !== this.texts.book.taken.title) return;
     const url = new URL(this.document.location.href);
     url.searchParams.delete('problem');
     url.searchParams.set('cancelled', this.kept.attempt);
@@ -454,12 +455,16 @@ export class Book {
   // Why the stay cannot be booked here, if it cannot. Without Beds24 it goes unchecked, and the
   // form cannot be asked.
   private problemOf(valid: boolean, limits: Capacity | undefined, group: Group) {
-    if (!valid) return this.texts.book.invalid;
+    const { book, panel } = this.texts;
+    if (!valid) return { icon: 'lucideCalendarOff', ...book.invalid };
     if (!this.weeks || !this.questions.length || !this.weeks.apartments[0].bookable)
-      return this.texts.book.unavailable;
-    if (Number.isNaN(this.price) || this.returned === 'taken') return this.texts.book.taken;
-    if (group.ages.includes(null)) return this.texts.panel.age.missing;
-    return limits ? tooSmall(this.texts, this.language.tag, limits, this.slug, group) : null;
+      return { icon: 'lucideCircleAlert', ...book.unavailable };
+    if (Number.isNaN(this.price) || this.returned === 'taken')
+      return { icon: 'lucideCalendarX', ...book.taken };
+    if (group.ages.includes(null))
+      return { icon: 'lucideCircleHelp', title: book.ageMissing, text: panel.age.missing };
+    const small = limits && tooSmall(this.texts, this.language.tag, limits, this.slug, group);
+    return small ? { icon: 'lucideUsers', title: small, text: book.tooSmall } : null;
   }
 
   protected labelOf(question: Question) {

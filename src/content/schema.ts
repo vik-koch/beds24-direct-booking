@@ -34,6 +34,8 @@ const href = z.union([
 const field = z.strictObject({ label: text, missing: text });
 // One whose answer has a form: its error too when the answer lacks it.
 const formed = field.extend({ invalid: text });
+// A page of one message: its heading and its text.
+const message = z.strictObject({ title: text, text });
 
 const unique = <T>(list: T[], key: (item: T) => unknown) =>
   new Set(list.map(key)).size === list.length;
@@ -548,13 +550,19 @@ export const textsSchema = z.strictObject({
   book: z.strictObject({
     children: z.strictObject({ one: text, other: text }),
     babies: z.strictObject({ one: text, other: text }),
-    invalid: text,
-    taken: text,
+    // A stay the step cannot book, each a heading and a text: an address of no bookable week, a
+    // week no longer free, and below, an apartment that takes no booking on the site or a Beds24
+    // that cannot be reached.
+    invalid: message,
+    taken: message,
+    // The heading where a child's age is missing, and the text below the heading that says why an
+    // apartment is too small.
+    ageMissing: text,
+    tooSmall: text,
     // Above the form, after a post that booked nothing: Beds24 or Stripe failed, too many posts
     // came from one address within the hour, or the server refused an answer the form took.
     failed: z.strictObject({ busy: text, limit: text, answers: text }),
-    // The apartment takes no booking on the site, or Beds24 cannot be reached.
-    unavailable: text,
+    unavailable: message,
     // The button that tries the way back from Stripe Checkout again, where it failed.
     retry: text,
     back: text,
@@ -606,15 +614,15 @@ export const textsSchema = z.strictObject({
   // in Beds24, which the server retries on a reload; an address that proves no paid booking; and
   // Stripe out of reach. Below the stay, the amount paid and Beds24's {number} of the booking.
   confirmation: z.strictObject({
-    confirmed: z.strictObject({ title: text, text }),
-    pending: z.strictObject({ title: text, text }),
-    unknown: text,
-    unreachable: text,
+    confirmed: message,
+    pending: message,
+    unknown: message,
+    unreachable: message,
     paid: text,
     number: text.refine((value) => value.split('{number}').length === 2, 'needs {number} once'),
     home: text,
   }),
-  notFound: z.strictObject({ title: text, text, home: text }),
+  notFound: message.extend({ home: text }),
   footer: z.strictObject({ label: text, contact: text, more: text }),
 });
 

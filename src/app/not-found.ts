@@ -1,17 +1,17 @@
 import { Component, inject, RESPONSE_INIT } from '@angular/core';
 import { Choice } from './choice';
+import { Message } from './message';
 import { address, LANGUAGE, TEXTS } from './texts';
 
 @Component({
   selector: 'app-not-found',
+  imports: [Message],
   template: `
-    <div class="column pt-(--space-title)">
-      <h1 class="headline">{{ texts.notFound.title }}</h1>
-      <p class="text-ink-soft mt-6">{{ texts.notFound.text }}</p>
-      <p class="mt-6">
+    <app-message icon="lucideSignpost" [title]="texts.notFound.title" [text]="texts.notFound.text">
+      <p class="message-ways">
         <a class="button" [href]="choice.link(home)">{{ texts.notFound.home }}</a>
       </p>
-    </div>
+    </app-message>
   `,
 })
 export class NotFound {

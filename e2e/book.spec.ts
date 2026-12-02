@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { toLanguage } from './header';
 
 type Season = 'winter' | 'summer';
@@ -356,14 +356,14 @@ for (const [lang, path, invalid, taken, back] of [
     'de',
     '/de/wohnungen/laerche',
     'Diese Adresse nennt keine Woche, die sich buchen lässt.',
-    'Diese Woche ist nicht mehr frei.',
+    'Diese Woche ist nicht mehr frei',
     'Zurück zu Lärche',
   ],
   [
     'en',
     '/en/apartments/laerche',
     'This address names no week that can be booked.',
-    'This week is no longer free.',
+    'This week is no longer free',
     'Back to Lärche',
   ],
 ] as const)
@@ -381,7 +381,7 @@ for (const [lang, path, invalid, taken, back] of [
     // A week booked since: back to the panel, which shows it chosen as blocked.
     const arrival = await weekOf(page, path, 'full');
     await page.goto(`${step}?arrival=${arrival}&adults=3`);
-    await expect(page.locator('main p').first()).toHaveText(taken);
+    await expect(page.locator('main h1')).toHaveText(taken);
     await expect(page.locator('html')).toHaveAttribute('data-started', '');
     const link = page.getByRole('link', { name: back });
     await expect(link).toHaveAttribute('href', new RegExp(`arrival=${arrival}&adults=3#booking$`));
@@ -406,6 +406,7 @@ test('a child without an age is asked for, and the server books no such stay', a
   const arrival = await weekOf(page, '/en/apartments/laerche', 'free');
   const step = `/en/apartments/laerche/book?arrival=${arrival}&child=4&child=`;
   await page.goto(step);
+  await expect(page.locator('main h1')).toHaveText('A child’s age is missing');
   await expect(page.locator('main p').first()).toHaveText('Please choose each child’s age.');
   await expect(page.locator('main form')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Back to Lärche' })).toHaveAttribute(
@@ -419,7 +420,10 @@ test('a child without an age is asked for, and the server books no such stay', a
 test('more guests than the apartment takes are named on the booking step', async ({ page }) => {
   const arrival = await weekOf(page, '/en/apartments/zirbe', 'free');
   await page.goto(`/en/apartments/zirbe/book?arrival=${arrival}&adults=3`);
-  await expect(page.locator('main p').first()).toHaveText('Too small for 3 guests');
+  await expect(page.locator('main h1')).toHaveText('Too small for 3 guests');
+  await expect(page.locator('main p').first()).toHaveText(
+    'Please choose fewer guests or another apartment.',
+  );
   await expect(page.getByRole('link', { name: 'Back to Zirbe' })).toHaveAttribute(
     'href',
     `/en/apartments/zirbe?arrival=${arrival}&adults=3#booking`,
@@ -440,6 +444,49 @@ test(
     await expect(page.locator('main form')).toHaveCount(0);
   },
 );
+
+test('a page of one message centres its heading under an icon hidden from screen readers', async ({
+  page,
+}) => {
+  const free = await weekOf(page, '/en/apartments/zirbe', 'free');
+  const full = await weekOf(page, '/en/apartments/laerche', 'full');
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [path, heading] of [
+      ['/en/no-such-page', 'Page not found'],
+      ['/en/booking-confirmation', 'No booking found'],
+      [
+        'http://localhost:4005/en/booking-confirmation?session=cs_test_1',
+        'Your payment cannot be checked yet',
+      ],
+      ['/en/apartments/laerche/book', 'No week to book'],
+      [`/en/apartments/laerche/book?arrival=${full}`, 'This week is no longer free'],
+      ['http://localhost:4001/en/apartments/zirbe/book?arrival=2027-01-02', 'Not bookable online'],
+      [`/en/apartments/zirbe/book?arrival=${free}&adults=3`, 'Too small for 3 guests'],
+      [`/en/apartments/zirbe/book?arrival=${free}&child=`, 'A child’s age is missing'],
+    ]) {
+      await page.goto(path);
+      await expect(page.locator('main h1')).toHaveText(heading);
+      const icon = page.locator('main .message-icon');
+      await expect(icon.locator('ng-icon')).toHaveAttribute('aria-hidden', 'true');
+      await expect(icon).not.toHaveAttribute('data-paid');
+      // The icon's and the heading's lines stand on the page's middle; nothing scrolls sideways.
+      const offsets = await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('main h1')!);
+        const page = document.querySelector('main')!.getBoundingClientRect();
+        const html = document.documentElement;
+        return [document.querySelector('main .message-icon')!, range]
+          .map((box) => box.getBoundingClientRect())
+          .map(({ x, width }) => x + width / 2 - (page.x + page.width / 2))
+          .concat(html.scrollWidth - html.offsetWidth);
+      });
+      for (const offset of offsets) expect(Math.abs(offset), `${path} at ${width}`).toBeLessThan(1);
+      if (width === 320)
+        expect((await new AxeBuilder({ page }).analyze()).violations, path).toEqual([]);
+    }
+  }
+});
 
 test('at 320 px the booking step does not scroll sideways, in both seasons', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -612,7 +659,7 @@ test('a week taken between the form and its post is named, and the form gives wa
   try {
     const arrival = new URL(page.url()).searchParams.get('arrival');
     await page.getByRole('button', { name: 'Book and pay' }).click();
-    await expect(page.locator('main p').first()).toHaveText('This week is no longer free.');
+    await expect(page.locator('main h1')).toHaveText('This week is no longer free');
     await expect(page.locator('main form')).toHaveCount(0);
     expect(new URL(page.url()).searchParams.get('arrival')).toBe(arrival);
   } finally {
@@ -758,6 +805,7 @@ for (const [lang, path, heading, guests, paid] of [
       await page.waitForURL(/\?session=/);
       expect(new URL(page.url()).searchParams.get('session')).toBe(id);
       await expect(page.locator('main h1')).toHaveText(heading);
+      await expect(page.locator('main .message-icon')).toHaveAttribute('data-paid', '');
       const card = page.locator('main .summary');
       await expect(card.locator('h2')).toHaveText('Lärche');
       await expect(card.locator('.guests dd')).toHaveText(guests);
@@ -765,17 +813,6 @@ for (const [lang, path, heading, guests, paid] of [
       await expect(card.locator('.sum dt')).toHaveText(paid);
       expect(amountOf(await card.locator('.sum dd').innerText(), lang)).toBe(total);
       await expect(card.locator('.booking-number')).toContainText(String(booking));
-      // Beside the content the card stands level with the apartment page's panel, up to the 2 px
-      // the shell's test allows the booking step's.
-      if (page.viewportSize()!.width >= 1024) {
-        const top = (card: Locator) =>
-          card.evaluate((card) => card.getBoundingClientRect().top + scrollY);
-        const look = await page.context().newPage();
-        await look.setViewportSize(page.viewportSize()!);
-        await look.goto(path);
-        expect(Math.abs((await top(card)) - (await top(look.locator('.panel'))))).toBeLessThan(2);
-        await look.close();
-      }
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await expect(page.locator('html')).toHaveAttribute('data-started', '');
       expect(await page.evaluate(() => sessionStorage.getItem('booking'))).toBeNull();
@@ -910,7 +947,7 @@ test(
     for (const query of [`?session=${id}`, '?session=cs_test_forged', '?session=../v2', '']) {
       const answer = await page.goto(`/en/booking-confirmation${query}`);
       expect(answer?.status()).toBe(200);
-      await expect(page.locator('main h1')).toHaveText('Booking confirmation');
+      await expect(page.locator('main h1')).toHaveText('No booking found');
       await expect(page.locator('main p').first()).toHaveText(
         'This address names no paid booking.',
       );
@@ -928,8 +965,9 @@ test(
       'http://localhost:4005/de/buchungsbestaetigung?session=cs_test_1',
     );
     expect(answer?.status()).toBe(503);
+    await expect(page.locator('main h1')).toHaveText('Ihre Zahlung lässt sich noch nicht prüfen');
     await expect(page.locator('main p').first()).toHaveText(
-      'Ihre Zahlung lässt sich gerade nicht prüfen. Bitte laden Sie diese Seite in ein paar Minuten neu.',
+      'Bitte laden Sie diese Seite in ein paar Minuten neu.',
     );
   },
 );
@@ -1098,7 +1136,7 @@ test('a way back that Beds24 refused is tried again from the step, which then fr
     await expect(page.locator('main p[role=alert]')).toHaveText(
       'The booking could not be completed just now, and no payment was started. Please try again in a few minutes.',
     );
-    await expect(page.locator('main p.text-ink-soft')).toHaveText('This week is no longer free.');
+    await expect(page.locator('main h1')).toHaveText('This week is no longer free');
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByRole('link', { name: 'Try again' }).click();
     await expect(page.locator('main form')).toBeVisible();
