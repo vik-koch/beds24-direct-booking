@@ -239,9 +239,14 @@
   opacity: 1;
 }
 
-/* A time's and a date's empty parts as wide as their digits, so that the dashes do not jump. */
+/* A time's and a date's empty parts as wide as their digits, so that the dashes do not jump. Safari
+   on an iPhone makes such a field in its own look content-box, its padding beside its width. */
 .spartan-input {
   font-variant-numeric: tabular-nums;
+
+  &:is([type='date'], [type='time']) {
+    appearance: none;
+  }
 
   &::-webkit-datetime-edit-hour-field,
   &::-webkit-datetime-edit-minute-field,
@@ -314,9 +319,6 @@
 .spartan-control {
   position: relative;
   display: grid;
-  /* The wrapper's width, whatever its input asks for: an auto column let a time run past the form
-     in Safari on an iPhone. */
-  grid-template-columns: minmax(0, 1fr);
 
   > .spartan-input {
     padding-right: 2.75rem;
