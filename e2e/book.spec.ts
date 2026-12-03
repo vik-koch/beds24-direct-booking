@@ -538,6 +538,21 @@ test('at 320 px the booking step does not scroll sideways, in both seasons', asy
   }
 });
 
+// Firefox draws its own picker button, which a page cannot hide, so there it takes the icon's
+// place.
+test("a date and a time show one picker icon, the site's or Firefox's own", async ({
+  page,
+  browserName,
+}) => {
+  await stepOf(page, '/en/apartments/ahorn');
+  const icon = (type: string) => page.locator(`.spartan-control:has([type=${type}]) > ng-icon`);
+  for (const type of ['date', 'time'])
+    await (browserName === 'firefox'
+      ? expect(icon(type)).toBeHidden()
+      : expect(icon(type)).toBeVisible());
+  await expect(page.locator('.spartan-control:has(select) > ng-icon').first()).toBeVisible();
+});
+
 // The simulator, as Beds24 and Stripe: what a test reads of it, and the holds it frees again.
 const sim = 'http://localhost:4300';
 const token = async (request: APIRequestContext) => {

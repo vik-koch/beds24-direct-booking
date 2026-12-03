@@ -314,14 +314,26 @@
   rotate: 180deg;
 }
 
-/* A field with an icon at its end: a dropdown's chevron, a date's calendar, a time's clock. The
-   browser's own picker button stays under the icon, unseen, so that pressing the icon opens it. */
+/* A field with an icon at its end: a dropdown's chevron, a date's calendar, a time's clock.
+   Chromium's own picker button stays under the icon, unseen, so that pressing the icon opens it. */
 .spartan-control {
   position: relative;
   display: grid;
 
   > .spartan-input {
     padding-right: 2.75rem;
+  }
+
+  /* Firefox's picker button, which a page can neither hide nor restyle, in place of the icon: its
+     centre 0.8em in from its end, as the icon's is 1.625rem in. */
+  @supports not selector(::-webkit-calendar-picker-indicator) {
+    &:has(> :is([type='date'], [type='time'])) > ng-icon {
+      display: none;
+    }
+
+    > .spartan-input:is([type='date'], [type='time']) {
+      padding-right: calc(1.625rem - 0.8em);
+    }
   }
 
   > ng-icon {
