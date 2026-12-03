@@ -30,6 +30,9 @@ export interface Property {
   // type, such as "optional tickBox". Every other one is not used.
   questions: Partial<Record<string, string>>;
   bookingRules: object;
+  // A summer week the hosts keep for themselves: from the first Saturday on or after this day,
+  // closed by an exceptional blackout of the booking page.
+  ownWeek?: { month: number; day: number };
   paymentCollection: object;
   rooms: Room[];
 }

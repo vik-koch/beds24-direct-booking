@@ -554,6 +554,18 @@ describe('offers', () => {
     );
   });
 
+  it("offers no week of Haus Farn's own summer week, which only its booking rules show", async () => {
+    const { data } = await (await get('properties?id=900102')).json();
+    const rules = data[0].bookingRules;
+    expect(rules.bookingExceptionalType).toBe('blackoutPeriod');
+    const arrival = rules.bookingExceptionalTypeStart as string;
+    expect(new Date(arrival).getUTCDay()).toBe(6);
+    expect(rules.bookingExceptionalTypeEnd).toBe(addDays(arrival, 6));
+    expect(await offers({ roomId: 9001021, arrival, departure: addDays(arrival, 7) })).toBe(
+      undefined,
+    );
+  });
+
   // On a simulator of its own, as the clock it moves also moves the budget's window.
   it('offers a week exactly at the lead time and none a day sooner', async () => {
     const stay = await freeWeek();

@@ -29,7 +29,7 @@ is described in [`data.json`](data.json); the decisions behind the simulator are
 | `GET /v2/properties` | The three houses with their four apartments; the demo lists three, the e2e test site all four. Each house's booking questions, booking rules and deposits come without a parameter. Rooms, texts, price rules and upsell items appear when their `include*` parameter is passed; `id` filters. |
 | `GET /v2/authentication/token` | For the header `refreshToken: simulator`, a new access token valid for 24 hours. |
 | `GET /v2/inventory/rooms/calendar` | Per room the compressed date ranges between `startDate` and `endDate`, with the fields whose `include*` parameter is passed; `roomId` and `propertyId` filter. A held booking takes its nights out. |
-| `GET /v2/inventory/rooms/offers` | Per room, for `arrival` and `departure`, one offer when the stay is a Saturday-to-Saturday week, every night free and priced, beyond the lead time and within the room's guest limits (`numAdults`, `numChildren`); otherwise the room without `offers`. The price is the sum of the nights times the booking page multiplier, whatever the mix of guests. `roomId` and `propertyId` filter. |
+| `GET /v2/inventory/rooms/offers` | Per room, for `arrival` and `departure`, one offer when the stay is a Saturday-to-Saturday week, every night free and priced, beyond the lead time, outside Haus Farn's own week and within the room's guest limits (`numAdults`, `numChildren`); otherwise the room without `offers`. The price is the sum of the nights times the booking page multiplier, whatever the mix of guests. `roomId` and `propertyId` filter. |
 | `GET /v2/bookings` | The bookings made through the API whose `id` is given, with `invoiceItems` and `infoItems` when their `include*` parameter is `true`. Each also says how often Beds24 would have sent the guest a confirmation (`notified`), which Beds24 does not. |
 | `POST /v2/bookings` | Per item, a new booking or a change to one by its `id`: status, price, invoice and info items, `notifyGuest` counted. A `new` or `confirmed` booking holds its nights; with `checkAvailability` a night already taken refuses it. |
 | `POST /v1/checkout/sessions` | A Stripe Checkout Session from a form-encoded body: `mode`, `success_url` and `line_items` with `price_data` are required; `amount_total` is their sum. It is open for 24 hours or until `expires_at`, and its `url` is the simulated checkout page. |
@@ -65,6 +65,9 @@ days pass:
   items and a session its amount and metadata, never the guest's details: `customer_email` is
   dropped.
 - **The lead time** is seven days, so the nearest Saturday is always inside it.
+- **Haus Farn's own week:** the hosts keep the week from the first Saturday on or after 15 July for
+  themselves, closed by an exceptional blackout in its booking rules; as on the wire, the calendar
+  shows it free and `offers` refuses it.
 - **The booking questions** are few, as a host would ask: Haus Firn asks the name, the e-mail, the
   phone, the country, and optionally the arrival time and a message, with its mobile number
   internal. Haus Farn asks the same and one of each kind of choice: a dropdown, a list, a date and a

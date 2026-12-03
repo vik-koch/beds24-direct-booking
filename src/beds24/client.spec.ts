@@ -16,6 +16,7 @@ const bookable = {
     bookingNearType: null,
     bookingNearTypeDays: null,
     bookingExceptionalType: null,
+    bookingExceptionalTypeStart: null,
     bookingExceptionalTypeEnd: null,
   },
   paymentCollection: {
@@ -116,8 +117,23 @@ describe('loadInventory', () => {
       {
         roomId: 11,
         calendar: [
-          { from: '2027-01-01', to: '2027-01-01', numAvail: 1, override: 'none', price1: 150.5 },
-          { from: '2027-01-02', to: '2027-01-04', numAvail: 0, override: 'noCheckInOrCheckOut' },
+          {
+            from: '2027-01-01',
+            to: '2027-01-01',
+            numAvail: 1,
+            minStay: 7,
+            maxStay: 28,
+            override: 'none',
+            price1: 150.5,
+          },
+          {
+            from: '2027-01-02',
+            to: '2027-01-04',
+            numAvail: 0,
+            minStay: 7,
+            maxStay: 28,
+            override: 'noCheckInOrCheckOut',
+          },
         ],
       },
     ],
@@ -204,20 +220,74 @@ describe('loadInventory', () => {
       },
     ]);
     expect(days[11]).toEqual([
-      { date: '2027-01-01', free: true, price: 150.5, changeover: true },
-      { date: '2027-01-02', free: false, price: null, changeover: false },
-      { date: '2027-01-03', free: false, price: null, changeover: false },
-      { date: '2027-01-04', free: false, price: null, changeover: false },
+      { date: '2027-01-01', free: true, price: 150.5, changeover: true, sevenNights: true },
+      { date: '2027-01-02', free: false, price: null, changeover: false, sevenNights: true },
+      { date: '2027-01-03', free: false, price: null, changeover: false, sevenNights: true },
+      { date: '2027-01-04', free: false, price: null, changeover: false, sevenNights: true },
       // Not listed by Beds24, so closed.
-      { date: '2027-01-05', free: false, price: null, changeover: false },
+      { date: '2027-01-05', free: false, price: null, changeover: false, sevenNights: false },
     ]);
     expect(error).toHaveBeenCalledWith(
       "Property 2: Beds24's booking rules ask for other than the full price: booking closed",
     );
     expect(fetch).toHaveBeenCalledWith(
-      'http://beds24.test/v2/inventory/rooms/calendar?startDate=2027-01-01&endDate=2027-01-05&includeNumAvail=true&includePrices=true&includeOverride=true',
+      'http://beds24.test/v2/inventory/rooms/calendar?startDate=2027-01-01&endDate=2027-01-05&includeNumAvail=true&includePrices=true&includeOverride=true&includeMinStay=true&includeMaxStay=true',
       expect.objectContaining({ headers: { token: 'secret' } }),
     );
+  });
+
+  it("reads the stay limits of the day and the rate, and the booking page's blackouts", async () => {
+    const closing = structuredClone(properties);
+    Object.assign(closing.data[0], {
+      bookingRules: {
+        ...bookable.bookingRules,
+        bookingNearType: 'blackoutPeriod',
+        bookingNearTypeDays: 10,
+        bookingExceptionalType: 'blackoutPeriod',
+        bookingExceptionalTypeStart: '2027-01-02',
+        bookingExceptionalTypeEnd: '2027-01-03',
+      },
+    });
+    const range = (from: string, minStay: number, maxStay: number) => ({
+      from,
+      to: from,
+      numAvail: 1,
+      minStay,
+      maxStay,
+      override: 'none',
+      price1: 100,
+    });
+    const limited = {
+      ...calendars,
+      data: [
+        {
+          roomId: 11,
+          calendar: [
+            range('2027-01-01', 5, 28),
+            range('2027-01-02', 7, 7),
+            range('2027-01-03', 8, 28),
+            range('2027-01-04', 3, 5),
+          ],
+        },
+      ],
+    };
+    answer(200, closing, limited);
+    const { rooms, days } = await loadInventory('2027-01-01', '2027-01-04', ['de'], guestFields);
+    // The near-term blackout is longer than the rate's lead time; neither closes the booking.
+    expect(rooms[0]).toMatchObject({ leadDays: 10, questions: expect.any(Array) });
+    expect(days[11].map(({ free, sevenNights }) => [free, sevenNights])).toEqual([
+      [true, true],
+      [false, true],
+      [false, false],
+      [true, false],
+    ]);
+    // A rate whose own limits rule out seven nights allows no week on any day.
+    Object.assign(closing.data[0].roomTypes[0], {
+      priceRules: [{ id: 1, minDaysUntilCheckin: 7, minimumStay: 14, maximumStay: 28 }],
+    });
+    answer(200, closing, limited);
+    const { days: none } = await loadInventory('2027-01-01', '2027-01-04', ['de'], guestFields);
+    expect(none[11].some(({ sevenNights }) => sevenNights)).toBe(false);
   });
 
   it('warns of a room that limits adults or children apart from its total, and takes the total', async () => {

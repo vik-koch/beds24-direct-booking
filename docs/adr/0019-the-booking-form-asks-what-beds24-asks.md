@@ -54,9 +54,11 @@ A spike on 2026-11-27 read them through the API and tried bookings against them.
    price at booking, through its own Stripe Checkout (ADR 18). A property takes bookings on the site
    only when Beds24 says the same: `bookingType` `confirmedWithDepositCollection1`, deposit 1 at 100
    % without a fixed amount, deposit 2 at nothing, and a near-term or exceptional type either off,
-   past or the same. Otherwise its booking is closed and logged as an error, as for a question in
-   decision 5, so Beds24's settings never promise something the site does not do. Beds24's payment
-   gateways are not read. Deposits, if the business ever wants them, are an issue of their own.
+   past, the same or a blackout. A blackout closes only the weeks it touches, which the site leaves
+   out of its offer as Beds24's booking page does, instead of the property's whole booking (#368).
+   Otherwise its booking is closed and logged as an error, as for a question in decision 5, so
+   Beds24's settings never promise something the site does not do. Beds24's payment gateways are not
+   read. Deposits, if the business ever wants them, are an issue of their own.
 
 ## Options
 

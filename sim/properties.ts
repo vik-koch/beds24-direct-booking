@@ -1,3 +1,4 @@
+import { ownWeek } from './calendar.ts';
 import {
   bookingPageMultiplier,
   languages,
@@ -108,6 +109,18 @@ const bookingQuestions = (asked: Property['questions']) => {
   ]);
 };
 
+// The own week replaces the exceptional period the data holds.
+const ownRules = (property: Property) => {
+  const own = ownWeek(property);
+  return (
+    own && {
+      bookingExceptionalType: 'blackoutPeriod',
+      bookingExceptionalTypeStart: own.first,
+      bookingExceptionalTypeEnd: own.last,
+    }
+  );
+};
+
 export const propertyList = (query: URLSearchParams) => {
   const has = (name: string) => query.has(name) && query.get(name) !== 'false';
   const ids = query.getAll('id').map(Number);
@@ -132,7 +145,7 @@ export const propertyList = (query: URLSearchParams) => {
       permit: property.permit ?? '',
       featureCodes: property.featureCodes.map((code) => [code]),
       bookingQuestions: bookingQuestions(property.questions),
-      bookingRules: property.bookingRules,
+      bookingRules: { ...property.bookingRules, ...ownRules(property) },
       paymentCollection: property.paymentCollection,
       ...(has('includeTexts') && {
         texts: perLanguage({ ...property.texts, upsellItemName1: tax.name }, [

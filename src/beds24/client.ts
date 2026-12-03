@@ -49,10 +49,13 @@ export interface Tax {
 // One calendar day of a room. A day Beds24 does not list is closed and unpriced.
 export interface Day {
   date: string;
+  // Neither taken nor closed by a blackout of Beds24's booking page.
   free: boolean;
   price: number | null;
   // Arrival and departure are allowed on this day.
   changeover: boolean;
+  // The minimum and maximum stay, the day's and the rate's, allow a week arriving on this day.
+  sevenNights: boolean;
 }
 
 export interface Inventory {
@@ -87,7 +90,7 @@ interface Properties {
       roomSize: number;
       featureCodes: string[][];
       texts: Texts<'contentHeadline' | 'roomDescription'>;
-      priceRules?: { minDaysUntilCheckin?: number }[];
+      priceRules?: { minDaysUntilCheckin?: number; minimumStay?: number; maximumStay?: number }[];
     }[];
   })[];
 }
@@ -99,6 +102,8 @@ interface Calendars {
       from: string;
       to: string;
       numAvail?: number;
+      minStay?: number;
+      maxStay?: number;
       override?: string;
       price1?: number;
     }[];
@@ -106,6 +111,8 @@ interface Calendars {
 }
 
 const day = 864e5;
+// The booking type that closes Beds24's booking page, near the arrival or in a period.
+const blackout = 'blackoutPeriod';
 export const addDays = (date: string, days: number) =>
   new Date(Date.parse(date) + days * day).toISOString().slice(0, 10);
 
@@ -179,7 +186,8 @@ export const loadInventory = async (
     ),
     get<Calendars>(
       `/inventory/rooms/calendar?startDate=${first}&endDate=${last}` +
-        '&includeNumAvail=true&includePrices=true&includeOverride=true',
+        '&includeNumAvail=true&includePrices=true&includeOverride=true' +
+        '&includeMinStay=true&includeMaxStay=true',
     ),
   ]);
   const rooms: Room[] = properties.data.flatMap((property) => {
@@ -190,6 +198,8 @@ export const loadInventory = async (
         ['daily', 'oneTime'].includes(item.period),
     );
     const questions = readQuestions(property, languages, worded, first);
+    const { bookingNearType, bookingNearTypeDays } = property.bookingRules;
+    const near = bookingNearType === blackout ? (bookingNearTypeDays ?? 0) : 0;
     return property.roomTypes.map((room) => {
       const { maxPeople, maxAdult, maxChildren } = room;
       if ((maxAdult ?? maxPeople) !== maxPeople || (maxChildren && maxChildren < maxPeople - 1))
@@ -204,7 +214,7 @@ export const loadInventory = async (
         size: room.roomSize,
         bedrooms: room.featureCodes.filter(([code]) => code === 'BEDROOM').length,
         currency: property.currency,
-        leadDays: leads.length ? Math.min(...leads) : 0,
+        leadDays: Math.max(leads.length ? Math.min(...leads) : 0, near),
         multiplier: multiplier(property.bookingPageMultiplier),
         tax: tax ? { amount: tax.amount, per: tax.period === 'daily' ? 'night' : 'stay' } : null,
         address: [property.address, property.city].filter(Boolean).join(', '),
@@ -231,6 +241,24 @@ export const loadInventory = async (
       };
     });
   });
+  // Per room: its rate allows a week, and the nights an exceptional blackout closes.
+  const rules = new Map(
+    properties.data.flatMap(({ bookingRules: rules, roomTypes }) =>
+      roomTypes.map((room) => {
+        const rates = (room.priceRules ?? []).filter((rule) => rule.minimumStay !== undefined);
+        const closed = (date: string) =>
+          rules.bookingExceptionalType === blackout &&
+          (rules.bookingExceptionalTypeStart ?? '') <= date &&
+          date <= (rules.bookingExceptionalTypeEnd ?? '');
+        const week =
+          !rates.length ||
+          rates.some(
+            ({ minimumStay = 0, maximumStay = 7 }) => minimumStay <= 7 && maximumStay >= 7,
+          );
+        return [room.id, { week, closed }] as const;
+      }),
+    ),
+  );
   const count = (Date.parse(last) - Date.parse(first)) / day + 1;
   const days = Object.fromEntries(
     calendars.data.map(({ roomId, calendar }) => {
@@ -239,16 +267,19 @@ export const loadInventory = async (
         free: false,
         price: null,
         changeover: false,
+        sevenNights: false,
       }));
+      const { week, closed } = rules.get(roomId)!;
       for (const range of calendar)
         for (let date = range.from; date <= range.to; date = addDays(date, 1)) {
           const index = (Date.parse(date) - Date.parse(first)) / day;
           if (index < 0 || index >= count) continue;
           list[index] = {
             date,
-            free: range.numAvail === 1,
+            free: range.numAvail === 1 && !closed(date),
             price: range.price1 || null,
             changeover: range.override === 'none',
+            sevenNights: week && (range.minStay ?? 0) <= 7 && (range.maxStay ?? 7) >= 7,
           };
         }
       return [roomId, list];

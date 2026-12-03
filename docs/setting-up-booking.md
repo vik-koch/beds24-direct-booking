@@ -28,14 +28,24 @@ booking step was tried on had a plan that books.
 3. **Weeks and prices.** Minimum stay 7 on every date, and the override "No check in or out" on
    every day but the arrival weekday (tried). Each night of a week to be sold needs a daily price
    (Price 1) and the room free: a week shows on the site only when both its ends allow arrival and
-   departure and its seven nights are free and priced. For the test booking below, price and open a
-   week in a season the site shows, or one for each of its checks. Beds24 checks the chosen week
-   again when it is booked.
-4. **The booking rules.** The booking type "confirmed with deposit collection 1", with deposit 1 at
-   100 % and no fixed amount, deposit 2 at nothing, and the near-term and exceptional types off or
-   the same (tried; [ADR 19](adr/0019-the-booking-form-asks-what-beds24-asks.md), decision 6).
-   Otherwise the site closes the property's booking and logs why. The payment gateways Beds24 offers
-   stay as they are: the site does not use them.
+   departure and its seven nights are free and priced. The arrival weekday may differ from one
+   period to the next, such as Saturdays in winter and Sundays in summer. The minimum and maximum
+   stay, the room's (Properties, Rooms, Rules) and its rate's, must allow seven nights: the control
+   panel keeps no daily maximum below the room's minimum (tried). A period opened otherwise, for
+   shorter stays with arrival on more days or with a stay limit that rules out a week, offers no
+   weeks on the site, though Beds24's own booking page would take its stays; the host gets an alert
+   naming its arrival days (tried). For the test booking below, price and open a week in a season
+   the site shows, or one for each of its checks. Beds24 checks the chosen week again when it is
+   booked.
+4. **The booking rules** (Booking Engine, Property Booking Page, Booking Rules). The booking type
+   "confirmed with deposit collection 1", with deposit 1 at 100 % and no fixed amount, deposit 2 at
+   nothing, and the near-term and exceptional types off, past, the same or "Blackout period" (tried;
+   [ADR 19](adr/0019-the-booking-form-asks-what-beds24-asks.md), decision 6). Otherwise the site
+   closes the property's booking and logs why. A blackout closes weeks, not the booking: Near Term
+   Bookings as a blackout for some days in advance closes the weeks arriving within them, and
+   Exceptional Period Bookings as a blackout closes every week with a night between its first and
+   last night, as Beds24's booking page does (tried). The payment gateways Beds24 offers stay as
+   they are: the site does not use them.
 5. **The booking questions** (optional). Which guest fields the form asks, which must be answered,
    their order, and up to ten questions of the host's own, each with its text in every language of
    the site and a choice's options in brackets: `Arriving by [Car][Train]` (tried; ADR 19). A
@@ -209,9 +219,10 @@ says. The findings say how each behaves on the wire.
 |---|---|---|
 | One unit per room type | Required. Several units of one type are not supported | [Listing data](beds24-findings.md#listing-data) |
 | The booking type "confirmed with deposit collection 1", deposit 1 at 100 %, deposit 2 at nothing, near-term and exceptional types off, past or the same | Required. Otherwise the property's booking is closed and the reason logged | [Booking questions](beds24-findings.md#booking-questions) |
+| A near-term or exceptional type "Blackout period" | Followed: the weeks it touches are not offered, the property's other weeks are | [Bookable weeks](beds24-findings.md#bookable-weeks) |
 | The token's five scopes and the IP whitelist | Required. Without a scope a call answers 401 | [Access and limits](beds24-findings.md#access-and-limits) |
 | Daily prices, availability and the override that opens the arrival day | Required. A week is bookable when both its ends allow arrival and departure and its seven nights are free and priced | [Bookable weeks](beds24-findings.md#bookable-weeks) |
-| Minimum stay 7 | Required. Beds24 checks it when the week is booked | [Bookable weeks](beds24-findings.md#bookable-weeks) |
+| Minimum and maximum stay, the day's and the rate's, allowing seven nights | Required. A week whose arrival day's limits rule it out, or with an arrival day inside it, is not offered, and the host is alerted | [Bookable weeks](beds24-findings.md#bookable-weeks) |
 | The booking page multiplier, written `*0.9`, or empty | Required in this form. Written otherwise, the property shows no price and the reason is logged | [Prices](beds24-findings.md#prices) |
 | The site's languages switched on, with texts in each | Required for the texts. A text missing in a language shows nothing there | [Listing data](beds24-findings.md#listing-data) |
 | The lead time (a price rule's minimum days until check-in) | Followed. The smallest among a room's rules counts | [Bookable weeks](beds24-findings.md#bookable-weeks) |

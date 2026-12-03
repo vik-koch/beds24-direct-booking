@@ -1,5 +1,5 @@
 import type { Held } from './bookings.ts';
-import { nightPrice, taken } from './calendar.ts';
+import { nightPrice, ownWeek, taken } from './calendar.ts';
 import { bookingPageMultiplier, leadTimeDays, properties } from './data.ts';
 
 const day = 86_400_000;
@@ -22,6 +22,7 @@ export const roomOffers = (query: URLSearchParams, held: Held) => {
       property.rooms
         .filter((room) => !roomIds.length || roomIds.includes(room.id))
         .map((room) => {
+          const own = ownWeek(property);
           const nights = Array.from({ length: (departure - arrival) / day }, (_, n) => ({
             time: arrival + n * day,
             price: nightPrice(room, arrival + n * day),
@@ -35,7 +36,8 @@ export const roomOffers = (query: URLSearchParams, held: Held) => {
             (room.maxChildren === null || children <= room.maxChildren) &&
             nights.every(
               ({ time, price }) => price && !taken(room, time) && !held(room.id, iso(time)),
-            );
+            ) &&
+            !nights.some(({ time }) => own && iso(time) >= own.first && iso(time) <= own.last);
           const sum = nights.reduce((total, { price = 0 }) => total + price, 0);
           const price = Math.round(sum * Number(bookingPageMultiplier.slice(1)) * 100) / 100;
           return {
