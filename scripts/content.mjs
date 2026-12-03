@@ -15,6 +15,7 @@ import { JSDOM } from 'jsdom';
 import { marked } from 'marked';
 import postcss from 'postcss';
 import { groups } from '../src/content/map-kinds.ts';
+import { channels as mapChannels, palette } from '../src/content/map-palette.ts';
 import {
   anchor,
   apartmentSchema,
@@ -606,14 +607,30 @@ export function readContent(dir) {
       Array.isArray(name)
         ? `--color-${name[0]} mixed half with --color-${name[1]}`
         : `--color-${name}`;
-    for (const [text, ground, needs] of contrastPairs) {
-      const [a, b] = [text, ground].map((name) => luminance(channels(name)));
-      const ratio = Math.floor(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+    const measure = (a, b, needs, pair) => {
+      const [x, y] = [a, b].map(luminance);
+      const ratio = Math.floor(((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)) * 100) / 100;
       if (ratio < needs)
         throw new Error(
-          `${file}\n  ${named(text)} on ${named(ground)}${listed.length > 1 ? ` in ${season}` : ''}: ${ratio}:1, needs ${needs}:1`,
+          `${file}\n  ${pair}${listed.length > 1 ? ` in ${season}` : ''}: ${ratio}:1, needs ${needs}:1`,
         );
-    }
+    };
+    for (const [text, ground, needs] of contrastPairs)
+      measure(channels(text), channels(ground), needs, `${named(text)} on ${named(ground)}`);
+    if (!site.map) continue;
+    const { poi, ...drawn } = palette((name) => `rgb(${channels(name).join(', ')})`);
+    const painted = {
+      ...drawn,
+      ...Object.fromEntries(Object.entries(poi).map(([group, color]) => [`poi-${group}`, color])),
+      white: drawn.road,
+    };
+    for (const [line, ground, needs] of mapPairs)
+      measure(
+        mapChannels(painted[line]),
+        mapChannels(painted[ground]),
+        needs,
+        `the map's ${line} on its ${ground}`,
+      );
   }
   const maps = readMaps(dir, site, apartments);
   // A page's map and each place are named in every language, with a text only for a season the
@@ -886,6 +903,25 @@ const contrastPairs = [
   ['accent', 'oak', 3],
   ['edge', 'ground', 3],
   ['edge', 'surface', 3],
+];
+
+// The map's lines, its places' dots and icons, and its water's names, in the colours palette()
+// works out from the theme: lines and marks need 3:1 on what they cross, names 4.5:1 on their halo.
+const mapPairs = [
+  ...[
+    'casing',
+    'trail',
+    'footway',
+    'cycleway',
+    'bank',
+    'ink',
+    'inkSoft',
+    'route',
+    ...Object.keys(groups).map((group) => `poi-${group}`),
+  ].flatMap((line) => ['land', 'wood', 'ground'].map((ground) => [line, ground, 3])),
+  ...Object.keys(groups).map((group) => [`poi-${group}`, 'white', 3]),
+  ['faded', 'ground', 3],
+  ['waterName', 'water', 4.5],
 ];
 
 // A colour's relative luminance from its sRGB channels, as WCAG measures contrast.
