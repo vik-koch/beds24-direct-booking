@@ -52,14 +52,17 @@ app.get('/', (req, res) => {
 app.get('/robots.txt', (_req, res) => {
   res.type('text/plain').send(`User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
 });
+// Every page of every language by its key, an apartment's by its slug too.
+const everyPage: [string, string?][] = [
+  ...['home', 'confirmation', 'credits', ...site.pages].map((page): [string] => [page]),
+  ...site.apartments.flatMap(({ slug, pages = [] }) =>
+    ['apartment', 'book', ...pages].map((page): [string, string] => [page, slug]),
+  ),
+];
+
 // Every indexed page in every language, each with its alternates.
 app.get('/sitemap.xml', (_req, res) => {
-  const pages: [string, string?][] = [
-    ...['home', 'credits', ...site.pages].map((page): [string] => [page]),
-    ...site.apartments.flatMap(({ slug, pages = [] }) =>
-      ['apartment', ...pages].map((page): [string, string] => [page, slug]),
-    ),
-  ].filter(([page, slug]) => indexed(page, slug));
+  const pages = everyPage.filter(([page, slug]) => indexed(page, slug));
   const urls = pages.flatMap(([page, slug]) => {
     const alternates = [
       ...site.languages.map((language) => [
@@ -80,6 +83,23 @@ app.get('/sitemap.xml', (_req, res) => {
     .send(
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`,
     );
+});
+
+// A page's path in the other language, under a language's prefix, leads to the page in that one.
+const own = new Set(
+  site.languages.flatMap((one) => everyPage.map((page) => address(one, ...page))),
+);
+const elsewhere = new Map<string, string>();
+for (const language of site.languages)
+  for (const page of everyPage)
+    for (const other of site.languages) {
+      const from = `/${language.code}${address(other, ...page).slice(other.code.length + 1)}`;
+      if (!own.has(from)) elsewhere.set(from, address(language, ...page));
+    }
+app.use((req, res, next) => {
+  const to = elsewhere.get(req.path);
+  if (to) res.redirect(301, to + req.originalUrl.slice(req.path.length));
+  else next();
 });
 
 for (const language of site.languages) {

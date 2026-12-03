@@ -71,7 +71,17 @@ export class Shell {
   protected notFound = false;
 
   constructor() {
-    this.document.documentElement.lang = this.language.tag;
+    const html = this.document.documentElement;
+    html.lang = this.language.tag;
+    // The other language's section anchors by this one's, which the script at the page's end
+    // (index.html) resolves.
+    const { anchors } = this.language;
+    const others = site.languages.flatMap((one) =>
+      Object.keys(anchors)
+        .filter((key) => one.anchors[key] !== anchors[key])
+        .map((key) => [one.anchors[key], anchors[key]]),
+    );
+    html.setAttribute('data-anchors', JSON.stringify(Object.fromEntries(others)));
     // Sets the season on the page, and on the server writes the script that chooses it.
     inject(Season);
     this.preloadFonts();
@@ -85,7 +95,7 @@ export class Shell {
       const margin = target ? parseFloat(getComputedStyle(target).scrollMarginTop) : 0;
       return [0, header + 16 + margin];
     });
-    afterNextRender(() => this.document.documentElement.setAttribute('data-smooth', ''));
+    afterNextRender(() => html.setAttribute('data-smooth', ''));
     this.describe();
     this.router.events
       .pipe(

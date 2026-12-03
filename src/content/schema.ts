@@ -642,7 +642,8 @@ export type Texts = z.infer<typeof textsSchema>;
 
 // A language as the application uses it: its tag, its address prefix, its own name,
 // each page's address part by its key (an apartment's own page's as <slug>/<key>; apartments for
-// an apartment's), and the text of each link the header and the footer show.
+// an apartment's), each home-page section's anchor by its key, and the text of each link the
+// header and the footer show.
 export type Language = { tag: string; code: string; name: string } & {
   paths: Record<string, string> & {
     apartments: string;
@@ -650,6 +651,7 @@ export type Language = { tag: string; code: string; name: string } & {
     confirmation: string;
     credits: string;
   };
+  anchors: Record<string, string>;
   links: Record<string, string>;
 };
 // A converted picture: its alternative text by address prefix, the size of its widest file, and

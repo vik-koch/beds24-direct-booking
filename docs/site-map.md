@@ -36,6 +36,9 @@ slug is the same in both languages and comes from the deployment's content.
 - **The demo's apartments** have the slugs `zirbe`, `laerche` and `ahorn`.
 - **The address without a prefix** (`/`) redirects to the home page in the browser's language if the
   deployment has it, and in the deployment's first language otherwise.
+- **Another language's path** under a prefix, such as `/de/apartments/zirbe`, redirects permanently
+  to the same page in the prefix's language, `/de/wohnungen/zirbe`, with its query, and a home-page
+  section's anchor of the other language, such as `/de#free-weeks`, leads to the section.
 - **The guests** are chosen once for every apartment and kept as `?adults=4&child=5&child=1` on the
   home page, an apartment's page and every link between the pages: one `child` per child with its
   age, empty (`child=`) until it is chosen. Two adults without children, the default, leave the

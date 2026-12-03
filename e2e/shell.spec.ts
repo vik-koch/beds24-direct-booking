@@ -65,6 +65,27 @@ test(
 );
 
 test(
+  "another language's path under a prefix redirects to the prefix's page, with its query",
+  { tag: '@any-engine' },
+  async ({ request }) => {
+    const to = async (path: string) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      return [response.status(), response.headers()['location']];
+    };
+    expect(await to('/de/apartments/zirbe?adults=3')).toEqual([
+      301,
+      '/de/wohnungen/zirbe?adults=3',
+    ]);
+    expect(await to('/en/haeufige-fragen')).toEqual([301, '/en/faq']);
+    expect(await to('/de/apartments/zirbe/getting-here')).toEqual([
+      301,
+      '/de/wohnungen/zirbe/anfahrt',
+    ]);
+    expect(await to('/de/apartments/nothing')).toEqual([404, undefined]);
+  },
+);
+
+test(
   'an unknown address and an unknown apartment answer 404',
   { tag: '@any-engine' },
   async ({ request }) => {
@@ -620,7 +641,7 @@ test('an address with an anchor opens at its section under a frosted header; smo
   await page.setViewportSize({ width: 1280, height: 800 });
   // The page in the first frame that shows it, while the application's scripts are held back.
   // Frames before it may be hidden and lack the section, if the transfer pauses.
-  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+  let { promise: held, resolve: release } = Promise.withResolvers<void>();
   await page.route(/\/main-[\w-]+\.js$/, async (route) => {
     await held;
     await route.continue();
@@ -702,6 +723,18 @@ test('an address with an anchor opens at its section under a frosted header; smo
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(behavior).toBe('auto');
+
+  // The other language's anchor, from an address whose prefix was changed by hand, is placed in
+  // the same first frame, and the address names this language's.
+  ({ promise: held, resolve: release } = Promise.withResolvers<void>());
+  await page.goto('about:blank');
+  await page.goto('/en#freie-wochen', { waitUntil: 'commit' });
+  const other = await page.waitForFunction(() => (window as unknown as { first?: unknown }).first);
+  const translated = (await other.jsonValue()) as typeof first;
+  expect(page.url()).toMatch(/\/en#free-weeks$/);
+  release();
+  expect(translated.y).toBe(first.y);
+  expect(Math.abs(translated.gap - 16)).toBeLessThanOrEqual(1);
 });
 
 test('on the home page the site name scrolls to its top without a load, and Back returns', async ({
@@ -804,6 +837,32 @@ test('a fragment cleared while the page loads leaves it shown', async ({ page })
   });
   await page.goto('/en#free-weeks');
   await expect(page.locator('body')).toBeVisible();
+});
+
+test("a section's anchor in the other language leads to the section where its own does", async ({
+  page,
+}) => {
+  // From elsewhere: a change of the fragment alone would not load the page. The section's place
+  // in the window, not scrollY: on a phone the apartment page grows above it as the application
+  // starts, and the page is scrolled along.
+  const landing = async (path: string) => {
+    await page.goto('about:blank');
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('data-started');
+    return page.evaluate(
+      () => document.getElementById(location.hash.slice(1))?.getBoundingClientRect().top,
+    );
+  };
+  for (const [own, other] of [
+    ['/de#freie-wochen', '/de#free-weeks'],
+    ['/en/apartments/zirbe#location', '/en/apartments/zirbe#lage'],
+  ]) {
+    const top = await landing(own);
+    expect(top, own).toBeGreaterThan(0);
+    expect(top, own).toBeLessThan(200);
+    expect(await landing(other), other).toBe(top);
+    await expect(page).toHaveURL(own);
+  }
 });
 
 test('an anchor that cannot be decoded opens the page at its top', async ({ page }) => {
