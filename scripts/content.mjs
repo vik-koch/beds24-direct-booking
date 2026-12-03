@@ -13,6 +13,7 @@ import { basename, join, resolve } from 'node:path';
 import * as lucide from '@ng-icons/lucide';
 import { JSDOM } from 'jsdom';
 import { marked } from 'marked';
+import postcss from 'postcss';
 import { groups } from '../src/content/map-kinds.ts';
 import {
   anchor,
@@ -549,24 +550,71 @@ export function readContent(dir) {
   checkPoints(dir, site, apartments);
   if (!site.map && existsSync(join(dir, 'map')))
     throw new Error(`${join(dir, 'map')}\n  (folder): no map in site.json; delete the folder`);
+  const file = join(dir, 'theme.css');
+  const theme = postcss.parse(readFileSync(file, 'utf8'));
   // The map draws its labels in the theme's typeface: the first WOFF2 file theme.css names.
-  const font = readFileSync(join(dir, 'theme.css'), 'utf8').match(
-    /url\((['"]?)(?:\.\/)?(fonts\/[^'")]+\.woff2)\1\)/,
-  )?.[2];
+  let font;
+  theme.walkAtRules('font-face', (rule) =>
+    rule.walkDecls('src', (decl) => {
+      font ??= decl.value.match(/url\((['"]?)(?:\.\/)?(fonts\/[^'")]+\.woff2)\1\)/)?.[2];
+    }),
+  );
   if (site.map && !(font && existsSync(join(dir, font))))
-    throw new Error(`${join(dir, 'theme.css')}\n  @font-face: a map needs a .woff2 file in fonts/`);
-  // A map's colours and the two weights hold in every season: declared on :root, not in a comment.
-  const root = readFileSync(join(dir, 'theme.css'), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .match(/:root\s*\{[^}]*\}/g)
-    ?.join('');
+    throw new Error(`${file}\n  @font-face: a map needs a .woff2 file in fonts/`);
+  // The theme's properties lie on :root or a season's rule alone, without !important, so that the
+  // build reads them as the browser does: in the file's order, the later winning.
+  const selector = (rule) => rule.selector?.replace(/[\s'"]/g, '');
+  const selectors = [':root', ...seasonNames.map((name) => `[data-season=${name}]`)];
+  theme.walkDecls(/^--/, (decl) => {
+    if (decl.parent.parent !== theme || !selectors.includes(selector(decl.parent)))
+      throw new Error(
+        `${file}\n  ${decl.prop}: declared in ${decl.parent.parent === theme ? (decl.parent.selector ?? `@${decl.parent.name}`) : `@${decl.parent.parent.name}`}; only :root and [data-season='…'] may declare it`,
+      );
+    if (decl.important) throw new Error(`${file}\n  ${decl.prop}: !important is not allowed`);
+  });
+  const declared = (season) =>
+    Object.fromEntries(
+      theme.nodes
+        .filter((rule) => [':root', `[data-season=${season}]`].includes(selector(rule)))
+        .flatMap((rule) => rule.nodes.filter((decl) => decl.type === 'decl'))
+        .map((decl) => [decl.prop, decl.value.trim()]),
+    );
+  // A map's colours and the two weights hold in every season: declared on :root.
+  const root = declared();
   for (const name of mapColors)
-    if (site.map && !new RegExp(`--color-${name}\\s*:`).test(root ?? ''))
-      throw new Error(`${join(dir, 'theme.css')}
-  --color-${name}: a map needs it`);
+    if (site.map && !Object.hasOwn(root, `--color-${name}`))
+      throw new Error(`${file}\n  --color-${name}: a map needs it`);
   for (const name of ['normal', 'medium'])
-    if (!new RegExp(`--font-weight-${name}\\s*:`).test(root ?? ''))
-      throw new Error(`${join(dir, 'theme.css')}\n  --font-weight-${name}: missing`);
+    if (!Object.hasOwn(root, `--font-weight-${name}`))
+      throw new Error(`${file}\n  --font-weight-${name}: missing`);
+  for (const season of listed) {
+    const colors = declared(season);
+    const channels = (name) => {
+      if (Array.isArray(name)) {
+        const [a, b] = name.map(channels);
+        return a.map((value, i) => (value + b[i]) / 2);
+      }
+      const value = colors[`--color-${name}`];
+      if (!/^#([\da-f]{3}){1,2}$/i.test(value ?? ''))
+        throw new Error(
+          `${file}\n  --color-${name}: ${value ? `${value} is not a #rgb or #rrggbb colour` : 'missing'}`,
+        );
+      const full = value.length === 4 ? value.replace(/\w/g, '$&$&') : value;
+      return [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16));
+    };
+    const named = (name) =>
+      Array.isArray(name)
+        ? `--color-${name[0]} mixed half with --color-${name[1]}`
+        : `--color-${name}`;
+    for (const [text, ground, needs] of contrastPairs) {
+      const [a, b] = [text, ground].map((name) => luminance(channels(name)));
+      const ratio = Math.floor(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+      if (ratio < needs)
+        throw new Error(
+          `${file}\n  ${named(text)} on ${named(ground)}${listed.length > 1 ? ` in ${season}` : ''}: ${ratio}:1, needs ${needs}:1`,
+        );
+    }
+  }
   const maps = readMaps(dir, site, apartments);
   // A page's map and each place are named in every language, with a text only for a season the
   // site lists.
@@ -818,6 +866,35 @@ export function readContent(dir) {
     pages,
   };
 }
+
+// Every text pair the site draws needs 4.5:1, a focus ring or a control's edge on its ground 3:1.
+// Two names are the two colours mixed half and half in sRGB, as the site's color-mix() does: the
+// list's every other month, and a blocked week's band in the calendar.
+const contrastPairs = [
+  ...['ink', 'ink-soft', 'accent'].flatMap((text) =>
+    ['ground', 'surface', 'line', ['ground', 'surface']].map((ground) => [text, ground, 4.5]),
+  ),
+  ...['ink', 'ink-soft'].flatMap((text) =>
+    ['accent-soft', ['line', 'surface']].map((ground) => [text, ground, 4.5]),
+  ),
+  ['error', 'ground', 4.5],
+  ['error', 'surface', 4.5],
+  ['ink', 'oak', 4.5],
+  ['on-accent', 'accent', 4.5],
+  ['surface', 'ink', 4.5],
+  ['accent', 'accent-soft', 4.5],
+  ['accent', 'oak', 3],
+  ['edge', 'ground', 3],
+  ['edge', 'surface', 3],
+];
+
+// A colour's relative luminance from its sRGB channels, as WCAG measures contrast.
+const luminance = (channels) => {
+  const [r, g, b] = channels
+    .map((v) => v / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
 
 const mapColors = [
   'water',
