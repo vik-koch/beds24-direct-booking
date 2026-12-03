@@ -12,6 +12,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import type { ContentPage } from '../content/schema';
 import { Choice } from './choice';
+import { Html } from './html';
 import { LocationMap } from './location-map';
 import { handover } from './map-handover';
 
@@ -19,11 +20,11 @@ import { handover } from './map-handover';
 @Component({
   selector: 'app-text-page',
   encapsulation: ViewEncapsulation.None,
-  imports: [LocationMap],
+  imports: [Html, LocationMap],
   template: `
     <div class="column pt-(--space-title)">
       <h1 class="headline">{{ page.title }}</h1>
-      <div #prose class="prose text-prose mt-6" [innerHTML]="html"></div>
+      <div #prose class="prose text-prose mt-6" [appHtml]="html"></div>
     </div>
     @if (page.map; as map) {
       <!-- The map's code loads when it comes into view; a map the last page left shows at once. -->
