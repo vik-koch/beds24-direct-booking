@@ -62,10 +62,12 @@ All in the environment `site` (Settings, Environments).
 | Secret | `BEDS24_REFRESH_TOKEN` | The Beds24 refresh token, which an invite code from Beds24's control panel gives once at `GET /authentication/setup` (header `code`). The site takes its access tokens from it. The invite code needs the scopes `read:inventory` and `read:properties` for the listings and `write:bookings`, `write:bookings-personal` and `write:bookings-financial` for the booking step, and Beds24's IP allowlist limited to the machine's address, as the token can change any booking (ADR 18). A refresh token lives while it is used within 30 days, so a site stopped for longer needs a new one. Not needed while `SIM_IMAGE` is set. It must not contain a `$`: Compose reads the settings file and would take it for a variable. |
 | Secret | `STRIPE_KEY` | The Stripe account's restricted key, with write access to Checkout Sessions and nothing else (ADR 18); the booking step creates a session with it, on which the guest pays. A test key (`rk_test_…`) takes no real payments, so a site under test books with it until Stripe has approved the account. Not needed while `SIM_IMAGE` is set: the site then pays on the simulator's checkout page. Like the token, it must not contain a `$`. |
 | Secret | `SITE_PASSWORD` | Optional. The site then answers only with this password, under any user name, as a site under test should. It holds only letters, digits, `-` and `_`, or the run stops before it deploys, and it needs release `0.2.0` or later. The deployment's check then expects 401 without it and 200 with it. |
+| Secret | `SMTP_URL` | Optional, with `ALERT_TO`: the sending service's SMTP address with its user and send-only key, as "Alerts to the host" below describes. Like the token, it must not contain a `$`. |
 | Variable | `DEPLOY_HOST` | The machine's address or name, as SSH reaches it. |
 | Variable | `DEPLOY_KNOWN_HOSTS` | The output of `ssh-keyscan` from step 5, for the same address or name as `DEPLOY_HOST`. |
 | Variable | `APP_DOMAIN` | The site's host name, the one `url` in the content's `site.json` names. |
 | Variable | `INDEXED` | `true` opens the site to search engines. Anything else, or no variable, keeps them out with an `X-Robots-Tag` header on every answer; `robots.txt` and the sitemap are served either way. |
+| Variable | `ALERT_TO` | Optional, with `SMTP_URL`: the address that failures the host must act on are mailed to. The run stops when only one of the two is set. |
 | Variable | `SIM_IMAGE` | Optional. A simulator image, of the release in `VERSION`, for example `ghcr.io/vik-koch/beds24-direct-booking-sim:0.8.0`: the site then runs against the simulator and needs no token, and the simulator's checkout page is served under `/simulated-checkout/` on the site's domain. The published image is built for x64. |
 
 ## What a deployment does
@@ -114,6 +116,33 @@ passes the content build's checks first, or the run fails without a pull request
 the site. A run that finds nothing new opens nothing, and closes a pull request still open. The
 branch belongs to the workflow: a commit added to it by hand is gone after the next run.
 
+## Alerts to the host
+
+Some failures leave the site up while booking stops or a booking needs settling by hand: Beds24
+refuses the refresh token, a property's booking closes, or a booking gets lost between Beds24 and
+Stripe. The server logs them, and with `SMTP_URL` and `ALERT_TO` set it also mails them to the host
+([ADR 22](adr/0022-alerts-to-the-host-by-e-mail.md)). A mail names the room, the stay or the
+booking's ID and what to do, never guest data, and is in English.
+
+1. **Take a sending service** with an SMTP send-only key, never a mailbox's password: a mailbox
+   holds guest mail, and its password usually opens webmail too. The mail comes from `alerts@` the
+   host name of the site's `url`, an address that needs no mailbox.
+2. **Add the DNS records** the service gives for that host name, usually SPF, DKIM and DMARC, so
+   that it may send for it. A name that already sends mail keeps one SPF record, with the service
+   added to it.
+3. **Set the secret `SMTP_URL`** to `smtps://<user>:<key>@<host>:465`, the service's SMTP user, key
+   and host name, with a character such as `@` or `/` in the user or key written percent-encoded
+   (`%40`, `%2F`), and the variable `ALERT_TO` to the host's address. Then deploy.
+4. **Name the service in the site's privacy policy** as a processor: a booking's ID in a mail can be
+   traced to its guest.
+
+A failure that stands, such as a closed booking, is mailed when it begins, when its causes change
+and when it ends; a single event is mailed once, however often the log repeats it. After a restart a
+failure that still stands is mailed again. A mail that cannot be sent is logged as such and not
+tried again. Closing booking before going live, as
+[setting up booking](setting-up-booking.md#going-live) describes, sends the first mail: the check
+that alerts arrive.
+
 ## The machine afterwards
 
 - **The proxy** is `/srv/proxy/compose.yml` with the Let's Encrypt address in `/srv/proxy/.env`,
@@ -126,7 +155,7 @@ branch belongs to the workflow: a commit added to it by hand is gone after the n
 - **Updates:** Ubuntu's unattended upgrades cover the system and Docker, which is installed from
   Ubuntu's archive. A new kernel waits for a restart of the machine.
 - **Watching it:** nothing on the machine reports an outage. An external uptime check on the site's
-  address is the means meant for a site of this size.
+  address is the means meant for a site of this size; the alerts above cover what it cannot see.
 
 ## A second site on the same machine
 

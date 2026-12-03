@@ -13,6 +13,8 @@ services:
       STRIPE_URL: ${STRIPE_URL:-}
       STRIPE_KEY: ${STRIPE_KEY:?}
       SITE_PASSWORD: ${SITE_PASSWORD:-}
+      SMTP_URL: ${SMTP_URL:-}
+      ALERT_TO: ${ALERT_TO:-}
     networks: [default, traefik]
     labels:
       - traefik.enable=true
