@@ -30,7 +30,14 @@
       if (location.hash) {
         let target = null;
         try {
-          target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+          const id = decodeURIComponent(location.hash.slice(1));
+          // A section's anchor in the other language, from an address whose prefix was changed
+          // by hand, leads to the section under this language's.
+          const own = JSON.parse(document.documentElement.dataset.anchors || '{}')[id];
+          target = document.getElementById(id) || (own && document.getElementById(own));
+          // The whole address: a bare fragment would be resolved against <base href="/">.
+          if (target && target.id === own)
+            history.replaceState(null, '', location.pathname + location.search + '#' + own);
         } catch {} // A fragment such as "#50%" cannot be decoded and names no section.
         // A content page's question is shown open.
         if (target instanceof HTMLDetailsElement) target.open = true;

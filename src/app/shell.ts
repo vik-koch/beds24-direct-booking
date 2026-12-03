@@ -9,7 +9,7 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
-import { filter, take } from 'rxjs';
+import { filter } from 'rxjs';
 import type { Listing } from '../beds24/client';
 import type { FreeWeeks } from '../beds24/weeks';
 import { fonts } from '../content/generated/fonts';
@@ -71,14 +71,23 @@ export class Shell {
   protected notFound = false;
 
   constructor() {
-    this.document.documentElement.lang = this.language.tag;
+    const html = this.document.documentElement;
+    html.lang = this.language.tag;
+    // The other language's section anchors by this one's, which the script at the page's end
+    // (index.html) resolves.
+    const { anchors } = this.language;
+    const others = site.languages.flatMap((one) =>
+      Object.keys(anchors)
+        .filter((key) => one.anchors[key] !== anchors[key])
+        .map((key) => [one.anchors[key], anchors[key]]),
+    );
+    html.setAttribute('data-anchors', JSON.stringify(Object.fromEntries(others)));
     // Sets the season on the page, and on the server writes the script that chooses it.
     inject(Season);
     this.preloadFonts();
     // A jump from a link lands below the sticky header, with a little air, moved by the
     // target's scroll-margin as the browser's own jump is.
-    const scroller = inject(ViewportScroller);
-    scroller.setOffset(() => {
+    inject(ViewportScroller).setOffset(() => {
       const header = this.document.querySelector<HTMLElement>('app-header')?.offsetHeight ?? 0;
       const target = this.document.getElementById(
         decodeURIComponent(this.document.location.hash.slice(1)),
@@ -86,14 +95,7 @@ export class Shell {
       const margin = target ? parseFloat(getComputedStyle(target).scrollMarginTop) : 0;
       return [0, header + 16 + margin];
     });
-    afterNextRender(() => this.document.documentElement.setAttribute('data-smooth', ''));
-    // Once the first navigation has written its address, which would undo the change.
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        take(1),
-      )
-      .subscribe(() => this.sectionOfOtherLanguage(scroller));
+    afterNextRender(() => html.setAttribute('data-smooth', ''));
     this.describe();
     this.router.events
       .pipe(
@@ -104,21 +106,6 @@ export class Shell {
     // A page may keep a choice in its address without a navigation, as the booking panel does;
     // the other language's link carries it too.
     inject(DestroyRef).onDestroy(this.location.onUrlChange(() => this.describe()));
-  }
-
-  // A section's anchor in the other language, from an address whose prefix was changed by hand,
-  // leads to the section, under this language's anchor.
-  private sectionOfOtherLanguage(scroller: ViewportScroller) {
-    const hash = this.document.location.hash.slice(1);
-    if (!hash || this.document.getElementById(hash)) return;
-    const { anchors } = this.language;
-    const key = Object.keys(anchors).find((one) =>
-      site.languages.some((language) => language.anchors[one] === hash),
-    );
-    if (!key || !this.document.getElementById(anchors[key])) return;
-    const path = this.location.path();
-    this.location.replaceState(`${path}#${anchors[key]}`, '', this.location.getState());
-    scroller.scrollToAnchor(anchors[key], { behavior: 'instant' });
   }
 
   // The fragment would be resolved against the base address, not the page's.

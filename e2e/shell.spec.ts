@@ -641,7 +641,7 @@ test('an address with an anchor opens at its section under a frosted header; smo
   await page.setViewportSize({ width: 1280, height: 800 });
   // The page in the first frame that shows it, while the application's scripts are held back.
   // Frames before it may be hidden and lack the section, if the transfer pauses.
-  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+  let { promise: held, resolve: release } = Promise.withResolvers<void>();
   await page.route(/\/main-[\w-]+\.js$/, async (route) => {
     await held;
     await route.continue();
@@ -723,6 +723,18 @@ test('an address with an anchor opens at its section under a frosted header; smo
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(behavior).toBe('auto');
+
+  // The other language's anchor, from an address whose prefix was changed by hand, is placed in
+  // the same first frame, and the address names this language's.
+  ({ promise: held, resolve: release } = Promise.withResolvers<void>());
+  await page.goto('about:blank');
+  await page.goto('/en#freie-wochen', { waitUntil: 'commit' });
+  const other = await page.waitForFunction(() => (window as unknown as { first?: unknown }).first);
+  const translated = (await other.jsonValue()) as typeof first;
+  expect(page.url()).toMatch(/\/en#free-weeks$/);
+  release();
+  expect(translated.y).toBe(first.y);
+  expect(Math.abs(translated.gap - 16)).toBeLessThanOrEqual(1);
 });
 
 test('on the home page the site name scrolls to its top without a load, and Back returns', async ({
