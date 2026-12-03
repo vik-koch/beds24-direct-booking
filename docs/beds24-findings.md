@@ -75,10 +75,14 @@ or out" on every day except the arrival weekday. With it, `offers` answered:
 `calendar` shows most of this, so the site derives the grid from data and hard-codes no weekday. A
 week is bookable when all of these hold:
 
-1. Its first and last day carry `override: "none"` (closed days carry `"noCheckInOrCheckOut"`).
+1. Its first and last day carry `override: "none"` (closed days carry `"noCheckInOrCheckOut"`), and
+   no day between them does: the grid cannot show overlapping weeks.
 2. Its seven nights have `numAvail` 1 and a price.
-3. Its first night is at least `minDaysUntilCheckin` days away.
-4. The guest count is at most the room's `maxPeople`.
+3. Its first night is at least `minDaysUntilCheckin` days away, and beyond a near-term blackout.
+4. Its first day's `minStay` and `maxStay`, and its rate's `minimumStay` and `maximumStay`, allow
+   seven nights.
+5. None of its nights is in an exceptional blackout.
+6. The guest count is at most the room's `maxPeople`.
 
 Traps:
 
@@ -88,6 +92,26 @@ Traps:
 - **`maxStay` may be set where the control panel shows it empty.** `calendar` returned 7 with an
   empty Max Stay row.
 - **The price does not depend on the guest count** (`priceFor: maxCapacity`).
+
+Checked on 3 December 2026 against the same account, with the read-only token, by setting each case
+on a week in December and asking `offers` for the Saturday week and shorter stays:
+
+<!-- prettier-ignore -->
+| Setting | `calendar` shows | `offers` |
+|---|---|---|
+| Arrival and departure every day of a week, minimum stay 5 (room and rate) | `override: none` every day, `minStay` 5 | the Saturday week, and 5-night stays inside it |
+| The same, with the rate's `minimumStay` still 7 | `minStay` 5 | the Saturday week; a 5-night stay none |
+| Maximum stay 5 from the arrival day | `maxStay` 5 | none for the week |
+| Near-term booking type "blackout", 10 days | nothing: free, priced, changeover | none for a week arriving in 9 days |
+| Exceptional type "blackout" over the week's seven nights | nothing | none |
+| Exceptional type "blackout" over two nights in the middle of a week | nothing | none: one night closes the week |
+| A minimum stay of 5 under Saturday changeovers | `minStay` 5 | the Saturday week, as before |
+| The calendar's override "Blackout" on a Wednesday | that day `numAvail` 0, `override: blackout` | none for its week; the next week as before |
+
+So the stay limits are in `calendar` (`includeMinStay`, `includeMaxStay`), but the rate's
+`minimumStay` and `maximumStay` count too and are only in `properties`, as are the blackouts of the
+booking rules. The control panel keeps no daily Max Stay below the room's Minimum Stay, and its Min
+Stay row follows the room's value; the room's minimum changes every date at once.
 
 Checked on 17 November 2026 against a real account with two properties of one room each, with the
 read-only token, for the free-weeks list:
@@ -398,6 +422,8 @@ cancelled at once.
 - **`paymentCollection`** on the property holds the booking page's deposits: `depositPayment1` and
   `depositPayment2`, each a `fixedAmount` and a `variableAmount` (`type: percentage`,
   `percentageValue`), and `depositNonPayment` (what happens to an unpaid booking, `cancel`).
+  `bookingRules.allowGuestCancellation` is `{ "type": "never" }` on the account (read on 3 December
+  2026).
 - **`bookingRules`** on the property holds how the booking page takes a booking: `bookingType`, one
   of `autoConfirmed`, `requestWithManualConfirmation`, `requestWithCreditCard`,
   `confirmedWithCreditCard`, `confirmedWithDepositCollection1`, `confirmedWithDepositCollection2`
@@ -406,7 +432,8 @@ cancelled at once.
   `bookingExceptionalTypeStart` and `bookingExceptionalTypeEnd`. "Confirmed with deposit collection
   1" with deposit 1 at 100 % and deposit 2 at 0 describes what the site does: the guest pays the
   full price to confirm. Both settings apply to Beds24's own booking page and gateway, not to a
-  booking made through the API.
+  booking made through the API; `offers` follows a blackout among them, `calendar` does not show it
+  ([Bookable weeks](#bookable-weeks)).
 
 ## Paying through Stripe Checkout
 
@@ -477,6 +504,11 @@ talks to Stripe directly; Beds24 is told afterwards.
 - **Stripe in live mode:** live keys, wallets, and a real card's 3-D Secure.
 - **The time zone of the lead time's days,** near midnight.
 - **Whether the override reaches the channels** as closed to arrival and departure.
+- **Settings the site does not read** (seen in `properties` on 3 December 2026): a rate priced per
+  guest or a second rate, the room's `cleaningFee`, `securityDeposit`, `taxPerson` and
+  `taxPercentage` above 0, `restrictionStrategy` ("Stay Through"), `blockAfterCheckOutDays`, and
+  `depositNonPayment: cancel` for a booking made through the API. How `offers` and Beds24 treat each
+  is not checked; the setup guide requires the values the account has.
 - **A property with several rooms:** known from the API's structure only.
 - **The form of a title:** `Mr` was stored as sent; what Beds24's own booking page offers and writes
   is not checked.

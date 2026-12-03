@@ -1,5 +1,5 @@
 import type { Held } from './bookings.ts';
-import { properties, type Room } from './data.ts';
+import { properties, type Property, type Room } from './data.ts';
 
 type Level = 'off' | keyof Room['prices'];
 
@@ -48,6 +48,16 @@ export const taken = (room: Room, time: number) => {
   const whole = season === 'peak' ? 60 : 30;
   const night = (time - week) / day;
   return draw <= whole || (draw <= whole + 8 && night >= 2 && night <= 4);
+};
+
+// The first and last night of the property's own week, this year's until it has passed.
+export const ownWeek = ({ ownWeek: on }: Property, now = Date.now()) => {
+  if (!on) return null;
+  const year = new Date(now).getUTCFullYear();
+  const start = [year, year + 1]
+    .map((y) => saturdayOnOrAfter(Date.UTC(y, on.month - 1, on.day)))
+    .find((time) => time + 7 * day > now)!;
+  return { first: iso(start), last: iso(start + 6 * day) };
 };
 
 // Nights after this day have no price yet, as when an owner has not opened a season.

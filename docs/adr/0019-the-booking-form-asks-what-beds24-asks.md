@@ -54,9 +54,11 @@ A spike on 2026-11-27 read them through the API and tried bookings against them.
    price at booking, through its own Stripe Checkout (ADR 18). A property takes bookings on the site
    only when Beds24 says the same: `bookingType` `confirmedWithDepositCollection1`, deposit 1 at 100
    % without a fixed amount, deposit 2 at nothing, and a near-term or exceptional type either off,
-   past or the same. Otherwise its booking is closed and logged as an error, as for a question in
-   decision 5, so Beds24's settings never promise something the site does not do. Beds24's payment
-   gateways are not read. Deposits, if the business ever wants them, are an issue of their own.
+   past, the same or a blackout. A blackout closes only the weeks it touches, which the site leaves
+   out of its offer as Beds24's booking page does, instead of the property's whole booking (#368).
+   Otherwise its booking is closed and logged as an error, as for a question in decision 5, so
+   Beds24's settings never promise something the site does not do. Beds24's payment gateways are not
+   read. Deposits, if the business ever wants them, are an issue of their own.
 
 ## Options
 
@@ -74,7 +76,7 @@ Within the chosen option, for Beds24's booking rules and deposits:
 |---|---|---|---|
 | Ignore them, and write the limit down | No code. | Beds24 can say "request only" or "10 % deposit" while the site takes the full price; nothing tells the host. | Rejected. |
 | Follow them | The host's every choice holds. | Requests, card guarantees and part payments are each a booking step of their own. | Rejected. |
-| Accept only the one setting that matches, close the booking otherwise | Beds24 and the site always agree; a mismatch is found, not guessed. | A property set up otherwise takes no booking until the host changes it; a blackout period closes its booking as a whole. | Chosen. |
+| Accept only the one setting that matches, close the booking otherwise | Beds24 and the site always agree; a mismatch is found, not guessed. | A property set up otherwise takes no booking until the host changes it; a blackout period closed its booking as a whole, until #368 made it close only its weeks (decision 6). | Chosen. |
 
 Within the chosen option, for a question the site does not support:
 

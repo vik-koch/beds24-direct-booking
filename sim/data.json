@@ -226,6 +226,7 @@
         "bookingExceptionalTypeStart": "2020-12-20",
         "bookingExceptionalTypeEnd": "2021-01-06"
       },
+      "ownWeek": { "month": 7, "day": 15 },
       "paymentCollection": {
         "depositPayment1": {
           "fixedAmount": 0,

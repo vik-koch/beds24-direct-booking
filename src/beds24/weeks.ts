@@ -56,21 +56,59 @@ export interface FreeWeeks {
   }[];
 }
 
-// The weeks of one room that arrive on or after the earliest day: both ends allow a
-// changeover and all seven nights have a price. A week is free when all seven nights are.
-export function offeredWeeks(room: Room, days: Day[], earliest: string): Week[] {
-  if (room.multiplier === null) return [];
-  return days.flatMap((first, i) => {
+// The weeks the calendar shows from the earliest day on: both ends allow a changeover and all
+// seven nights have a price. Beds24 lets none arrive where the stay limits rule out seven nights;
+// one with a changeover day inside is not offered either, as the grid cannot show overlapping
+// weeks.
+const weeksOf = (days: Day[], earliest: string) =>
+  days.flatMap((first, i) => {
     const nights = days.slice(i, i + 7);
     const last = days[i + 7];
     if (first.date < earliest || !last || !first.changeover || !last.changeover) return [];
     if (nights.some((night) => night.price === null)) return [];
+    const refused = !first.sevenNights || nights.slice(1).some((night) => night.changeover);
+    return [{ nights, departure: last.date, refused }];
+  });
+
+// The weeks of one room that arrive on or after the earliest day. A week is free when all seven
+// nights are.
+export function offeredWeeks(room: Room, days: Day[], earliest: string): Week[] {
+  if (room.multiplier === null) return [];
+  return weeksOf(days, earliest).flatMap(({ nights, departure, refused }) => {
+    if (refused) return [];
     const sum = nights.reduce((total, night) => total + night.price!, 0);
     const price = nights.every((night) => night.free)
       ? Math.round(sum * room.multiplier! * 100) / 100
       : null;
-    return [{ arrival: first.date, departure: last.date, price }];
+    return [{ arrival: nights[0].date, departure, price }];
   });
+}
+
+// The arrivals of the priced weeks the site does not offer, and the priced changeover days with no
+// changeover a week before or after, as where they are five days apart, whatever the prices around;
+// consecutive days as a range.
+export function refusedWeeks(days: Day[], earliest: string): string {
+  const dates = [
+    ...weeksOf(days, earliest)
+      .filter((week) => week.refused)
+      .map((week) => week.nights[0].date),
+    ...days.flatMap((day, i) =>
+      day.date >= earliest &&
+      day.changeover &&
+      day.price !== null &&
+      !days[i - 7]?.changeover &&
+      !days[i + 7]?.changeover
+        ? [day.date]
+        : [],
+    ),
+  ].sort();
+  const runs: string[][] = [];
+  for (const date of new Set(dates)) {
+    const run = runs.at(-1);
+    if (run && addDays(run.at(-1)!, 1) === date) run.push(date);
+    else runs.push([date]);
+  }
+  return runs.map((run) => (run.length > 1 ? `${run[0]} to ${run.at(-1)}` : run[0])).join(', ');
 }
 
 // The apartments the content lists, in its order, with their weeks per period; with a slug,
@@ -101,6 +139,15 @@ export function freeWeeks(
       `multiplier ${apartment.slug}`,
       room.multiplier === null ? `${what} is unreadable: its page shows no prices` : null,
       `${what} is read again`,
+    );
+    const refused = refusedWeeks(inventory.days[room.id] ?? [], today);
+    alertState(
+      `weeks ${apartment.slug}`,
+      refused
+        ? `Beds24 opens ${apartment.slug} other than by the week, arriving ${refused}: ` +
+            'the site offers none of these weeks'
+        : null,
+      `Beds24 opens ${apartment.slug} by the week again`,
     );
   }
   const weeks = listed.map(({ room }) =>

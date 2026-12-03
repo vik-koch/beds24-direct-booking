@@ -1,6 +1,6 @@
 import Mail from 'nodemailer/lib/mailer';
 import type { Day, Inventory, Room } from './client';
-import { freeWeeks, offeredWeeks, type Period } from './weeks';
+import { freeWeeks, offeredWeeks, refusedWeeks, type Period } from './weeks';
 
 const room = (overrides: Partial<Room> = {}): Room => ({
   id: 11,
@@ -28,7 +28,7 @@ const room = (overrides: Partial<Room> = {}): Room => ({
 const calendar = (change: (day: Day, index: number) => Partial<Day> = () => ({})): Day[] =>
   Array.from({ length: 29 }, (_, i) => {
     const date = new Date(Date.UTC(2027, 0, 2 + i)).toISOString().slice(0, 10);
-    const day: Day = { date, free: true, price: 100, changeover: i % 7 === 0 };
+    const day: Day = { date, free: true, price: 100, changeover: i % 7 === 0, sevenNights: true };
     return { ...day, ...change(day, i) };
   });
 
@@ -85,6 +85,58 @@ describe('offeredWeeks', () => {
 
   it('offers nothing when the multiplier cannot be read', () => {
     expect(offeredWeeks(room({ multiplier: null }), calendar(), '2027-01-01')).toEqual([]);
+  });
+
+  it('offers no week whose arrival day’s stay limits rule out seven nights', () => {
+    const capped = calendar((_, i) => (i === 7 ? { sevenNights: false } : {}));
+    expect(offeredWeeks(room(), capped, '2027-01-01').map((week) => week.arrival)).toEqual([
+      '2027-01-02',
+      '2027-01-16',
+      '2027-01-23',
+    ]);
+    expect(refusedWeeks(capped, '2027-01-01')).toBe('2027-01-09');
+  });
+
+  it('offers no week in a period with changeover days less than a week apart', () => {
+    const daily = calendar((_, i) => (i >= 7 && i <= 21 ? { changeover: true } : {}));
+    expect(offeredWeeks(room(), daily, '2027-01-01').map((week) => week.arrival)).toEqual([
+      '2027-01-02',
+      '2027-01-23',
+    ]);
+    expect(refusedWeeks(daily, '2027-01-01')).toBe('2027-01-09 to 2027-01-16');
+    expect(refusedWeeks(calendar(), '2027-01-01')).toBe('');
+  });
+
+  it('tells of changeover days five days apart, which make no week at all', () => {
+    const fives = calendar((_, i) => ({ changeover: i % 5 === 0 }));
+    expect(offeredWeeks(room(), fives, '2027-01-01')).toEqual([]);
+    expect(refusedWeeks(fives, '2027-01-01')).toBe(
+      '2027-01-02, 2027-01-07, 2027-01-12, 2027-01-17, 2027-01-22, 2027-01-27',
+    );
+  });
+
+  it('tells nothing of a priced changeover day between partly priced weeks', () => {
+    const partly = calendar((_, i) => (i < 7 || i === 10 ? { price: null } : {}));
+    expect(offeredWeeks(room(), partly, '2027-01-01').map((week) => week.arrival)).toEqual([
+      '2027-01-16',
+      '2027-01-23',
+    ]);
+    expect(refusedWeeks(partly, '2027-01-01')).toBe('');
+  });
+
+  it('follows a changeover day that moves between two periods', () => {
+    const moved = calendar((_, i) => ({ changeover: i < 14 ? i % 7 === 0 : i % 7 === 1 }));
+    expect(offeredWeeks(room(), moved, '2027-01-01').map((week) => week.arrival)).toEqual([
+      '2027-01-02',
+      '2027-01-17',
+    ]);
+    expect(refusedWeeks(moved, '2027-01-01')).toBe('');
+  });
+
+  it('shows a week with a blacked-out night as taken, and does not count it as refused', () => {
+    const closed = calendar((_, i) => (i === 9 ? { free: false } : {}));
+    expect(offeredWeeks(room(), closed, '2027-01-01')[1].price).toBeNull();
+    expect(refusedWeeks(closed, '2027-01-01')).toBe('');
   });
 });
 
@@ -251,6 +303,17 @@ describe('freeWeeks', () => {
       expect(await told()).toEqual([
         'The booking page multiplier of two in Beds24 is unreadable: its page shows no prices',
         'The booking page multiplier of two in Beds24 is read again',
+      ]);
+    });
+
+    it('tells once of weeks Beds24 opens other than by the week, and when they are gone', async () => {
+      const capped = calendar((_, i) => (i === 7 ? { sevenNights: false } : {}));
+      freeWeeks(inventory(capped), apartments, [january], '2026-12-01', ['de']);
+      freeWeeks(inventory(capped), apartments, [january], '2026-12-01', ['de']);
+      freeWeeks(inventory(), apartments, [january], '2026-12-01', ['de']);
+      expect(await told()).toEqual([
+        'Beds24 opens one other than by the week, arriving 2027-01-09: the site offers none of these weeks',
+        'Beds24 opens one by the week again',
       ]);
     });
   });

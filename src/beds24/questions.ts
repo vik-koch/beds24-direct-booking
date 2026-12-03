@@ -56,6 +56,7 @@ export interface BookingSetup {
     bookingNearType: string | null;
     bookingNearTypeDays: number | null;
     bookingExceptionalType: string | null;
+    bookingExceptionalTypeStart: string | null;
     bookingExceptionalTypeEnd: string | null;
   };
   paymentCollection: { depositPayment1: Deposit; depositPayment2: Deposit };
@@ -71,17 +72,15 @@ const share = ({ fixedAmount, variableAmount }: Deposit) =>
     : (variableAmount?.percentageValue ?? 0);
 
 // The site takes the whole price when the guest books; Beds24 must ask the same, also near the
-// arrival and in an exceptional period that has not passed.
+// arrival and in an exceptional period that has not passed, unless it closes them: the weeks
+// read that (client.ts).
+const same = (type: string | null) => type === null || type === full || type === 'blackoutPeriod';
 const paidInFull = ({ bookingRules: rules, paymentCollection }: BookingSetup, today: string) =>
   rules.bookingType === full &&
   share(paymentCollection.depositPayment1) === 100 &&
   share(paymentCollection.depositPayment2) === 0 &&
-  (rules.bookingNearType === null ||
-    rules.bookingNearTypeDays === null ||
-    rules.bookingNearType === full) &&
-  (rules.bookingExceptionalType === null ||
-    (rules.bookingExceptionalTypeEnd ?? '') < today ||
-    rules.bookingExceptionalType === full);
+  (rules.bookingNearTypeDays === null || same(rules.bookingNearType)) &&
+  ((rules.bookingExceptionalTypeEnd ?? '') < today || same(rules.bookingExceptionalType));
 
 const required = (usage: string) => usage === 'compulsory' || usage === 'compulsoryBookingPage';
 

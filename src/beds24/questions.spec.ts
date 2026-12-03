@@ -15,6 +15,7 @@ describe('readQuestions', () => {
       bookingNearType: null,
       bookingNearTypeDays: null,
       bookingExceptionalType: null,
+      bookingExceptionalTypeStart: null,
       bookingExceptionalTypeEnd: null,
     },
     paymentCollection: {
@@ -207,7 +208,7 @@ describe('readQuestions', () => {
       {
         bookingRules: {
           ...rules,
-          bookingExceptionalType: 'blackoutPeriod',
+          bookingExceptionalType: 'requestWithManualConfirmation',
           bookingExceptionalTypeEnd: '2027-01-01',
         },
       },
@@ -242,7 +243,7 @@ describe('readQuestions', () => {
     expect(sent[1].text).toContain(`Property 8: the question guestFax ${unworded}: booking closed`);
   });
 
-  it('takes a near-term or exceptional rule that is off, the same, or passed', () => {
+  it('takes a near-term or exceptional rule that is off, the same, passed, or a blackout', () => {
     const { bookingRules: rules } = property();
     for (const change of [
       { bookingNearType: 'requestWithCreditCard', bookingNearTypeDays: null },
@@ -252,6 +253,9 @@ describe('readQuestions', () => {
         bookingExceptionalType: 'confirmedWithDepositCollection1',
         bookingExceptionalTypeEnd: '2027-02-01',
       },
+      // The weeks leave out what a blackout closes (client.ts).
+      { bookingNearType: 'blackoutPeriod', bookingNearTypeDays: 10 },
+      { bookingExceptionalType: 'blackoutPeriod', bookingExceptionalTypeEnd: '2027-02-01' },
     ])
       expect(
         read({ bookingRules: { ...rules, ...change } }),
