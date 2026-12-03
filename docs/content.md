@@ -360,9 +360,8 @@ content. The application has no wording, no colour and no typeface of its own. T
   With both, each names the day it starts as `MM-DD` and lasts until the other starts; 29 February
   cannot be a start. A single season has no start and the site shows no switch. Each hero photo has
   its `alt` in every language by tag, as an apartment's pictures. A texts file names exactly the
-  listed seasons in `seasons` (the switch's label and each name), beside the hero's lead, its
-  features and its button in `hero`. How the page picks its season is
-  [ADR 8](adr/0008-the-season-in-the-page.md).
+  listed seasons in `seasons` (the switch's label and each name), beside the hero's lead and its
+  button in `hero`. How the page picks its season is [ADR 8](adr/0008-the-season-in-the-page.md).
 - **The hero's features** (`features` in `site.json`) are up to five, or none, in their order, each
   an icon and its text in every language by tag:
   `{ "icon": "tag", "text": { "en-GB": "No booking site commission" } }`. The icon is any
