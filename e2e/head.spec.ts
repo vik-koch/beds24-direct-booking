@@ -93,7 +93,6 @@ test(
       '@type': 'LodgingBusiness',
       name: 'Firn & Farn Appartements',
       url: `${site}/en`,
-      image: homeMeta('og:image')[0],
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'Musterweg 0',
@@ -102,6 +101,15 @@ test(
         addressCountry: 'AT',
       },
     });
+    // The link preview, then its 1:1 and 4:3 crops.
+    const images = home['image'] as string[];
+    expect(images).toHaveLength(3);
+    expect(images[0]).toBe(homeMeta('og:image')[0]);
+    for (const [index, shape] of ['1200x630', '1200x1200', '1200x900'].entries()) {
+      expect(images[index]).toMatch(new RegExp(`^${site}/pictures/previews/hero-.+-${shape}\\.`));
+      const picture = await request.get(images[index].slice(site.length));
+      expect(picture.headers()['content-type']).toBe('image/jpeg');
+    }
     expect(home['containsPlace']).toEqual([
       { '@type': 'Apartment', name: 'Zirbe', url: `${site}/en/apartments/zirbe` },
       { '@type': 'Apartment', name: 'Lärche', url: `${site}/en/apartments/laerche` },
@@ -113,7 +121,6 @@ test(
       '@type': 'Apartment',
       name: 'Zirbe',
       url: `${site}/de/wohnungen/zirbe`,
-      image: meta('og:image')[0],
       description: meta('description')[0],
       geo: { '@type': 'GeoCoordinates', latitude: 47.38782, longitude: 12.64654 },
       occupancy: { '@type': 'QuantitativeValue', maxValue: 2 },
@@ -126,6 +133,13 @@ test(
         address: { addressCountry: 'AT' },
       },
     });
+    const pictures = data[0]['image'] as string[];
+    expect(pictures[0]).toBe(meta('og:image')[0]);
+    expect(pictures.map((url) => url.replace(/.*-(\d+x\d+)\..*/, '$1'))).toEqual([
+      '1200x630',
+      '1200x1200',
+      '1200x900',
+    ]);
     // Other pages have none.
     expect((await head(request, '/en/faq')).data).toEqual([]);
   },
@@ -233,11 +247,11 @@ test(
     ]) {
       const apartment = await head(request, `/en/apartments/zirbe${query}`);
       const [picture, alt] = season === 'summer' ? [1, 'Stone pine studio with'] : [2, 'in winter'];
-      expect(apartment.meta('og:image')[0], query).toContain(`/zirbe-${picture}.`);
+      expect(apartment.meta('og:image')[0], query).toContain(`/zirbe-${picture}-1200x630.`);
       expect(apartment.meta('og:image:alt')[0], query).toContain(alt);
       expect(apartment.link('canonical'), query).toEqual([`${site}/en/apartments/zirbe`]);
       const home = await head(request, `/en${query}`);
-      expect(home.meta('og:image')[0], query).toContain(`/hero-${season}.`);
+      expect(home.meta('og:image')[0], query).toContain(`/hero-${season}-1200x630.`);
     }
   },
 );

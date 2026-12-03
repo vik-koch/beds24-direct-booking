@@ -210,8 +210,12 @@ content. The application has no wording, no colour and no typeface of its own. T
   no headline in. The same text goes into the page's `description` and `og:description`, so write it
   for both: what the page holds, in a sentence. Search engines may show a text of their own instead.
 - **A link's preview picture** is the season's hero, or on an apartment's pages the first picture of
-  its gallery in that season, cut from the middle to 1,200 × 630 and served as a JPEG at
-  `/pictures/previews/`. A prerendered page names the season of the day it was built.
+  its gallery in that season, cut to 1,200 × 630 and served as a JPEG at `/pictures/previews/`. The
+  home page's and an apartment's structured data also name its 1:1 and 4:3 crops, 1,200 px wide, for
+  a search result's square thumbnail. Each crop is cut around the picture's most detailed part,
+  which the build finds by itself, so a subject far off the middle may be left out: check the crops
+  in `/pictures/previews/` after a new hero or first picture. A prerendered page names the season of
+  the day it was built.
 - **The header's links** (`header` in `site.json`) are up to two content pages, in their order,
   after the header's own links to the free weeks, the apartments and, with a map, the location. The
   page shown is marked there, and the footer does not link to it again.

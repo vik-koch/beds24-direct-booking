@@ -1046,7 +1046,7 @@ export async function writeContent(dir, out, cache) {
         alt: byPrefix(season.hero.alt),
         credit: season.hero.credit,
         ...files.hero,
-        preview: preview.url,
+        previews: preview.urls,
       },
     };
   }
@@ -1063,7 +1063,7 @@ export async function writeContent(dir, out, cache) {
         ...previewsAt,
       );
       converted += preview.converted;
-      previews[slug][name] = preview.url;
+      previews[slug][name] = preview.urls;
     }
   }
   const shown = {};

@@ -329,17 +329,25 @@ test('the generated site gives each picture its files and its texts by address p
     'height',
     'sources',
     'portrait',
-    'preview',
+    'previews',
   ]);
   assert.match(hero.sources[0].url, /^\/pictures\/hero\/hero-winter-480\.[0-9a-f]{8}\.webp$/);
   assert.match(hero.portrait.sources[0].url, /^\/pictures\/hero\/hero-winter-portrait-480\./);
   assert.ok(existsSync(join(out, hero.portrait.sources[0].url)));
-  // Link previews: the hero's, and each apartment's first picture in each season, as JPEGs.
-  assert.match(hero.preview, /^\/pictures\/previews\/hero-winter\.[0-9a-f]{8}\.jpg$/);
-  assert.match(value.apartments[0].previews.summer, /^\/pictures\/previews\/zirbe-1\./);
-  assert.match(value.apartments[0].previews.winter, /^\/pictures\/previews\/zirbe-2\./);
-  const size = await sharp(join(out, hero.preview)).metadata();
-  assert.deepEqual([size.format, size.width, size.height], ['jpeg', 1200, 630]);
+  // Link previews and their 1:1 and 4:3 crops: the hero's, and each apartment's first picture in
+  // each season, as JPEGs.
+  assert.match(hero.previews[0], /^\/pictures\/previews\/hero-winter-1200x630\.[0-9a-f]{8}\.jpg$/);
+  assert.match(value.apartments[0].previews.summer[0], /^\/pictures\/previews\/zirbe-1-/);
+  assert.match(value.apartments[0].previews.winter[0], /^\/pictures\/previews\/zirbe-2-/);
+  const sizes = await Promise.all(hero.previews.map((url) => sharp(join(out, url)).metadata()));
+  assert.deepEqual(
+    sizes.map(({ format, width, height }) => [format, width, height]),
+    [
+      ['jpeg', 1200, 630],
+      ['jpeg', 1200, 1200],
+      ['jpeg', 1200, 900],
+    ],
+  );
   // The sources are served only as their converted files.
   assert.ok(!existsSync(join(out, 'pictures', 'zirbe-1.webp')));
   assert.ok(!existsSync(join(out, 'pictures', 'hero-winter.webp')));
