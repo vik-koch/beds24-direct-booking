@@ -314,6 +314,9 @@
 .spartan-control {
   position: relative;
   display: grid;
+  /* The wrapper's width, whatever its input asks for: an auto column let a time run past the form
+     in Safari on an iPhone. */
+  grid-template-columns: minmax(0, 1fr);
 
   > .spartan-input {
     padding-right: 2.75rem;
