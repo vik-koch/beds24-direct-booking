@@ -204,6 +204,25 @@ test(
     expect(urls.map(([, loc]) => loc.slice(site.length)).sort()).toEqual(
       indexed.flatMap(([de, en]) => [de, en]).sort(),
     );
+    // The pages that show the season's pictures changed when it started; the demo's summer starts
+    // on 1 April and its winter on 1 September.
+    const now = new Date();
+    const year = now.getFullYear();
+    const start =
+      now.getMonth() >= 8
+        ? `${year}-09-01`
+        : now.getMonth() >= 3
+          ? `${year}-04-01`
+          : `${year - 1}-09-01`;
+    for (const [, loc, rest] of urls)
+      expect(rest.match(/<lastmod>([^<]*)<\/lastmod>/)?.[1], loc).toBe(
+        /^\/(de|en)(\/(wohnungen|apartments)\/[a-z]+)?$/.test(loc.slice(site.length))
+          ? start
+          : undefined,
+      );
+    const single = await (await request.get('http://localhost:4002/sitemap.xml')).text();
+    expect(single).toContain('<loc>');
+    expect(single).not.toContain('<lastmod>');
     const faq = urls.find(([, loc]) => loc === `${site}/en/faq`)![2];
     expect(faq).toBe(
       `<xhtml:link rel="alternate" hreflang="de" href="${site}/de/haeufige-fragen"/>` +

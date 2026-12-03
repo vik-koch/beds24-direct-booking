@@ -7,6 +7,7 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { seasonState, starts } from './app/season';
 import { address, fallback, indexed } from './app/texts';
 import { bookingStep, cancelled } from './booking-step';
 import site from './content/generated/site';
@@ -60,8 +61,10 @@ const everyPage: [string, string?][] = [
   ),
 ];
 
-// Every indexed page in every language, each with its alternates.
+// Every indexed page in every language, each with its alternates. The pages rendered on each
+// request show the season's pictures, so they changed when it started.
 app.get('/sitemap.xml', (_req, res) => {
+  const start = seasonState(starts, '', null, new Date()).shown[0]?.start;
   const pages = everyPage.filter(([page, slug]) => indexed(page, slug));
   const urls = pages.flatMap(([page, slug]) => {
     const alternates = [
@@ -73,9 +76,11 @@ app.get('/sitemap.xml', (_req, res) => {
     ]
       .map(([tag, href]) => `<xhtml:link rel="alternate" hreflang="${tag}" href="${href}"/>`)
       .join('');
+    const modified =
+      start && (page === 'home' || page === 'apartment') ? `<lastmod>${start}</lastmod>` : '';
     return site.languages.map(
       (language) =>
-        `<url><loc>${site.url + address(language, page, slug)}</loc>${alternates}</url>`,
+        `<url><loc>${site.url + address(language, page, slug)}</loc>${modified}${alternates}</url>`,
     );
   });
   res

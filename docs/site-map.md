@@ -83,9 +83,11 @@ slug is the same in both languages and comes from the deployment's content.
   page describes the business and an apartment's page the apartment as schema.org data, whose
   pictures are the link preview and its 1:1 and 4:3 crops for a search result. The booking step, the
   confirmation, an unlisted page and a missing one carry `noindex`. `/sitemap.xml` lists the indexed
-  pages in both languages; `/robots.txt` names it and keeps no one out: a deployment that is not
-  `INDEXED` keeps search engines out by its `X-Robots-Tag` header, which a crawler kept out by
-  `robots.txt` would never read.
+  pages in both languages, the home page and the apartments' pages with the current season's first
+  day as `lastmod`: they show its pictures from that day. The pages rendered once at build time get
+  no date, and nor does any page of a site with one season. `/robots.txt` names the sitemap and
+  keeps no one out: a deployment that is not `INDEXED` keeps search engines out by its
+  `X-Robots-Tag` header, which a crawler kept out by `robots.txt` would never read.
 - **A guide** is a content page: one for every apartment is a page of the site, one that differs by
   apartment is a page of each. A part every guide shares, such as how waste is sorted, is written
   into each one's file. The FAQ is one page for all apartments.
