@@ -67,6 +67,12 @@ for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page, '/en?adults=3&child=5&child=8&child=1');
     const headers = page.locator('.weeks-columns [role=columnheader]:not(:first-child)');
+    // On a phone, the header's button turns to the named apartment.
+    const shown = page.locator('.weeks-columns > :not(.elsewhere)');
+    const show = async (name: string) => {
+      while ((await shown.locator('.weeks-name').innerText()) !== name)
+        await shown.locator('[data-step="1"]').click();
+    };
     // The header names the apartment and its note once, for the cells below it.
     await expect
       .poll(() =>
@@ -81,10 +87,10 @@ for (const width of [1280, 320]) {
       if (season === 'other') await toOtherSeason(page);
       // In its last week the shown season may have no week left to offer.
       if (await weeks(page).locator('.weeks-empty').count()) continue;
-      // On a phone each apartment's tab shows its own column. A small one's weeks keep their
-      // price or "booked", and none can be chosen.
+      // On a phone the header's button shows each apartment's column in turn. A small one's
+      // weeks keep their price or "booked", and none can be chosen.
       for (const [index, small] of [true, true, false].entries()) {
-        if (width < 768) await page.locator('.room-tabs label').nth(index).click();
+        if (width < 768) await show(['Zirbe', 'Lärche', 'Ahorn'][index]);
         const cells = column(page, index);
         await expect(headers.nth(index).locator('.small-note:not(.invisible)')).toHaveText(
           small ? ['Too small for 5 guests'] : [],
@@ -101,7 +107,8 @@ for (const width of [1280, 320]) {
     );
     // Such a cell is reached by keyboard and announced by its price or as booked, and neither
     // Enter, Space nor a click chooses it or clears a chosen week. The next season, shown now,
-    // always has weeks. A phone shows one apartment at a time, and a change of tab clears the week.
+    // always has weeks. A phone shows one apartment at a time, and a change of apartment clears
+    // the week.
     const wide = width >= 768;
     const chosen = column(page, 2, '.stay').first();
     if (wide) {
@@ -112,8 +119,11 @@ for (const width of [1280, 320]) {
       await expect(chosen).toBeFocused();
       await page.keyboard.press('Home');
     } else {
-      await page.locator('.room-tabs label').first().click();
-      await page.locator('.room-tabs input').first().focus();
+      // From Ahorn round to Zirbe; the focus stays on the button.
+      await show('Ahorn');
+      await shown.locator('[data-step="1"]').click();
+      await expect(shown.locator('.weeks-name')).toHaveText('Zirbe');
+      await expect(shown.locator('[data-step="1"]')).toBeFocused();
       await page.keyboard.press('Tab');
     }
     const cell = page.locator(':focus');
@@ -156,9 +166,10 @@ test('the note says why an apartment is too small, and the header keeps its heig
     ]);
     expect(await height(), `${width} px`).toBeCloseTo(before, 1);
     // The most guests the counts offer, too many even for Ahorn, measured on a phone with its
-    // tab open. A child without an age counts as a guest.
+    // column shown. A child without an age counts as a guest.
     await open(page, '/en');
-    if (width < 768) await page.locator('.room-tabs label').nth(2).click();
+    if (width < 768)
+      await page.locator('.weeks-columns > :not(.elsewhere) [data-step="-1"]').click();
     await expect(headers.nth(2)).toBeVisible();
     // The demo's other columns already hold the row's height, so the room kept is checked too.
     await expect(headers.nth(2).locator('.small-note.invisible')).toContainText([

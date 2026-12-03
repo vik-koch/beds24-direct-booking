@@ -1123,58 +1123,6 @@
     }
   }
 
-  /* Tabs of one width and one height, in as many lines as they need. A tab is at least as wide
-     as the longest word in the names (--word, in letters of about 0.52em in Jost), but never
-     more than half the row: a longer word is hyphenated in its tab. */
-  .room-tabs {
-    --tab: clamp(5.5rem, var(--word) * 0.52em + 2rem + 2px, 50% - 0.25rem);
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tab)), 1fr));
-    grid-auto-rows: 1fr;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-
-    /* Exactly four stand in one row or two by two, never three and one: while four do not
-       fit, the clamp lifts a tab's least width to half the row. */
-    &:has(label:nth-of-type(4):last-of-type) {
-      grid-template-columns: repeat(
-        auto-fit,
-        minmax(
-          min(
-            100%,
-            max(var(--tab), clamp(0px, (4 * var(--tab) + 1.5rem - 100%) * 1000, 50% - 0.25rem))
-          ),
-          1fr
-        )
-      );
-    }
-
-    label {
-      display: grid;
-      min-width: 0;
-    }
-
-    span {
-      display: grid;
-      place-items: center;
-      min-height: var(--size-control);
-      padding: 0.375rem 1rem;
-      overflow-wrap: anywhere;
-      hyphens: auto;
-      line-height: 1.25;
-      text-align: center;
-    }
-
-    /* Without the application the tabs cannot choose, so every apartment stays in the list. */
-    html:not([data-script]) & {
-      display: none;
-    }
-
-    @media (min-width: 48rem) {
-      display: none;
-    }
-  }
-
   /* Names chosen as words, a pill once chosen: the map's apartments. */
   .map-choices {
     display: flex;
@@ -1188,10 +1136,7 @@
       padding: 0 0.75rem;
       border-radius: var(--radius-control);
     }
-  }
 
-  /* An apartment chosen among pills: the week sheet's tabs, the map's routes. */
-  :is(.room-tabs, .map-choices) {
     input {
       position: absolute;
       opacity: 0;
@@ -1200,32 +1145,6 @@
     :focus-visible + span {
       outline: var(--focus-ring);
       outline-offset: 3px;
-    }
-  }
-
-  .room-tabs {
-    span {
-      border: 1px solid var(--color-edge);
-      border-radius: var(--radius-control);
-      font-weight: var(--font-weight-medium);
-      cursor: pointer;
-      transition:
-        background-color 0.2s,
-        border-color 0.2s,
-        color 0.2s;
-    }
-
-    /* The accent edge only under the pointer: the focus lands on the chosen tab, which ink fills. */
-    @media (hover: hover) {
-      :not(:checked) + span:hover {
-        border-color: var(--color-accent);
-      }
-    }
-
-    :checked + span {
-      border-color: var(--color-ink);
-      background: var(--color-ink);
-      color: var(--color-surface);
     }
   }
 
@@ -1351,6 +1270,11 @@
       justify-items: end;
       hyphens: manual;
     }
+
+    /* A phone's way to the other apartments. */
+    .turn {
+      display: none;
+    }
   }
 
   /* Every week starts on the same weekday, so the narrowest screens leave it out of the rows;
@@ -1394,8 +1318,8 @@
     }
   }
 
-  /* On a phone one apartment at a time, the one of the chosen tab, whose name and facts take
-     the header row's whole width. */
+  /* On a phone one apartment at a time, its name over its facts in the middle of the header row,
+     between the buttons to the one before and the one after. */
   @media (width < 48rem) {
     html[data-script] .weeks-grid {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -1411,14 +1335,30 @@
         }
 
         > :not(:first-child, .elsewhere) {
-          display: flex;
           grid-column: 1 / -1;
+          grid-template-columns: auto minmax(0, 1fr) auto;
+          grid-template-rows: auto auto;
+          align-items: center;
+          column-gap: 0.5rem;
           padding-left: 0;
-          flex-wrap: wrap;
-          align-items: baseline;
-          justify-content: space-between;
-          gap: 0 1rem;
-          text-align: left;
+          text-align: center;
+
+          > :not(.turn) {
+            grid-column: 2;
+          }
+
+          .stack {
+            justify-items: center;
+          }
+        }
+
+        .turn {
+          display: grid;
+          grid-row: 1 / span 2;
+
+          &[data-step='1'] {
+            grid-column: 3;
+          }
         }
       }
 

@@ -391,14 +391,14 @@ test('a language change keeps the place on a page besides the home page', async 
   }
 });
 
-test('on a phone a language change keeps the apartment of the chosen tab', async ({ page }) => {
+test('on a phone a language change keeps the shown apartment', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/en');
   await toNextSeason(page);
-  const tabs = page.locator('.room-tabs input');
-  await page.locator('.room-tabs label').nth(2).click();
-  await expect(tabs.nth(2)).toBeChecked();
-  // The radio is checked at once, its apartment's weeks a frame later.
+  const name = page.locator('.weeks-columns > :not(:first-child):visible .weeks-name');
+  await page.locator('.weeks-columns > :not(.elsewhere) [data-step="-1"]').click();
+  await expect(name).toHaveText('Ahorn');
+  // The header changes at once, its apartment's weeks a frame later.
   const stay = page.locator('.weeks-body:visible [data-pick]:visible').first();
   await expect(stay).toHaveAttribute('data-pick', /^2-/);
   const pick = (await stay.getAttribute('data-pick'))!;
@@ -410,7 +410,7 @@ test('on a phone a language change keeps the apartment of the chosen tab', async
   await toLanguage(page, 'Language: English', 'Deutsch');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT');
   await settled(page);
-  await expect(tabs.nth(2)).toBeChecked();
+  await expect(name).toHaveText('Ahorn');
   const same = page.locator(`.weeks-body:visible [data-pick="${pick}"]`);
   expect(Math.abs((await fromEdge(same)) - before)).toBeLessThan(2);
 });

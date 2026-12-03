@@ -17,7 +17,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideArrowRight, lucideInfo } from '@ng-icons/lucide';
+import {
+  lucideArrowLeft,
+  lucideArrowRight,
+  lucideChevronLeft,
+  lucideChevronRight,
+  lucideInfo,
+} from '@ng-icons/lucide';
 import type { FreeWeeks } from '../beds24/weeks';
 import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
@@ -63,7 +69,15 @@ const linkedWeek = new InjectionToken('linked week', {
 @Component({
   selector: 'app-free-weeks',
   imports: [NgIcon, Grid, GridRow, GridCell, GuestCounts, BookingBar],
-  providers: [provideIcons({ lucideArrowLeft, lucideArrowRight, lucideInfo })],
+  providers: [
+    provideIcons({
+      lucideArrowLeft,
+      lucideArrowRight,
+      lucideChevronLeft,
+      lucideChevronRight,
+      lucideInfo,
+    }),
+  ],
   template: `
     <div class="weeks-head">
       <!-- The seasons' names, and the button's labels, lie over each other: the heading and the
@@ -98,23 +112,7 @@ const linkedWeek = new InjectionToken('linked week', {
     </div>
     @if (weeks(); as weeks) {
       <app-guest-counts class="guest-bar" />
-      @if (weeks.apartments.length > 1) {
-        <fieldset class="room-tabs" [style.--word]="longestWord(weeks.apartments)">
-          <legend class="sr-only">{{ texts.weeks.apartment }}</legend>
-          @for (apartment of weeks.apartments; track apartment.slug) {
-            <label>
-              <input
-                type="radio"
-                name="apartment"
-                [checked]="$index === tab()"
-                (change)="pickTab($index, $any($event.target))"
-              />
-              <span>{{ apartment.name }}</span>
-            </label>
-          }
-        </fieldset>
-      }
-      <!-- The booking bar keeps to this part, so it never covers the heading or the tabs. -->
+      <!-- The booking bar keeps to this part, so it never covers the heading. -->
       <div class="weeks-list">
         <!-- A CSS grid with the roles of a keyboard grid: both seasons' rows lie in one place,
            so one can slide over the other below a header row that stays. The cells that are
@@ -146,6 +144,26 @@ const linkedWeek = new InjectionToken('linked week', {
                   "
                   [class.elsewhere]="$index !== tab()"
                 >
+                  <!-- On a phone, buttons to the apartments before and after the shown one, as a
+                       table's header holds its sorting buttons. Their keys stay theirs: the grid
+                       would take Enter and Space for its cells. -->
+                  @if (weeks.apartments.length > 1) {
+                    @for (step of [-1, 1]; track step) {
+                      <button
+                        type="button"
+                        class="icon-button turn"
+                        [attr.data-step]="step"
+                        [attr.aria-label]="texts.weeks.apartment + ' ' + beside(step).name"
+                        (click)="turn(step)"
+                        (keydown)="$event.stopPropagation()"
+                      >
+                        <ng-icon
+                          [name]="step < 0 ? 'lucideChevronLeft' : 'lucideChevronRight'"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    }
+                  }
                   <span class="weeks-name">{{ apartment.name }}</span>
                   <!-- The facts and why the apartment is too small lie over each other, with its
                        longest reasons unseen, so a change of guests does not move the rows. -->
@@ -256,9 +274,7 @@ export class FreeWeeksList implements OnInit {
   private readonly language = inject(LANGUAGE);
   private readonly season = inject(Season);
   protected readonly fill = fill;
-  protected readonly longestWord = (apartments: { name: string }[]) =>
-    Math.max(...apartments.flatMap(({ name }) => name.split(/\s+/)).map((word) => word.length));
-  // On a phone the list shows one apartment, the one of the chosen tab.
+  // On a phone the list shows one apartment, which its header's buttons change.
   protected readonly tab = inject(shownTab);
   protected readonly chosen = inject(chosenWeek);
   private readonly linked = inject(linkedWeek);
@@ -316,7 +332,7 @@ export class FreeWeeksList implements OnInit {
     ];
   });
   protected readonly announced = signal('');
-  // From 48rem up every apartment has its column; below, only the chosen tab's is shown.
+  // From 48rem up every apartment has its column; below, only the shown apartment's.
   private readonly wide = signal(true);
   private readonly panels = viewChild<ElementRef<HTMLElement>>('panels');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -376,7 +392,7 @@ export class FreeWeeksList implements OnInit {
   }
 
   // The address's week, if it arrives in one of the seasons: also one that is no longer free or
-  // too small for the guests, which stays chosen as blocked. On a phone its apartment's tab is
+  // too small for the guests, which stays chosen as blocked. On a phone its apartment is
   // shown.
   ngOnInit() {
     this.read();
@@ -601,17 +617,26 @@ export class FreeWeeksList implements OnInit {
       : undefined;
   }
 
-  // The tab hides the grid's active cell, and the grid then focuses the new apartment's cell in
-  // that row, which scrolls to it. The focus returns to the tab, and the page to where it was.
-  protected pickTab(index: number, tab: HTMLInputElement) {
+  // The apartment before or after the shown one, round the list.
+  protected beside(step: number) {
+    const { apartments } = this.weeks()!;
+    return apartments[(this.tab() + step + apartments.length) % apartments.length];
+  }
+
+  // The pressed button's header is hidden, and so is the grid's active cell, which the grid then
+  // focuses in the new apartment's column, scrolling to it. The focus goes to the same button in
+  // the new header, and the page stays where it was.
+  protected turn(step: number) {
     const top = scrollY;
-    this.tab.set(index);
+    const { apartments } = this.weeks()!;
+    this.tab.set(apartments.indexOf(this.beside(step)));
     this.chosen.set(null);
     afterNextRender(
       {
         read: () => {
-          if (!this.panels()?.nativeElement.contains(document.activeElement)) return;
-          tab.focus({ preventScroll: true });
+          this.host.nativeElement
+            .querySelector<HTMLElement>(`.weeks-columns > :not(.elsewhere) [data-step="${step}"]`)!
+            .focus({ preventScroll: true });
           scrollTo({ top, behavior: 'instant' });
         },
       },
