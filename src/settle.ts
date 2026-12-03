@@ -1,3 +1,4 @@
+import { alert } from './alerts';
 import { cancelBooking } from './beds24/client';
 import { confirm } from './confirmation';
 import site from './content/generated/site';
@@ -39,7 +40,10 @@ export async function settle() {
       session.payment_status === 'paid'
         ? confirm(session.id, language).then((answer) => {
             if (answer === 'unknown')
-              throw new Error(`room ${hold.roomId} is on no page: record its payment in Beds24`);
+              alert(
+                `Settling booking ${hold.booking}: room ${hold.roomId} is on no page: ` +
+                  'record its payment in Beds24',
+              );
           })
         : free(session, hold)
     ).catch((error: unknown) =>

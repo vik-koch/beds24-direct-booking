@@ -1,3 +1,4 @@
+import { alert } from './alerts';
 import type { Booked } from './app/booked';
 import { listingOf, recordPayment, sendConfirmation } from './beds24/client';
 import site from './content/generated/site';
@@ -6,8 +7,7 @@ import type { Language } from './content/schema';
 import { inventory, languages } from './inventory';
 import { holdOf, majorUnits, markSession, readSession } from './stripe';
 
-const failed = (error: unknown, then: string) =>
-  console.error(`${(error as Error).message}: ${then}`);
+const failed = (error: unknown, then: string) => `${(error as Error).message}: ${then}`;
 // The returns being answered, by session: a second one waits for the first, so that both read the
 // session after the first has marked it. And the sessions whose payment Beds24 has but whose mark
 // failed. One process serves the site, and Express's bundle and Angular's take the one state the
@@ -70,7 +70,7 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
         session.payment_intent ?? '',
       );
     } catch (error) {
-      failed(error, `booking ${booking} is paid; the timer tries again`);
+      console.error(failed(error, `booking ${booking} is paid; the timer tries again`));
       return { ...booked, recorded: false };
     }
     unmarked.add(id);
@@ -81,19 +81,22 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
     // Stripe may have saved a mark whose answer was lost: no later try sends a marked one's e-mail.
     const read = await readSession(id).catch(() => null);
     if (!read?.metadata['recorded']) {
-      failed(
-        error,
-        read
-          ? `booking ${booking} is confirmed; the timer marks it and sends its confirmation`
-          : `booking ${booking} is confirmed: if its session in Stripe has the metadata ` +
-              '`recorded`, send its confirmation from Beds24',
+      // Only the host can tell whether the mark was saved.
+      (read ? console.error : alert)(
+        failed(
+          error,
+          read
+            ? `booking ${booking} is confirmed; the timer marks it and sends its confirmation`
+            : `booking ${booking} is confirmed: if its session in Stripe has the metadata ` +
+                '`recorded`, send its confirmation from Beds24',
+        ),
       );
       return booked;
     }
   }
   unmarked.delete(id);
   await sendConfirmation(booking).catch((error: unknown) =>
-    failed(error, `booking ${booking} is confirmed: send its confirmation from Beds24`),
+    alert(failed(error, `booking ${booking} is confirmed: send its confirmation from Beds24`)),
   );
   return booked;
 }

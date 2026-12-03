@@ -1,3 +1,4 @@
+import { alertState } from '../alerts';
 import { readQuestions, type BookingSetup, type GuestField, type Question } from './questions';
 import { richText } from './rich-text';
 
@@ -127,6 +128,16 @@ const token = async () => {
     signal: AbortSignal.timeout(5000),
   })
     .then(async (response) => {
+      // Beds24 failing is no news of the refresh token.
+      if (response.status < 500)
+        alertState(
+          'token',
+          response.ok
+            ? null
+            : `Beds24 refuses the site's refresh token, answering ${response.status}: ` +
+                'nothing can be booked until the site has a new one',
+          "Beds24 takes the site's refresh token again",
+        );
       if (!response.ok) throw new Error(`Beds24 answered ${response.status} to the token refresh`);
       const { token, expiresIn } = (await response.json()) as { token: string; expiresIn: number };
       access = { token, until: Date.now() + expiresIn * 1000 };

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { alert } from './alerts';
 import { answerRules, keptAnswers, type Answers } from './app/answers';
 import { babiesOf, fits, groupOf, guestsOf, taxed } from './app/choice';
 import { addDays, address, fill, formatStay, isDay } from './app/texts';
@@ -164,7 +165,14 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       keptAnswers(questions, answers, language.code),
       language.code,
       charges,
-    );
+    ).catch((error: unknown) => {
+      alert(
+        `${what}: ${(error as Error).message}: ` +
+          'if Beds24 has a new booking of this stay without a payment, cancel it',
+      );
+      return null;
+    });
+    if (id === null) return back('busy');
     if (id === 'taken') return back('taken');
     const origin = `${request.protocol}://${request.get('host')}`;
     const cancel = new URLSearchParams(query);
@@ -188,7 +196,7 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     }).catch(async (error: unknown) => {
       console.error(`${what}: ${(error as Error).message}`);
       await cancelBooking(id).catch(() =>
-        console.error(`Booking ${id} is held without a checkout: cancel it in Beds24`),
+        alert(`Booking ${id} is held without a checkout: cancel it in Beds24`),
       );
       return null;
     });

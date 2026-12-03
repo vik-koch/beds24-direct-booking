@@ -1,4 +1,5 @@
 import type { AddressInfo } from 'node:net';
+import Mail from 'nodemailer/lib/mailer';
 import { sim } from '../sim/server.ts';
 import { addDays, createBooking, loadInventory } from './beds24/client';
 import { guestFields } from './beds24/questions';
@@ -58,12 +59,17 @@ describe('the timer that settles payments', () => {
   const saved = (booking: number) => server.bookings.get(booking)!;
   const marks = async (session: string) => (await readSession(session))!.metadata;
   const later = (minutes: number) => vi.advanceTimersByTime(minutes * minute);
+  const mailed = () =>
+    vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => `${mail.subject}\n${mail.text}`);
 
   beforeEach(() => {
     vi.stubEnv('BEDS24_URL', `${origin()}/v2`);
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'simulator');
     vi.stubEnv('STRIPE_URL', origin());
     vi.stubEnv('STRIPE_KEY', 'simulator');
+    vi.stubEnv('SMTP_URL', 'smtp://alerts:key@smtp.example.com:587');
+    vi.stubEnv('ALERT_TO', 'host@example.com');
+    vi.spyOn(Mail.prototype, 'sendMail').mockResolvedValue({} as never);
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
@@ -144,6 +150,8 @@ describe('the timer that settles payments', () => {
     expect(logged).toContain(`booking ${paid.booking}`);
     expect(logged).toContain(`booking ${unpaid.booking}`);
     expect(logged).not.toMatch(/Anna|Muster|example\.com|cs_/);
+    // The timer settles both later.
+    expect(mailed()).toEqual([]);
     vi.stubEnv('BEDS24_URL', `${origin()}/v2`);
     await settle();
     expect(saved(paid.booking).status).toBe('confirmed');
@@ -165,6 +173,7 @@ describe('the timer that settles payments', () => {
     await settle();
     await settle();
     refused.mockRestore();
+    expect(mailed()).toEqual([]);
     expect(saved(booking).notified).toBe(0);
     expect(await marks(session)).not.toHaveProperty('recorded');
     await settle();
@@ -190,15 +199,59 @@ describe('the timer that settles payments', () => {
     expect(saved(booking).notified).toBe(1);
   });
 
-  it('logs a paid booking whose room has no page', async () => {
+  it('tells the host once of a paid booking whose room has no page, and logs it each run', async () => {
     const { booking, session } = await checkout(1);
     await pay(session);
     later(42);
     await settle();
+    await settle();
     expect(saved(booking).status).toBe('new');
-    expect(vi.mocked(console.error).mock.calls.join('\n')).toContain(
-      `Settling booking ${booking}: room 1 is on no page`,
+    const message =
+      `Settling booking ${booking}: room 1 is on no page: ` + 'record its payment in Beds24';
+    expect(vi.mocked(console.error).mock.calls.filter(([one]) => one === message)).toHaveLength(2);
+    expect(mailed()).toEqual([expect.stringMatching(`^${message}\n`)]);
+  });
+
+  it('tells the host of a confirmation Beds24 did not send', async () => {
+    const { booking, session } = await checkout();
+    await pay(session);
+    later(42);
+    const real = globalThis.fetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) =>
+      String(init?.body).includes('notifyGuest')
+        ? Promise.resolve(new Response(null, { status: 500 }))
+        : real(url, init),
     );
+    await settle();
+    expect(saved(booking).status).toBe('confirmed');
+    expect(mailed()).toEqual([
+      expect.stringMatching(
+        `^Beds24 answered 500 to the confirmation of booking ${booking}: ` +
+          `booking ${booking} is confirmed: send its confirmation from Beds24\n`,
+      ),
+    ]);
+  });
+
+  it('tells the host of a mark that may be lost, without guest data', async () => {
+    const { booking, session } = await checkout();
+    await pay(session);
+    later(42);
+    const real = globalThis.fetch;
+    let marked = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      marked ||= String(init?.body).includes('metadata%5Brecorded%5D');
+      return marked && String(url).endsWith(session)
+        ? Promise.resolve(new Response(null, { status: 500 }))
+        : real(url, init);
+    });
+    await settle();
+    expect(saved(booking).notified).toBe(0);
+    expect(mailed()).toHaveLength(1);
+    expect(mailed()[0]).toContain(
+      `booking ${booking} is confirmed: if its session in Stripe has the metadata \`recorded\`, ` +
+        'send its confirmation from Beds24',
+    );
+    expect(mailed()[0]).not.toMatch(/Anna|Muster|example\.com|cs_/);
   });
 
   it('fails a run where Stripe has no list of sessions', async () => {
