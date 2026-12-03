@@ -95,8 +95,8 @@ nothing is built or tested for it.
 - **Content:** what the content schema accepts must work. A value that would break a page is refused
   by the schema, with its limit in `docs/content.md`, rather than handled in code.
 - **Outside the boundary:** an outdated system or browser, a stalled or very slow connection,
-  controls used before the application has started. A first paint that looks wrong is inside it,
-  since every visitor sees it.
+  controls used before the application has started (a fold tapped then stays closed and takes a
+  second tap, #432). A first paint that looks wrong is inside it, since every visitor sees it.
 
 ## Testing
 
