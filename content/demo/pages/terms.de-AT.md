@@ -1,3 +1,10 @@
+---
+path: agb
+description:
+  'Die Mietbedingungen unserer Ferienwohnungen in Saalbach: Buchung, Zahlung, Storno, Anreise und
+  Hausordnung.'
+---
+
 # Allgemeine Geschäfts&shy;bedingungen
 
 > :info: Firn & Farn ist erfunden: Diese Website ist eine Demo, und diese Bedingungen sind ein

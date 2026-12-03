@@ -107,7 +107,7 @@ type Fold = ReturnType<typeof fold>;
                 @if (listing.address) {
                   <li>
                     <ng-icon name="lucideMapPin" aria-hidden="true" />
-                    @if (hasMap) {
+                    @if (mapLink) {
                       <a [href]="choice.link(mapLink)">{{ listing.address }}</a>
                     } @else {
                       {{ listing.address }}
@@ -260,9 +260,9 @@ type Fold = ReturnType<typeof fold>;
         }
       </div>
     </div>
-    @if (hasMap) {
-      <section class="map-section jump-section" [id]="language.anchors.location">
-        <h2 class="column">{{ texts.nav.location }}</h2>
+    @if (texts.map; as map) {
+      <section class="map-section jump-section" [id]="map.anchor">
+        <h2 class="column">{{ map.title }}</h2>
         @defer (on viewport; when handover.drawn; hydrate on viewport) {
           <app-location-map [apartment]="apartment.slug" />
         } @placeholder {
@@ -459,9 +459,10 @@ export class Apartment {
     })),
   );
   protected readonly choice = inject(Choice);
-  protected readonly hasMap = !!site.map;
   protected readonly handover = handover;
-  protected readonly mapLink = `${address(this.language, 'apartment', this.apartment.slug)}#${this.language.anchors.location}`;
+  protected readonly mapLink =
+    this.texts.map &&
+    `${address(this.language, 'apartment', this.apartment.slug)}#${this.texts.map.anchor}`;
 
   private readonly labels = this.texts.amenities;
   private readonly groups = this.listing?.features ?? [];
@@ -491,7 +492,7 @@ export class Apartment {
       const items = entry.codes
         .filter((code) => codes.has(code))
         .map((code) => this.labels.codes[code]);
-      return items.length ? [{ icon, name: this.labels.areas[entry.area], items }] : [];
+      return items.length ? [{ icon, name: entry.name[this.language.code], items }] : [];
     });
     return {
       entries,

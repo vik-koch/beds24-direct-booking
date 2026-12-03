@@ -9,14 +9,21 @@ export const serverRoutes: ServerRoute[] = [
       renderMode: RenderMode.Prerender as const,
     })),
   ),
-  ...site.languages.flatMap(({ code, paths }) =>
-    [...new Set(site.apartments.flatMap(({ pages = [] }) => pages))].map((page) => ({
-      path: `${code}/${paths.apartments}/:slug/${paths[page]}`,
+  // An apartment's own pages by their address below its own, each for the apartments with a page
+  // there: two may share one.
+  ...site.languages.flatMap(({ code, paths }) => {
+    const below = new Map<string, { slug: string }[]>();
+    for (const { slug, pages = [] } of site.apartments)
+      for (const page of pages) {
+        const path = paths[`${slug}/${page}`];
+        below.set(path, [...(below.get(path) ?? []), { slug }]);
+      }
+    return [...below].map(([path, slugs]) => ({
+      path: `${code}/${paths.apartments}/:slug/${path}`,
       renderMode: RenderMode.Prerender as const,
-      getPrerenderParams: async () =>
-        site.apartments.filter(({ pages }) => pages?.includes(page)).map(({ slug }) => ({ slug })),
-    })),
-  ),
+      getPrerenderParams: async () => slugs,
+    }));
+  }),
   // An apartment page renders the booking panel's view that the visitor's cookie names.
   ...site.languages.map(({ code, paths }) => ({
     path: `${code}/${paths.apartments}/*`,

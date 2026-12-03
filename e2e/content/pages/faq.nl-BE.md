@@ -1,3 +1,8 @@
+---
+path: vragen
+description: Veelgestelde vragen.
+---
+
 # Veelgestelde vragen
 
 Geen antwoord gevonden? Bekijk [de appartementen](/nl#appartementen).

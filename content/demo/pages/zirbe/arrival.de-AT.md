@@ -1,3 +1,9 @@
+---
+path: anfahrt
+description:
+  Wie Sie mit Auto, Bahn und Bus zur Zirbe in Saalbach kommen, wo Sie parken und wo der Skiraum ist.
+---
+
 # Anfahrt zur Zirbe
 
 > :info: Firn & Farn ist erfunden: Diese Seite ist eine Demo, das Haus und seine Wohnung sind

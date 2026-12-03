@@ -1,3 +1,10 @@
+---
+path: imprint
+description:
+  'The legal details of Firn & Farn Appartements GmbH in Saalbach: address, contact and company
+  register.'
+---
+
 # Imprint
 
 > :info: Firn & Farn is made up: this website is a demo. The company and everything on this page are

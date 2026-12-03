@@ -1,3 +1,10 @@
+---
+path: terms
+description:
+  'The rental terms for our holiday apartments in Saalbach: booking, payment, cancellation, arrival
+  and the house rules.'
+---
+
 # Rental terms
 
 > :info: Firn & Farn is made up: this website is a demo, and these terms are an example of what an

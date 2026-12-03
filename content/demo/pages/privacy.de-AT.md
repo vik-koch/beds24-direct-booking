@@ -1,3 +1,9 @@
+---
+path: datenschutz
+description:
+  Welche Daten diese Website und Ihre Buchung verwenden, wer sie erhält und welche Rechte Sie haben.
+---
+
 # Datenschutz
 
 > :info: Firn & Farn ist erfunden: Diese Website ist eine Demo, und das Unternehmen ist ein

@@ -1,33 +1,11 @@
 {
-  "paths": {
-    "apartments": "wohnungen",
-    "book": "buchen",
-    "confirmation": "buchungsbestaetigung",
-    "faq": "haeufige-fragen",
-    "about": "ueber-uns",
-    "imprint": "impressum",
-    "privacy": "datenschutz",
-    "terms": "agb",
-    "credits": "bildnachweis",
-    "parking": "parken",
-    "arrival": "anfahrt",
-    "guide": "wohnungsmappe"
-  },
-  "anchors": {
-    "weeks": "freie-wochen",
-    "apartments": "wohnungen",
-    "location": "lage"
-  },
   "skip": "Zum Inhalt",
   "notice": {
     "text": "Demo: Firn & Farn ist erfunden. Die Häuser und Preise gibt es nicht."
   },
   "nav": {
     "label": "Hauptmenü",
-    "weeks": "Freie Wochen",
-    "apartments": "Wohnungen",
     "allApartments": "Alle im Überblick",
-    "location": "Lage",
     "language": "Sprache",
     "menu": "Menü",
     "close": "Schließen"
@@ -38,44 +16,17 @@
     "summer": "Sommer"
   },
   "home": {
-    "title": "Ferienwohnungen mitten in Saalbach"
-  },
-  "descriptions": {
-    "home": "Drei Ferienwohnungen für 2 bis 6 Gäste mitten in Saalbach, wochenweise von Samstag bis Samstag, direkt bei den Gastgebern gebucht.",
-    "about": "Wer die Wohnungen vermietet: Firn & Farn, zwei Häuser in Saalbach, mit Holz aus der Region umgebaut, mit drei Wohnungen, benannt nach ihrem Holz.",
-    "faq": "Antworten vor und während Ihres Aufenthalts in Saalbach: Buchung und Zahlung, Anreise und Schlüssel, die Wohnung, Abreise und Anfahrt.",
-    "parking": "Wo Sie in Saalbach parken: die Stellplätze unserer Häuser und die Parkplätze im Ortszentrum und an der Gondel Schattberg X-Press.",
-    "imprint": "Die rechtlichen Angaben der Firn & Farn Appartements GmbH in Saalbach: Anschrift, Kontakt und Firmenbuch.",
-    "privacy": "Welche Daten diese Website und Ihre Buchung verwenden, wer sie erhält und welche Rechte Sie haben.",
-    "terms": "Die Mietbedingungen unserer Ferienwohnungen in Saalbach: Buchung, Zahlung, Storno, Anreise und Hausordnung.",
-    "credits": "Wer die Fotos dieser Website aufgenommen hat, unter welcher Lizenz, und was an ihnen geändert wurde.",
-    "zirbe/arrival": "Wie Sie mit Auto, Bahn und Bus zur Zirbe in Saalbach kommen, wo Sie parken und wo der Skiraum ist."
+    "title": "Ferienwohnungen mitten in Saalbach",
+    "description": "Drei Ferienwohnungen für 2 bis 6 Gäste mitten in Saalbach, wochenweise von Samstag bis Samstag, direkt bei den Gastgebern gebucht."
   },
   "hero": {
-    "winter": "Blick von der Piste ins verschneite Glemmtal, über dem Tal liegt Nebel.",
-    "summer": "Blick über eine Almwiese und Fichten auf die grünen Hänge über Saalbach.",
     "lead": "Drei Ferienwohnungen mitten im Ort, direkt bei den Gastgebern gebucht.",
-    "features": {
-      "guests": "Für 2, 4 oder 6 Gäste",
-      "saturdays": "Samstag bis Samstag",
-      "no-commission": "Ohne Portalprovision"
-    },
     "button": "Freie Wochen ansehen"
   },
-  "pages": {
-    "book": "Buchen",
-    "confirmation": "Buchungsbestätigung",
-    "faq": "FAQ",
-    "about": "Über uns",
-    "imprint": "Impressum",
-    "privacy": "Datenschutz",
-    "terms": "AGB",
-    "credits": "Bildnachweis",
-    "parking": "Parken",
-    "arrival": "Anfahrt",
-    "guide": "Wohnungsmappe"
-  },
   "credits": {
+    "title": "Bildnachweis",
+    "path": "bildnachweis",
+    "description": "Wer die Fotos dieser Website aufgenommen hat, unter welcher Lizenz, und was an ihnen geändert wurde.",
     "lead": "Die Fotos auf dieser Website und wem sie zu verdanken sind.",
     "author": "Von",
     "licence": "Lizenz",
@@ -86,6 +37,8 @@
     }
   },
   "weeks": {
+    "title": "Freie Wochen",
+    "anchor": "freie-wochen",
     "week": "Woche",
     "guests": {
       "one": "{count} Gast",
@@ -117,7 +70,12 @@
     },
     "clear": "Gewählte Woche aufheben"
   },
+  "apartments": {
+    "title": "Wohnungen",
+    "anchor": "wohnungen"
+  },
   "apartment": {
+    "path": "wohnungen",
     "guests": {
       "one": "Bis {count} Gast",
       "other": "Bis {count} Gäste"
@@ -190,12 +148,6 @@
     "photos": "Fotos"
   },
   "amenities": {
-    "areas": {
-      "general": "Allgemein",
-      "kitchen": "Küche",
-      "sleeping": "Schlafen und Bad",
-      "house": "Haus und Lage"
-    },
     "codes": {
       "SMOKING_NOT_ALLOWED": "Nichtraucherwohnung",
       "PETS_NOT_ALLOWED": "Keine Haustiere",
@@ -228,6 +180,8 @@
     }
   },
   "map": {
+    "title": "Lage",
+    "anchor": "lage",
     "label": "Karte von Saalbach",
     "from": "Wege ab",
     "more": "Weitere Orte",
@@ -243,6 +197,8 @@
     }
   },
   "book": {
+    "title": "Buchen",
+    "path": "buchen",
     "children": {
       "one": "{count} Kind",
       "other": "{count} Kinder"
@@ -375,6 +331,8 @@
     "submit": "Buchen und bezahlen"
   },
   "confirmation": {
+    "title": "Buchungsbestätigung",
+    "path": "buchungsbestaetigung",
     "confirmed": {
       "title": "Ihre Buchung ist bestätigt",
       "text": "Vielen Dank. Ihre Zahlung ist angekommen, und die Woche gehört Ihnen. Auf einer echten Website wäre die Buchungsbestätigung jetzt per E-Mail unterwegs; diese Demo verschickt keine, ihre Buchung ist simuliert."

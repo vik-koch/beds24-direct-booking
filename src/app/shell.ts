@@ -14,7 +14,7 @@ import type { Listing } from '../beds24/client';
 import type { FreeWeeks } from '../beds24/weeks';
 import { fonts } from '../content/generated/fonts';
 import site from '../content/generated/site';
-import type { Language, Site, Texts } from '../content/schema';
+import type { ContentPage, Language, Site, Texts } from '../content/schema';
 import { Choice } from './choice';
 import { Footer } from './footer';
 import { Header } from './header';
@@ -32,8 +32,9 @@ export function heading(texts: Texts, route: ActivatedRouteSnapshot): string {
   if (page === 'home') return texts.home.title;
   if (page === 'notFound') return texts.notFound.title;
   if (page === 'apartment') return name ?? '';
-  if (page === 'book') return `${name}: ${texts.pages.book}`;
-  return route.data['content']?.title ?? texts.pages[page];
+  if (page === 'book') return `${name}: ${texts.book.title}`;
+  if (page === 'confirmation' || page === 'credits') return texts[page].title;
+  return (route.data['content'] as ContentPage).title;
 }
 
 @Component({
@@ -154,7 +155,9 @@ export class Shell {
       page === 'apartment'
         ? (route.data['weeks'] as FreeWeeks | null)?.apartments.find((one) => one.slug === slug)
             ?.headline[this.language.code]
-        : this.texts.descriptions[slug ? `${slug}/${page}` : page];
+        : page === 'home' || page === 'credits'
+          ? this.texts[page].description
+          : (route.data['content'] as ContentPage | undefined)?.description;
     const preview = site.seasons[season]!.hero.preview;
     const hero = site.url + preview;
     const image = site.url + (apartment?.previews[season] ?? preview);
@@ -162,7 +165,7 @@ export class Shell {
       ? apartment.pictures.find((one) => !one.season || one.season === season)?.alt[
           this.language.code
         ]
-      : this.texts.hero[season];
+      : site.seasons[season]!.hero.alt[this.language.code];
     // Open Graph takes language_TERRITORY: it_IT for it.
     const { language, region } = new Intl.Locale(this.language.tag).maximize();
     const locale = `${language}_${region}`;

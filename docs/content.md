@@ -11,8 +11,8 @@ content. The application has no wording, no colour and no typeface of its own. T
 |---|---|
 | `site.json` | The site's name and address, its languages in order as language tags, the apartments' slugs in their order, the seasons, the hero's features, the apartment page's rooms and amenities, the age under which a child is a baby, the contact, the credits of the pages' pictures, the content pages and the header's and the footer's links. |
 | `apartments/<slug>.json` | One apartment: its Beds24 room ID, its name, its pictures and optionally its floor plan and its own pages. One file for each slug `site.json` lists, and no other. |
-| `texts.<tag>.json` | Everything one language says: the wording, the address parts and the anchors. One file per language listed in `site.json`, such as `texts.en-GB.json`. |
-| `pages/<key>.<tag>.md` | A content page in one language, such as `pages/faq.en-GB.md`: one file for each page and language `site.json` lists, and no other. |
+| `texts.<tag>.json` | The wording of what the application defines, in one language: its own pages' titles, addresses and descriptions, the anchors, the labels and the messages. One file per language listed in `site.json`, such as `texts.en-GB.json`. |
+| `pages/<key>.<tag>.md` | A content page in one language, such as `pages/faq.en-GB.md`, with its address and its description: one file for each page and language `site.json` lists, and no other. |
 | `pages/<slug>/<key>.<tag>.md` | One of an apartment's own pages in one language, such as `pages/zirbe/arrival.en-GB.md`: one file for each page its file lists and each language, and no other. |
 | `pages/<key>.map.json`, `pages/<slug>/<key>.map.json` | Optional, with a map: the map that ends that page, with its title and its places' names in every language. |
 | `theme.css` | The palette, the typeface and its two weights as custom properties on `:root`, and the typeface's `@font-face`. |
@@ -27,38 +27,64 @@ content. The application has no wording, no colour and no typeface of its own. T
   100 ms for the preloaded font instead of being painted in the fallback font first, and a slow
   connection still gets the fallback. `swap` makes the text change its font on every first visit.
 
+- **Where a text goes:** a texts file holds the wording for what the application defines, the same
+  keys in every deployment, such as the booking form's labels or the confirmation's title and
+  address. A text about something the content defines sits beside that thing, one entry per
+  language: a picture's alternative text, a place's name, a fold's title, a content page's title,
+  address and description, a link's own text, a hero feature's text, an amenity area's name. So a
+  deployment that adds a page, a picture or a place adds it in one place, and the texts files keep
+  the same keys. Beds24's own codes are the one exception: a texts file names the rooms and labels
+  the codes `site.json` picks, as the wording of Beds24's vocabulary.
 - **A language is a BCP 47 tag** in its canonical form, such as `de-AT` or `en-GB`. The page's
   `lang` and its `hreflang` links use the tag, so dates and numbers follow the region. The address
   prefix is the tag's language (`/de`, `/en`), so two tags with the same language are refused. The
   language menu names each language in its own language, taken from the tag ("Deutsch", "English").
 - **The first language** is the one the bare address leads to when the browser asks for none of the
   site's languages.
-- **The address parts** (`paths` in a texts file) are the translated fixed parts of
-  [`site-map.md`](site-map.md)'s addresses, such as `wohnungen` for `apartments`; `anchors` are the
-  home page's section anchors, also on an apartment's page for its map, never `top`, which is the
-  page's top, nor an id the pages hold (`content`, `booking`, `booking-title`, `booking-season`,
-  `ages-missing`, `description`, `amenities`, `map-more`, `month-…`, `child-<number>`). An
-  apartment's slug is the same in every language. Each content page has its address there too, by
-  its key; no two pages share one, and no two of the apartments' pages share one with each other or
-  with `book`. A page whose address a QR code prints, such as a guide's, keeps it: changing
-  `paths.<key>` breaks every code already printed.
+- **The application's pages** each have their texts in a texts file under their own key:
+  `home.title` and `home.description`; `apartment.path`, the address part before an apartment's
+  slug, such as `wohnungen`; `book.title` and `book.path`, the booking step below an apartment's
+  address; `confirmation.title` and `confirmation.path`; and `credits.title`, `credits.path` and
+  `credits.description`, the picture credits page. An apartment's slug is the same in every
+  language.
+- **The home page's sections** each have their heading, which is also their link in the header, and
+  their anchor under their own key: `weeks.title` and `weeks.anchor` for the free weeks,
+  `apartments.title` and `apartments.anchor`, and with a map `map.title` and `map.anchor` for the
+  location, which an apartment's page has too. A page is `{ title, path, description }`, a section
+  `{ title, anchor }`. The sections' anchors differ, and none is `top`, which is the page's top, nor
+  an id the pages hold (`content`, `booking`, `booking-title`, `booking-season`, `ages-missing`,
+  `description`, `amenities`, `map-more`, `month-…`, `child-<number>`).
 - **A content page** is a page of text the deployment adds, such as the FAQ, the imprint or a guest
-  guide: `site.json` lists its key in `pages`, each texts file gives its address under `paths.<key>`
-  and the text of a link to it under `pages.<key>`, and `pages/<key>.<tag>.md` holds it in each
-  language. A key is not one of the application's own pages: `home`, `apartment`, `apartments`,
-  `book`, `confirmation`, `credits`. The file opens with its title as a `#` heading, which the page
-  and its tab show; the link text can be shorter, such as "FAQ". It may hold `##` to `####`
-  headings, paragraphs, lists, quotes, rules, **bold** and _italic_, tables, and links to `http`,
-  `https`, `mailto` and `tel` addresses and to the site's own paths, such as `/en/faq`. A `##`
-  heading takes an `id` from its text, its letters and digits without accents joined by hyphens:
-  "Getting here" becomes `getting-here`, "Über uns" `uber-uns`, "5. Cancellation" `5-cancellation`.
-  Only the letters a to z and the digits stay, so "Łódź" gives `odz`, and a heading written wholly
-  in another script, such as Greek, gives no `id` and stops the build. A link to an `id` on the same
-  page is written with the `#` alone, `[Getting here](#getting-here)`, and leads there at the page's
-  address; a list of such links at the top leads to the page's groups. Another page's heading is
-  linked by its path, `/en/terms#5-cancellation`, which the build does not check. A question that
-  folds open is written as HTML, with a blank line after the `<summary>` line and before
-  `</details>`:
+  guide: `site.json` lists its key in `pages`, and `pages/<key>.<tag>.md` holds it in each language.
+  A key is not one of the application's own pages: `home`, `apartment`, `apartments`, `book`,
+  `confirmation`, `credits`. The file opens with its address part and its description between `---`
+  lines, then its title as a `#` heading, which the page, its tab and a link to it show:
+
+  ```markdown
+  ---
+  path: faq
+  description: 'Answers before and during your stay: booking, payment and arrival.'
+  ---
+
+  # Frequently asked questions
+  ```
+
+  The lines are the simplest YAML, as GitHub shows them and prettier formats them: `key: value`, a
+  long value wrapped onto indented lines, and a value with `: ` or ` #` in single or double quotes.
+  `path` is the page's address in that language, `/en/faq`; no two pages share one, and no two of an
+  apartment's pages share one with each other or with `book.path`. A page whose address a QR code
+  prints, such as a guide's, keeps it: changing `path` breaks every code already printed. It may
+  hold `##` to `####` headings, paragraphs, lists, quotes, rules, **bold** and _italic_, tables, and
+  links to `http`, `https`, `mailto` and `tel` addresses and to the site's own paths, such as
+  `/en/faq`. A `##` heading takes an `id` from its text, its letters and digits without accents
+  joined by hyphens: "Getting here" becomes `getting-here`, "Über uns" `uber-uns`, "5. Cancellation"
+  `5-cancellation`. Only the letters a to z and the digits stay, so "Łódź" gives `odz`, and a
+  heading written wholly in another script, such as Greek, gives no `id` and stops the build. A link
+  to an `id` on the same page is written with the `#` alone, `[Getting here](#getting-here)`, and
+  leads there at the page's address; a list of such links at the top leads to the page's groups.
+  Another page's heading is linked by its path, `/en/terms#5-cancellation`, which the build does not
+  check. A question that folds open is written as HTML, with a blank line after the `<summary>` line
+  and before `</details>`:
 
   ```markdown
   <details id="check-in">
@@ -115,10 +141,9 @@ content. The application has no wording, no colour and no typeface of its own. T
 - **An apartment's own pages** (`pages` in its file, optional) are content pages that belong to it,
   such as how its heating works or how to reach it: `"pages": ["arrival", "guide"]`, each in
   `pages/<slug>/<key>.<tag>.md` and written like any content page. Each is served below the
-  apartment's address, `/en/apartments/zirbe/getting-here`, with its address part from `paths.<key>`
-  and its link text from `pages.<key>`, as a site page's: a key that several apartments list shares
-  both, so `arrival` is the same word under every apartment. A key is a site page's or the
-  apartments', not both. Nothing links to one by itself: a fold under "Good to know" does.
+  apartment's address at the `path` its file gives, `/en/apartments/zirbe/getting-here`, so two
+  apartments may name the same page differently. A key is a site page's or the apartments', not
+  both. Nothing links to one by itself: a fold under "Good to know" does.
 - **An apartment's folds** (`goodToKnow` in its file, optional) follow Beds24's arrival times and
   house rules under "Good to know", in their order. Each has a Lucide icon by its name, and its
   title and text in each of the site's languages by tag, as a picture's `alt`:
@@ -175,10 +200,10 @@ content. The application has no wording, no colour and no typeface of its own. T
   `https://beds24.vikkoch.com`: the host `APP_DOMAIN` names in the deployment. Every page's
   canonical link, its link preview's address and picture and the sitemap name it, also on a test
   deployment at another host, which so points search engines to the real site.
-- **A page's description** (`descriptions` in a texts file) is what a search result and a link's
-  preview say of it, up to 160 characters, the site's own limit: a search result cuts its text by
-  the screen's width. Every public page has one by its key, such as `faq`, `credits` and `home`, an
-  apartment's own page as `<slug>/<key>`, such as `zirbe/arrival`; an unlisted page may. An
+- **A page's description** (`description` at the top of a content page's file, and under `home` and
+  `credits` in a texts file, which the credits need only where the footer links to them) is what a
+  search result and a link's preview say of it, up to 160 characters, the site's own limit: a search
+  result cuts its text by the screen's width. Every public page has one; an unlisted page may. An
   apartment's page takes its headline from Beds24 instead, and has none in a language its room has
   no headline in. The same text goes into the page's `description` and `og:description`, so write it
   for both: what the page holds, in a sentence. Search engines may show a text of their own instead.
@@ -190,6 +215,9 @@ content. The application has no wording, no colour and no typeface of its own. T
   page shown is marked there, and the footer does not link to it again.
 - **The footer's links** (`footer` in `site.json`) are content pages or `credits`, the picture
   credits page, in their order.
+- **A link's text** is its page's title. Where that is too long for the header or the footer, the
+  link gives its own, in the languages that need one:
+  `{ "page": "faq", "link": { "en-GB": "FAQ" } }` in place of `"faq"`.
 - **An apartment** is a file of its own, named by its slug: `site.json` lists
   `"apartments": ["zirbe", "laerche"]`, and `apartments/zirbe.json` holds
 
@@ -272,11 +300,11 @@ content. The application has no wording, no colour and no typeface of its own. T
   pictures' view; the plan takes the mosaic's top right cell.
 - **The amenities** (`amenities` in `site.json`) sort Beds24's feature codes into areas for the
   apartment page, in their order:
-  `{ "area": "kitchen", "icon": "cooking-pot", "codes": ["KITCHEN", "DISHWASHER"] }`, or a code
-  standing alone with its own icon: `{ "code": "PETS_NOT_ALLOWED", "icon": "paw-print" }`. A code is
-  listed once. The property's codes and the room's, a room's fittings included, are merged; a code
-  listed nowhere is not shown. A texts file names each area under `amenities.areas` and labels each
-  listed code under `amenities.codes`.
+  `{ "name": { "en-GB": "Kitchen" }, "icon": "cooking-pot", "codes": ["KITCHEN", "DISHWASHER"] }`,
+  with the area's name in every language by tag, or a code standing alone with its own icon:
+  `{ "code": "PETS_NOT_ALLOWED", "icon": "paw-print" }`. A code is listed once. The property's codes
+  and the room's, a room's fittings included, are merged; a code listed nowhere is not shown. A
+  texts file labels each listed code under `amenities.codes`.
 - **The rooms** (`rooms` in `site.json`) are the codes that open a Beds24 room group, such as
   `BEDROOM`, each with an icon: `{ "code": "BEDROOM", "icon": "bed-double" }`. The page lists each
   such group in Beds24's order, numbered where a room comes more than once. A texts file names each
@@ -330,15 +358,15 @@ content. The application has no wording, no colour and no typeface of its own. T
   season is shown. It has no alternative text; the page's title stands beside it. The demo's are a
   Lucide icon in white on a circle of the season's accent, which reads on light and dark tabs alike.
   With both, each names the day it starts as `MM-DD` and lasts until the other starts; 29 February
-  cannot be a start. A single season has no start and the site shows no switch. A texts file names
-  exactly the listed seasons in `seasons` (the switch's label and each name) and in `hero` (each
-  photo's alternative text), beside the hero's lead, its features and its button. How the page picks
-  its season is [ADR 8](adr/0008-the-season-in-the-page.md).
+  cannot be a start. A single season has no start and the site shows no switch. Each hero photo has
+  its `alt` in every language by tag, as an apartment's pictures. A texts file names exactly the
+  listed seasons in `seasons` (the switch's label and each name), beside the hero's lead and its
+  button in `hero`. How the page picks its season is [ADR 8](adr/0008-the-season-in-the-page.md).
 - **The hero's features** (`features` in `site.json`) are up to five, or none, in their order, each
-  a key and an icon: `{ "key": "no-commission", "icon": "tag" }`. The icon is any
+  an icon and its text in every language by tag:
+  `{ "icon": "tag", "text": { "en-GB": "No booking site commission" } }`. The icon is any
   [Lucide](https://lucide.dev/icons) icon by its name there, such as `calendar-days`; only the icons
-  `site.json` names go into the build. A texts file gives each key's text under `hero.features`,
-  such as `"no-commission": "No booking site commission"`, and no other key.
+  `site.json` names go into the build.
 - **The free weeks** (`weeks` in a texts file) are the list's wording. Its sentences take `{season}`
   (a dated season such as "Winter 2026/27"), `{count}` (the guests, with a `one` and an `other`
   form) and `{amount}` (the tourist tax as money). `note` says what the week's price includes, since
@@ -390,10 +418,11 @@ content. The application has no wording, no colour and no typeface of its own. T
   close together, such as two apartments 50 m apart, may overlap in the map's first view on a phone:
   each pin's tip still marks its point, a chosen pin lies over the others, and zooming in separates
   them. How the map is built is [ADR 14](adr/0014-the-map.md).
-- **The map's wording** (`map` in a texts file): `label` names the map for screen readers; `from`
-  heads the panel's choice of apartment and `more` labels its switch. The page writes each walk's
-  distance in its own language, such as "900 m" or "1,4 km". `zoomIn`, `zoomOut`, `reset` (back to
-  the view of the choices) and `attribution` name the map's buttons, `report` labels the
+- **The map's wording** (`map` in a texts file): `title` heads the location section and names its
+  link in the header, `anchor` is the section's anchor; `label` names the map for screen readers;
+  `from` heads the panel's choice of apartment and `more` labels its switch. The page writes each
+  walk's distance in its own language, such as "900 m" or "1,4 km". `zoomIn`, `zoomOut`, `reset`
+  (back to the view of the choices) and `attribution` name the map's buttons, `report` labels the
   attribution's link to report an error in the map, as plain text, and `gestures` holds the hints
   the map shows when a scroll without Ctrl (`windows`) or ⌘ (`mac`), or one finger (`touch`), would
   move it. The map writes its labels in the theme's typeface: the first `.woff2` file in `fonts/`
@@ -505,20 +534,22 @@ does not list, a point outside the map's box or an apartment's point without a m
 an apartment the map does not walk from, a place's name or text missing in a language or a text for
 a season the site does not list, tiles cut for another box or a tile missing, a `map/` folder
 without a map, a map without a `.woff2` font in `theme.css`, a route missing, left over or computed
-before a point moved, a content page without its file, address or link text in a language, a page
-file `site.json` or its apartment does not list, a page's map for a site without a map, without its
-title in a language or with a place outside the box, a page key the site lists too, a fold without
-its title or text in a language, with an icon that is not Lucide's, an element its text does not
-show or a link to no apartment's page, a header or footer link to no page, a footer link the header
-has, two pages at one address, a page that does not open with its title or holds an element, an
-attribute, a link or a question's `id` the pages do not take, a `##` heading whose text gives no
-`id` or one the page has already, a `#` link to no `id` on its page, an icon Lucide lacks, a page's
-picture without its file or alternative text or beside other text, a credited picture no page shows,
-a public page without its description or a description of no page, and a part beyond its boundary
-stop the build with the file and the key named; for the tiles and the routes, with the script to
-run. The schema, not the demo's files, defines the keys, so the compiler checks every template
-against the same keys for every site. Every language has the same keys, so every language renders
-the same elements and a change of language finds the reader's place.
+before a point moved, a content page without its file in a language, without its path or, linked,
+its description, or with lines at its top that are not `key: value`, a hero without its alternative
+text in a language, a link text in a language the site does not list, a page file `site.json` or its
+apartment does not list, a page's map for a site without a map, without its title in a language or
+with a place outside the box, a page key the site lists too, a fold without its title or text in a
+language, with an icon that is not Lucide's, an element its text does not show or a link to no
+apartment's page, a header or footer link to no page, a footer link the header has, two pages at one
+address, a page that does not open with its title or holds an element, an attribute, a link or a
+question's `id` the pages do not take, a `##` heading whose text gives no `id` or one the page has
+already, a `#` link to no `id` on its page, an icon Lucide lacks, a page's picture without its file
+or alternative text or beside other text, a credited picture no page shows, a public page without
+its description or a description of no page, and a part beyond its boundary stop the build with the
+file and the key named; for the tiles and the routes, with the script to run. The schema, not the
+demo's files, defines the keys, so the compiler checks every template against the same keys for
+every site. Every language has the same keys, so every language renders the same elements and a
+change of language finds the reader's place.
 
 ## Another folder
 

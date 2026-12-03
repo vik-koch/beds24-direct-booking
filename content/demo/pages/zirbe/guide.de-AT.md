@@ -1,3 +1,7 @@
+---
+path: wohnungsmappe
+---
+
 # Ihre Wohnungsmappe zur Zirbe
 
 > :info: Firn & Farn ist erfunden: Diese Seite ist eine Demo, die Wohnung und ihre Ausstattung sind

@@ -8,6 +8,10 @@
       "start": "09-01",
       "hero": {
         "file": "pictures/hero-winter.webp",
+        "alt": {
+          "de-AT": "Blick von der Piste ins verschneite Glemmtal, über dem Tal liegt Nebel.",
+          "en-GB": "A view from the piste into the snowy Glemm valley, with mist lying over it."
+        },
         "credit": {
           "title": "Saalbach (8450786397).jpg",
           "author": "Ian Gratton",
@@ -22,6 +26,10 @@
       "start": "04-01",
       "hero": {
         "file": "pictures/hero-summer.webp",
+        "alt": {
+          "de-AT": "Blick über eine Almwiese und Fichten auf die grünen Hänge über Saalbach.",
+          "en-GB": "A view over an alpine meadow and spruces to the green slopes above Saalbach."
+        },
         "credit": {
           "title": "Saalbach, 2014 (02).JPG",
           "author": "Bahnfrend",
@@ -37,9 +45,27 @@
     }
   },
   "features": [
-    { "key": "guests", "icon": "house" },
-    { "key": "saturdays", "icon": "calendar-days" },
-    { "key": "no-commission", "icon": "tag" }
+    {
+      "icon": "house",
+      "text": {
+        "de-AT": "Für 2, 4 oder 6 Gäste",
+        "en-GB": "For 2, 4 or 6 guests"
+      }
+    },
+    {
+      "icon": "calendar-days",
+      "text": {
+        "de-AT": "Samstag bis Samstag",
+        "en-GB": "Saturday to Saturday"
+      }
+    },
+    {
+      "icon": "tag",
+      "text": {
+        "de-AT": "Ohne Portalprovision",
+        "en-GB": "No booking site commission"
+      }
+    }
   ],
   "rooms": [
     { "code": "BEDROOM", "icon": "bed-double" },
@@ -49,15 +75,35 @@
   "amenities": [
     { "code": "SMOKING_NOT_ALLOWED", "icon": "cigarette-off" },
     { "code": "PETS_NOT_ALLOWED", "icon": "paw-print" },
-    { "area": "general", "icon": "house", "codes": ["WIFI", "HEATING", "ELEVATOR", "WASHER"] },
     {
-      "area": "kitchen",
+      "name": {
+        "de-AT": "Allgemein",
+        "en-GB": "General"
+      },
+      "icon": "house",
+      "codes": ["WIFI", "HEATING", "ELEVATOR", "WASHER"]
+    },
+    {
+      "name": {
+        "de-AT": "Küche",
+        "en-GB": "Kitchen"
+      },
       "icon": "cooking-pot",
       "codes": ["KITCHEN", "DISHWASHER", "COFFEE_MAKER"]
     },
-    { "area": "sleeping", "icon": "bed-double", "codes": ["LINENS", "TOWELS"] },
     {
-      "area": "house",
+      "name": {
+        "de-AT": "Schlafen und Bad",
+        "en-GB": "Sleeping and bathing"
+      },
+      "icon": "bed-double",
+      "codes": ["LINENS", "TOWELS"]
+    },
+    {
+      "name": {
+        "de-AT": "Haus und Lage",
+        "en-GB": "House and location"
+      },
       "icon": "mountain",
       "codes": ["BALCONY", "MOUNTAIN_VIEW", "DOWNTOWN", "SKI_STORAGE", "BOOT_DRYER", "PARKING_PAID"]
     }
@@ -136,6 +182,12 @@
     }
   ],
   "pages": ["about", "faq", "parking", "imprint", "privacy", "terms"],
-  "header": ["about", "faq"],
-  "footer": ["parking", "imprint", "privacy", "terms", "credits"]
+  "header": ["about", { "page": "faq", "link": { "de-AT": "FAQ", "en-GB": "FAQ" } }],
+  "footer": [
+    "parking",
+    "imprint",
+    "privacy",
+    { "page": "terms", "link": { "de-AT": "AGB" } },
+    "credits"
+  ]
 }

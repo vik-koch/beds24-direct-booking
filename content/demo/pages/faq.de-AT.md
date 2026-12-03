@@ -1,3 +1,10 @@
+---
+path: haeufige-fragen
+description:
+  'Antworten vor und während Ihres Aufenthalts in Saalbach: Buchung und Zahlung, Anreise und
+  Schlüssel, die Wohnung, Abreise und Anfahrt.'
+---
+
 # Häufige Fragen
 
 > :info: Firn & Farn ist erfunden: Diese Website ist eine Demo, und diese Antworten sind Beispiele.

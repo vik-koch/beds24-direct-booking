@@ -1,3 +1,9 @@
+---
+path: getting-here
+description:
+  How to get to Zirbe in Saalbach by car, train and bus, where to park and where the ski room is.
+---
+
 # Getting to Zirbe
 
 > :info: Firn & Farn is made up: this page is a demo, and the house and its apartment are examples.

@@ -87,7 +87,10 @@ later, ends without deploying.
 
 - **A new release:** change `VERSION` in the workflow file and push. When the release notes name a
   change to the workflow or its settings, first change the settings, then copy the workflow from the
-  new release's tag again, with `VERSION` and `runs-on` as before.
+  new release's tag again, with `VERSION` and `runs-on` as before. When they name a change to the
+  content's shape, change the content in the same push: a release that moves keys brings a script
+  that moves them, run once from a checkout of its tag with Node 24.15 or later, after `npm ci`
+  there, such as `node scripts/migrate-360.mjs <the site's content folder>`.
 - **Going back:** revert the commit on the site's `main` and push. The workflow file holds the
   release and the repository the content, so a commit is the whole state of the site, and a revert
   rebuilds and deploys the earlier one. Nothing is rolled back by itself, not even the environment's

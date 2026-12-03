@@ -41,7 +41,7 @@ import { address, LANGUAGE, TEXTS } from './texts';
             }"
             [width]="photo.hero.width"
             [height]="photo.hero.height"
-            [alt]="texts.hero[photo.name]"
+            [alt]="photo.hero.alt[language.code]"
             loading="lazy"
           />
         </picture>
@@ -51,10 +51,10 @@ import { address, LANGUAGE, TEXTS } from './texts';
         <p class="lead">{{ texts.hero.lead }}</p>
         @if (features.length) {
           <ul class="features">
-            @for (feature of features; track feature.key) {
+            @for (feature of features; track $index) {
               <li>
                 <ng-icon [name]="lucideName(feature.icon)" aria-hidden="true" />{{
-                  texts.hero.features[feature.key]
+                  feature.text[language.code]
                 }}
               </li>
             }
@@ -63,17 +63,17 @@ import { address, LANGUAGE, TEXTS } from './texts';
         <a class="button" [href]="choice.link(weeksLink)">{{ texts.hero.button }}</a>
       </div>
     </section>
-    <section class="column jump-section pt-(--space-section)" [id]="anchors.weeks">
+    <section class="column jump-section pt-(--space-section)" [id]="texts.weeks.anchor">
       <app-free-weeks [weeks]="weeks" />
     </section>
-    <section class="column jump-section pt-(--space-section)" [id]="anchors.apartments">
-      <h2 class="headline">{{ texts.nav.apartments }}</h2>
+    <section class="column jump-section pt-(--space-section)" [id]="texts.apartments.anchor">
+      <h2 class="headline">{{ texts.apartments.title }}</h2>
       <app-teasers [weeks]="weeks" />
     </section>
-    @if (hasMap) {
+    @if (texts.map; as map) {
       <!-- The map runs edge to edge, its heading stays in the column. -->
-      <section class="jump-section pt-(--space-section)" [id]="anchors.location">
-        <h2 class="headline column mb-6">{{ texts.nav.location }}</h2>
+      <section class="jump-section pt-(--space-section)" [id]="map.anchor">
+        <h2 class="headline column mb-6">{{ map.title }}</h2>
         <!-- The server renders the panel, which a page without JavaScript shows; the map's code
              loads when the section comes into view. A map the last page left shows at once. -->
         @defer (on viewport; when handover.drawn; hydrate on viewport) {
@@ -87,13 +87,11 @@ import { address, LANGUAGE, TEXTS } from './texts';
 })
 export class Home {
   protected readonly texts = inject(TEXTS);
-  private readonly language = inject(LANGUAGE);
-  protected readonly anchors = this.language.anchors;
+  protected readonly language = inject(LANGUAGE);
   protected readonly lucideName = lucideName;
   protected readonly features = site.features;
-  protected readonly hasMap = !!site.map;
   protected readonly handover = handover;
-  protected readonly weeksLink = `${address(this.language, 'home')}#${this.anchors.weeks}`;
+  protected readonly weeksLink = `${address(this.language, 'home')}#${this.texts.weeks.anchor}`;
   protected readonly photos = inject(Season).names.map((name) => ({
     name,
     hero: site.seasons[name]!.hero,

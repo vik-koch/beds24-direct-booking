@@ -1,27 +1,8 @@
 {
-  "paths": {
-    "apartments": "appartamenti",
-    "book": "prenota",
-    "confirmation": "conferma",
-    "faq": "domande",
-    "about": "chi-siamo",
-    "imprint": "note-legali",
-    "privacy": "privacy",
-    "terms": "condizioni",
-    "credits": "crediti"
-  },
-  "anchors": {
-    "weeks": "settimane-libere",
-    "apartments": "appartamenti",
-    "location": "posizione"
-  },
   "skip": "Vai al contenuto",
   "nav": {
     "label": "Menu principale",
-    "weeks": "Settimane libere",
-    "apartments": "Appartamenti",
     "allApartments": "Tutti in breve",
-    "location": "Posizione",
     "language": "Lingua",
     "menu": "Menu",
     "close": "Chiudi"
@@ -31,44 +12,25 @@
     "summer": "Estate"
   },
   "home": {
-    "title": "Appartamenti per le vacanze"
-  },
-  "descriptions": {
-    "home": "Appartamenti per le vacanze di prova.",
-    "about": "Chi siamo.",
-    "faq": "Domande frequenti.",
-    "imprint": "Note legali.",
-    "privacy": "Privacy.",
-    "terms": "Condizioni.",
-    "credits": "Crediti delle foto."
+    "title": "Appartamenti per le vacanze",
+    "description": "Appartamenti per le vacanze di prova."
   },
   "hero": {
-    "summer": "Una sfumatura dal sabbia al rosso.",
     "lead": "Tre appartamenti di prova.",
-    "features": {
-      "guests": "Fino a 6 ospiti",
-      "keys": "Chiavi in mano",
-      "mountains": "Vicino ai monti"
-    },
     "button": "Vedi le settimane libere"
   },
-  "pages": {
-    "book": "Prenota",
-    "confirmation": "Conferma della prenotazione",
-    "faq": "Domande frequenti",
-    "about": "Chi siamo",
-    "imprint": "Note legali",
-    "privacy": "Privacy",
-    "terms": "Condizioni",
-    "credits": "Crediti fotografici"
-  },
   "credits": {
+    "title": "Crediti fotografici",
+    "path": "crediti",
+    "description": "Crediti delle foto.",
     "lead": "Le foto di questo sito e i loro autori.",
     "author": "Di",
     "licence": "Licenza",
     "none": "Questo sito non mostra foto di altri."
   },
   "weeks": {
+    "title": "Settimane libere",
+    "anchor": "settimane-libere",
     "week": "Settimana",
     "guests": {
       "one": "{count} ospite",
@@ -100,7 +62,12 @@
     },
     "clear": "Annulla la settimana scelta"
   },
+  "apartments": {
+    "title": "Appartamenti",
+    "anchor": "appartamenti"
+  },
   "apartment": {
+    "path": "appartamenti",
     "guests": {
       "one": "Fino a {count} ospite",
       "other": "Fino a {count} ospiti"
@@ -173,9 +140,6 @@
     "photos": "Foto"
   },
   "amenities": {
-    "areas": {
-      "comfort": "Comfort"
-    },
     "codes": {
       "PETS_NOT_ALLOWED": "Niente animali",
       "WIFI": "Wi-Fi",
@@ -194,6 +158,8 @@
     }
   },
   "book": {
+    "title": "Prenota",
+    "path": "prenota",
     "children": {
       "one": "{count} bambino",
       "other": "{count} bambini"
@@ -323,6 +289,8 @@
     "submit": "Prenota e paga"
   },
   "confirmation": {
+    "title": "Conferma della prenotazione",
+    "path": "conferma",
     "confirmed": {
       "title": "La tua prenotazione è confermata",
       "text": "Grazie. Il pagamento è arrivato e la settimana è tua. La conferma della prenotazione sta arrivando al tuo indirizzo e-mail."

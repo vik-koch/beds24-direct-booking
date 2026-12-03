@@ -9,7 +9,7 @@ import { TEXTS } from './texts';
   selector: 'app-credits',
   template: `
     <div class="column pt-(--space-title)">
-      <h1 class="headline">{{ texts.pages.credits }}</h1>
+      <h1 class="headline">{{ texts.credits.title }}</h1>
       @if (credits.length) {
         <p class="text-ink-soft mt-6">{{ texts.credits.lead }}</p>
         <ul class="mt-8 grid gap-6">
