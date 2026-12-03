@@ -281,13 +281,31 @@ describe('loadInventory', () => {
       [false, false],
       [true, false],
     ]);
-    // A rate whose own limits rule out seven nights allows no week on any day.
+    // A rate whose own limits rule out seven nights allows no week on any day, nor its lead time.
+    Object.assign(closing.data[0].roomTypes[0], {
+      priceRules: [
+        { id: 1, minDaysUntilCheckin: 0, minimumStay: 1, maximumStay: 5 },
+        { id: 2, minDaysUntilCheckin: 30, minimumStay: 7, maximumStay: 28 },
+        { id: 3 },
+      ],
+    });
+    answer(200, closing, limited);
+    expect(
+      (await loadInventory('2027-01-01', '2027-01-04', ['de'], guestFields)).rooms[0],
+    ).toMatchObject({ leadDays: 30 });
     Object.assign(closing.data[0].roomTypes[0], {
       priceRules: [{ id: 1, minDaysUntilCheckin: 7, minimumStay: 14, maximumStay: 28 }],
     });
     answer(200, closing, limited);
     const { days: none } = await loadInventory('2027-01-01', '2027-01-04', ['de'], guestFields);
     expect(none[11].some(({ sevenNights }) => sevenNights)).toBe(false);
+  });
+
+  it('leaves out a room the calendar has and the properties have not', async () => {
+    const stray = { ...calendars, data: [...calendars.data, { roomId: 99, calendar: [] }] };
+    answer(200, properties, stray);
+    const { days } = await loadInventory('2027-01-01', '2027-01-05', ['de'], guestFields);
+    expect(Object.keys(days)).toEqual(['11']);
   });
 
   it('warns of a room that limits adults or children apart from its total, and takes the total', async () => {

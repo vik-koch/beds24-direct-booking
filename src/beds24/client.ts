@@ -66,6 +66,14 @@ export interface Inventory {
 
 type Texts<K extends string> = ({ language: string } & Record<K, string>)[];
 
+// A price rule; an unused one is a bare ID.
+interface Rate {
+  id: number;
+  minDaysUntilCheckin?: number;
+  minimumStay?: number;
+  maximumStay?: number;
+}
+
 interface Properties {
   data: (Omit<BookingSetup, 'texts'> & {
     id: number;
@@ -90,7 +98,7 @@ interface Properties {
       roomSize: number;
       featureCodes: string[][];
       texts: Texts<'contentHeadline' | 'roomDescription'>;
-      priceRules?: { minDaysUntilCheckin?: number; minimumStay?: number; maximumStay?: number }[];
+      priceRules?: Rate[];
     }[];
   })[];
 }
@@ -111,6 +119,15 @@ interface Calendars {
 }
 
 const day = 864e5;
+// The rates that allow a stay of seven nights; unused rates come back as bare IDs. A room with no
+// rate at all allows any.
+const weekly = (rates: Rate[]) => {
+  const used = rates.filter((rate) => Object.keys(rate).length > 1);
+  const allowing = used.filter(
+    ({ minimumStay = 0, maximumStay = 7 }) => minimumStay <= 7 && maximumStay >= 7,
+  );
+  return used.length ? allowing : [{ id: 0 }];
+};
 // The booking type that closes Beds24's booking page, near the arrival or in a period.
 const blackout = 'blackoutPeriod';
 export const addDays = (date: string, days: number) =>
@@ -204,8 +221,8 @@ export const loadInventory = async (
       const { maxPeople, maxAdult, maxChildren } = room;
       if ((maxAdult ?? maxPeople) !== maxPeople || (maxChildren && maxChildren < maxPeople - 1))
         console.warn(`Room ${room.id} limits adults or children apart from its total: ignored`);
-      // Unused rules come back as bare IDs; the rule that allows the soonest arrival counts.
-      const leads = (room.priceRules ?? []).flatMap((rule) => rule.minDaysUntilCheckin ?? []);
+      // Of the rates that allow a week, the one that allows the soonest arrival counts.
+      const leads = weekly(room.priceRules ?? []).map((rate) => rate.minDaysUntilCheckin ?? 0);
       return {
         id: room.id,
         propertyId: property.id,
@@ -245,23 +262,19 @@ export const loadInventory = async (
   const rules = new Map(
     properties.data.flatMap(({ bookingRules: rules, roomTypes }) =>
       roomTypes.map((room) => {
-        const rates = (room.priceRules ?? []).filter((rule) => rule.minimumStay !== undefined);
         const closed = (date: string) =>
           rules.bookingExceptionalType === blackout &&
           (rules.bookingExceptionalTypeStart ?? '') <= date &&
           date <= (rules.bookingExceptionalTypeEnd ?? '');
-        const week =
-          !rates.length ||
-          rates.some(
-            ({ minimumStay = 0, maximumStay = 7 }) => minimumStay <= 7 && maximumStay >= 7,
-          );
-        return [room.id, { week, closed }] as const;
+        return [room.id, { week: weekly(room.priceRules ?? []).length > 0, closed }] as const;
       }),
     ),
   );
   const count = (Date.parse(last) - Date.parse(first)) / day + 1;
+  // A room the calendar has and the properties have not is left out.
   const days = Object.fromEntries(
-    calendars.data.map(({ roomId, calendar }) => {
+    calendars.data.flatMap(({ roomId, calendar }) => {
+      if (!rules.has(roomId)) return [];
       const list: Day[] = Array.from({ length: count }, (_, i) => ({
         date: addDays(first, i),
         free: false,
@@ -282,7 +295,7 @@ export const loadInventory = async (
             sevenNights: week && (range.minStay ?? 0) <= 7 && (range.maxStay ?? 7) >= 7,
           };
         }
-      return [roomId, list];
+      return [[roomId, list]];
     }),
   );
   return { rooms, days };
