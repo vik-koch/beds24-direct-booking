@@ -163,21 +163,31 @@ export async function convertHero(dir, file, name, out, cache) {
   };
 }
 
-// A picture's link preview: a JPEG of 1200 × 630 cut from its middle, which every app that shows
-// previews reads, written to `out` and served from `url`.
+// A picture's link preview of 1200 × 630, then its 1:1 and 4:3 crops that search engines may pick
+// for a result: JPEGs, which every app that shows previews reads, each cut around the picture's
+// most detailed part, written to `out` and served from `url`.
 export async function convertPreview(dir, file, name, out, url, cache) {
   mkdirSync(cache, { recursive: true });
   mkdirSync(out, { recursive: true });
   const { bytes } = await read(dir, file, cache);
-  const kept = join(cache, `${digest(bytes)}-preview-q${quality}.jpg`);
+  const key = digest(bytes);
   let converted = 0;
-  if (!existsSync(kept)) {
-    await place(kept, (part) =>
-      sharp(bytes).rotate().resize(1200, 630).jpeg({ quality, mozjpeg: true }).toFile(part),
-    );
-    converted++;
+  const urls = [];
+  for (const height of [630, 1200, 900]) {
+    const kept = join(cache, `${key}-preview-1200x${height}-attention-q${quality}.jpg`);
+    if (!existsSync(kept)) {
+      await place(kept, (part) =>
+        sharp(bytes)
+          .rotate()
+          .resize(1200, height, { position: sharp.strategy.attention })
+          .jpeg({ quality, mozjpeg: true })
+          .toFile(part),
+      );
+      converted++;
+    }
+    const served = `${name}-1200x${height}.${digest(readFileSync(kept)).slice(0, 8)}.jpg`;
+    copyFileSync(kept, join(out, served));
+    urls.push(`${url}/${served}`);
   }
-  const served = `${name}.${digest(readFileSync(kept)).slice(0, 8)}.jpg`;
-  copyFileSync(kept, join(out, served));
-  return { url: `${url}/${served}`, converted };
+  return { urls, converted };
 }

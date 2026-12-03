@@ -668,11 +668,11 @@ export interface Picture {
 type Files = Pick<Picture, 'width' | 'height' | 'sources'>;
 type Seasons = z.infer<typeof siteSchema>['seasons'];
 // A season's hero photo as converted files, its centre crop of 3:4 too unless it is that narrow,
-// its link preview's address, and its credit.
+// its previews' addresses (the link preview first, then its 1:1 and 4:3 crops), and its credit.
 export type Hero = Files & {
   alt: Record<string, string>;
   portrait?: Files;
-  preview: string;
+  previews: string[];
   credit?: NonNullable<Seasons['winter']>['hero']['credit'];
 };
 // A floor plan as the page draws it: its file's address, its viewBox as [x, y, width, height],
@@ -715,11 +715,11 @@ export interface Note {
   html: Record<string, string>;
 }
 // An apartment as the site shows it; public names its pages that a fold links to, previews its
-// link preview's address per season.
+// previews' addresses per season, as a hero's.
 export type Apartment = {
   slug: string;
   pictures: Picture[];
-  previews: Partial<Record<SeasonName, string>>;
+  previews: Partial<Record<SeasonName, string[]>>;
   plan?: Plan;
   goodToKnow: Note[];
   public: string[];

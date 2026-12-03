@@ -168,9 +168,10 @@ export class Shell {
         : page === 'home' || page === 'credits'
           ? this.texts[page].description
           : (route.data['content'] as ContentPage | undefined)?.description;
-    const preview = site.seasons[season]!.hero.preview;
-    const hero = site.url + preview;
-    const image = site.url + (apartment?.previews[season] ?? preview);
+    // The link preview, then the crops search engines may pick for a result.
+    const absolute = (urls: string[]) => urls.map((one) => site.url + one);
+    const hero = absolute(site.seasons[season]!.hero.previews);
+    const images = apartment ? absolute(apartment.previews[season]!) : hero;
     const alt = apartment
       ? apartment.pictures.find((one) => !one.season || one.season === season)?.alt[
           this.language.code
@@ -193,7 +194,7 @@ export class Shell {
       description,
       url: url(this.language),
       locale,
-      image,
+      image: images[0],
       'image:width': '1200',
       'image:height': '630',
       'image:alt': alt,
@@ -231,7 +232,7 @@ export class Shell {
             apartment,
             route.data['listing'],
             url(this.language),
-            image,
+            images,
             hero,
             description,
           )
@@ -249,8 +250,8 @@ export class Shell {
 }
 
 // The business as schema.org describes a place that lets rooms, from the contact, with the home
-// page's picture.
-function business(language: Language, image: string) {
+// page's pictures.
+function business(language: Language, image: string[]) {
   const { name = site.name, address: postal, phone, email } = site.contact;
   return {
     '@type': 'LodgingBusiness',
@@ -275,8 +276,8 @@ function place(
   apartment: Site['apartments'][number],
   listing: Listing | null,
   url: string,
-  image: string,
-  hero: string,
+  image: string[],
+  hero: string[],
   description?: string,
 ) {
   return {
