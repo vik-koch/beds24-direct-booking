@@ -61,8 +61,8 @@ repository publishes. Nothing about the real business goes into the public repos
 | Seasons | A content dimension, switched like a colour scheme: both seasons' content is in the HTML, one attribute selects, the default follows the date. A deployment lists a winter, a summer or both, each by the day it starts; one season means no switch ([ADR 8](adr/0008-the-season-in-the-page.md)). Phase 1: hero pictures, activity texts, accent colours, which weeks open first | A visitor looking at a July week should see summer. The distinctive feature, at a small cost. The restyled map waits. |
 | Page structure | One scrolling home page (hero, free weeks, apartments, map); own routes for each apartment, the booking step, the FAQ, the company page and the legal pages. Every page and its address is in `site-map.md` | Seamless browsing, and a URL per apartment for search. |
 | Map | An open map: MapLibre with the town's tiles served by the site, restyled per season, and walking routes to the places computed by a script ([ADR 14](adr/0014-the-map.md)) | No consent banner, no billing key. |
-| Reviews | Score, count and a quiet link to the listing; no review texts | Booking.com forbids publishing texts retrieved by its API. |
-| Tracking | None that needs consent | Goal: no cookie banner. |
+| Reviews | None on the site | Booking.com's reviews come only from its own bookers, so a direct guest can never add one, and its API's review texts may not be published. Reviews a visitor trusts come from a platform the business does not control: see later phases. |
+| Tracking | None on the site. The search terms that find it come from Google Search Console, outside the site | Goal: no cookie banner and no visitor data with a third party. A search engine does not pass the search terms to the page. |
 | UI | Tailwind with spartan/ui's copy-in components (ADR 4) and Lucide, the icon set those components use; the stay picker is built from native radio buttons and Angular Aria's grid, as a spike decided (ADR 4's conditions); the free-weeks list is an Angular Aria grid | No self-built components; two custom themes stay easy. |
 | Repo shape | One Angular app, no workspace tool, no libraries; the simulator in a second folder | The code is small. |
 | Beds24 simulator | Small own server that answers in the recorded response shapes from fictional data; it is the demo's runtime backend and the e2e tests' backend; it takes bookings and plays Stripe Checkout | The demo has no real Beds24 account or token; the booking flow needs state. The real recordings stay private as the reference. |
@@ -93,9 +93,11 @@ repository publishes. Nothing about the real business goes into the public repos
 ## Later phases
 
 - Airbnb as second channel (business setup, no code).
-- Own guest reviews for direct bookings: needs persistence and a backend.
+- Reviews on an independent platform, Google's for a start: direct guests asked for one after their
+  stay, and the rating with a link on the site.
+- Analytics, self-hosted and without consent: where visitors come from and how far they get towards
+  a booking.
 - Local events in the week view from the resort's public feed.
-- Review texts, once own reviews exist.
 
 ## Rough order
 
