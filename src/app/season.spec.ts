@@ -10,11 +10,12 @@ describe('seasonState', () => {
     seasonState(demo, search, stored, now);
   const stored = (season: string, day: string) => JSON.stringify({ season, on: day });
 
-  it('follows the date on both boundary days', () => {
-    expect(state(on(2026, 8, 31)).season).toBe('summer');
-    expect(state(on(2026, 9, 1)).season).toBe('winter');
-    expect(state(on(2027, 3, 31)).season).toBe('winter');
-    expect(state(on(2027, 4, 1)).season).toBe('summer');
+  it('follows the date on both boundary days, and dates the season from its first day', () => {
+    const at = (now: Date) => [state(now).season, state(now).shown[0].start];
+    expect(at(on(2026, 8, 31))).toEqual(['summer', '2026-04-01']);
+    expect(at(on(2026, 9, 1))).toEqual(['winter', '2026-09-01']);
+    expect(at(on(2027, 3, 31))).toEqual(['winter', '2026-09-01']);
+    expect(at(on(2027, 4, 1))).toEqual(['summer', '2027-04-01']);
   });
 
   it('keeps a winter across the turn of the year', () => {
