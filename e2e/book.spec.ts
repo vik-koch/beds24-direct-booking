@@ -874,6 +874,8 @@ for (const [lang, path, heading, guests, paid] of [
             document.querySelector('main h1')!.getBoundingClientRect().bottom,
         );
       expect(await below()).toBeCloseTo(20, 0);
+      // The demo's text in two paragraphs.
+      await expect(page.locator('main .paid-text p')).toHaveCount(2);
       const card = page.locator('main .summary');
       await expect(card.locator('h2')).toHaveText('Lärche');
       await expect(card.locator('.guests dd')).toHaveText(guests);
@@ -1088,6 +1090,8 @@ test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers
     const answer = await page.goto(`http://localhost:4001/en/booking-confirmation?session=${id}`);
     expect(answer?.status()).toBe(200);
     await expect(page.locator('main h1')).toHaveText('Your payment has arrived');
+    // A text of one paragraph, as the demo's pending one is.
+    await expect(page.locator('main .paid-text p')).toHaveCount(1);
     await expect(page.locator('main .message-icon')).toHaveCount(0);
     // On a phone the card runs from one edge of the screen to the other.
     expect(

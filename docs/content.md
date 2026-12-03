@@ -352,7 +352,8 @@ content. The application has no wording, no colour and no typeface of its own. T
   small, the free weeks' `tooSmall` is the heading and `tooSmall` the text below it.
 - **The confirmation** (`confirmation` in a texts file) is where Stripe returns the guest: the
   `title` and `text` of a booking `confirmed`, and of one `pending` that is paid but not yet
-  recorded in Beds24, whose confirmation e-mail follows; `unknown` for an address that names no paid
+  recorded in Beds24, whose confirmation e-mail follows; either `text` may also be a list of
+  paragraphs, such as what the guest can expect next; `unknown` for an address that names no paid
   booking and `unreachable` while Stripe cannot be reached, each a `title` and a `text` too. Below
   the stay, `paid` labels the amount and `number` takes `{number}` exactly once, the booking's
   number in Beds24; `home` is the button back to the home page.

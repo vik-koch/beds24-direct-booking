@@ -76,6 +76,13 @@ test("the booking step's terms line links the terms once", () => {
   }
 });
 
+test("a paid booking's text is one paragraph or a list of them, not an empty list", () => {
+  const paragraphs = (text) =>
+    changed('texts.en-GB.json', (texts) => (texts.confirmation.pending.text = text));
+  assert.doesNotThrow(() => readContent(paragraphs(['Thank you.', 'See you soon.'])));
+  assert.throws(() => readContent(paragraphs([])), /confirmation\.pending\.text/);
+});
+
 test('a key the schema does not know is refused', () => {
   const dir = changed('texts.de-AT.json', (texts) => (texts.nav.extra = 'x'));
   assert.throws(() => readContent(dir), /texts\.de-AT\.json\n {2}nav/);

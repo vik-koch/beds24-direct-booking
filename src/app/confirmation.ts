@@ -18,7 +18,11 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
       <div class="column pt-(--space-title)">
         <h1 class="headline">{{ paid.title }}</h1>
         <div class="side-columns">
-          <p class="paid-text">{{ paid.text }}</p>
+          <div class="paid-text">
+            @for (paragraph of paragraphs; track $index) {
+              <p>{{ paragraph }}</p>
+            }
+          </div>
           <app-summary
             [slug]="booked.slug"
             [arrival]="booked.arrival"
@@ -51,6 +55,10 @@ import { address, fill, LANGUAGE, TEXTS } from './texts';
       .paid-text {
         color: var(--color-ink-soft);
         text-wrap: pretty;
+
+        p + p {
+          margin-top: 0.75rem;
+        }
       }
 
       /* Beside the summary, below the text. */
@@ -80,6 +88,7 @@ export class Confirmation {
   protected readonly paid = this.booked?.recorded
     ? this.confirmation.confirmed
     : this.confirmation.pending;
+  protected readonly paragraphs = [this.paid.text].flat();
   protected readonly failed =
     this.answer === 'unknown'
       ? { icon: 'lucideSearchX', ...this.confirmation.unknown }
