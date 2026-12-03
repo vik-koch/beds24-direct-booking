@@ -842,20 +842,25 @@ test('a fragment cleared while the page loads leaves it shown', async ({ page })
 test("a section's anchor in the other language leads to the section where its own does", async ({
   page,
 }) => {
-  // From elsewhere: a change of the fragment alone would not load the page.
+  // From elsewhere: a change of the fragment alone would not load the page. The section's place
+  // in the window, not scrollY: on a phone the apartment page grows above it as the application
+  // starts, and the page is scrolled along.
   const landing = async (path: string) => {
     await page.goto('about:blank');
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-started');
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-    return page.evaluate(() => scrollY);
+    return page.evaluate(
+      () => document.getElementById(location.hash.slice(1))?.getBoundingClientRect().top,
+    );
   };
   for (const [own, other] of [
     ['/de#freie-wochen', '/de#free-weeks'],
     ['/en/apartments/zirbe#location', '/en/apartments/zirbe#lage'],
   ]) {
-    const y = await landing(own);
-    expect(await landing(other), other).toBe(y);
+    const top = await landing(own);
+    expect(top, own).toBeGreaterThan(0);
+    expect(top, own).toBeLessThan(200);
+    expect(await landing(other), other).toBe(top);
     await expect(page).toHaveURL(own);
   }
 });
