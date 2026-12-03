@@ -921,6 +921,7 @@ const mapPairs = [
   ].flatMap((line) => ['land', 'wood', 'ground'].map((ground) => [line, ground, 3])),
   ...Object.keys(groups).map((group) => [`poi-${group}`, 'white', 3]),
   ['faded', 'ground', 3],
+  ['faded', 'routeCasing', 3],
   ['waterName', 'water', 4.5],
 ];
 
