@@ -481,11 +481,15 @@ content. The application has no wording, no colour and no typeface of its own. T
   `--color-poi-food`, `-shop`, `-transport`, `-service` and `-culture`.
 - **The theme's contrast:** the content build measures, in each season, every pair of text and
   ground the site draws, and fails on one below its threshold, naming the pair and its ratio. Text
-  needs 4.5:1: ink, soft ink and the accent on the ground, on white and on the line colour; the
-  error colour on the ground and on white; ink on oak; white (`--color-on-accent`) on the accent,
-  white (`--color-surface`) on ink, and the accent on its tint. A control's edge (`--color-edge`)
-  needs 3:1 on the ground and on white. Each of these colours is written as `#rgb` or `#rrggbb`, so
-  the build can measure it.
+  needs 4.5:1: ink, soft ink and the accent on the ground, on white, on the line colour and on the
+  ground mixed half with white (the list's every other month); ink and soft ink on the accent's tint
+  and on the line colour mixed half with white (the calendar's chosen and blocked weeks); the error
+  colour on the ground and on white; ink on oak; white (`--color-on-accent`) on the accent, white
+  (`--color-surface`) on ink, and the accent on its tint. 3:1 is needed by a control's edge
+  (`--color-edge`) on the ground and on white, and by the focus ring, in the accent, on oak. Each of
+  these colours is written as `#rgb` or `#rrggbb`, so the build can measure it.
+- **Where a theme sets its properties:** in `:root` and `[data-season='…']` rules of their own, not
+  inside `@media` or another rule, so the build reads them in the file's order as the browser does.
 
 ## Its boundaries
 

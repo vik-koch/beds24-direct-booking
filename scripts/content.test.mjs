@@ -1101,6 +1101,23 @@ test("a theme's pair below its contrast is refused and named, in the season it f
     () => readContent(dir),
     /--color-edge on --color-ground in winter: 2\.06:1, needs 3:1/,
   );
+  // The calendar's days on the chosen week's tint, and the notice's focus ring on oak.
+  edit(/--color-accent-soft:[^;]+;/, '--color-accent-soft: #a8b4c4;');
+  assert.throws(() => readContent(dir), /--color-ink-soft on --color-accent-soft in winter/);
+  edit(/--color-oak:[^;]+;/, '--color-oak: #9a9a9a;');
+  assert.throws(
+    () => readContent(dir),
+    /--color-accent on --color-oak in winter: [\d.]+:1, needs 3:1/,
+  );
+  // Text that passes on both colours of a mix may fail on the mix.
+  edit(
+    /--color-ground:[^;]+;([\s\S]*)--color-surface:[^;]+;([\s\S]*)--color-ink:[^;]+;/,
+    '--color-ground: #ff0000;$1--color-surface: #008a8a;$2--color-ink: #000000;',
+  );
+  assert.throws(
+    () => readContent(dir),
+    /--color-ink on --color-ground mixed half with --color-surface in winter: 2\.8\d:1/,
+  );
   // A single season's site names no season.
   const other = mkdtempSync(join(root, 'content-'));
   cpSync('e2e/content', other, { recursive: true });
@@ -1129,6 +1146,31 @@ test("a theme's checked colours are #rgb or #rrggbb, and none is missing", () =>
   );
   edit(/--color-oak:[^;]+;/, '');
   assert.throws(() => readContent(dir), /theme\.css\n {2}--color-oak: missing/);
+});
+
+test("the build reads a theme's colours as the browser does", () => {
+  const dir = changed('site.json', () => undefined);
+  const file = join(dir, 'theme.css');
+  const theme = readFileSync(file, 'utf8');
+  const write = (css) => writeFileSync(file, css);
+  // Space in a season's selector, and a rule without its last semicolon.
+  write(`${theme}\n[data-season = "summer"] { --color-ink: #fff }`);
+  assert.throws(() => readContent(dir), /--color-ink on --color-ground in summer/);
+  write(`${theme}\n:root { --color-ink: #111 }\n:root { --color-ink-soft: #222 }`);
+  assert.doesNotThrow(() => readContent(dir));
+  // A later rule wins over an earlier one of the same weight.
+  write(
+    `${theme.replace(/(\[data-season='summer'\] \{)/, '$1 --color-accent: #fff;')}\n:root { --color-accent: #3b587c; }`,
+  );
+  assert.doesNotThrow(() => readContent(dir));
+  // A property anywhere else is refused, since the build could not tell where it applies.
+  write(`${theme}\nhtml[data-season='summer'] { --color-ink: #fff; }`);
+  assert.throws(
+    () => readContent(dir),
+    /--color-ink: declared in html\[data-season='summer'\]; only :root and \[data-season='…'\] may declare it/,
+  );
+  write(`${theme}\n@media (prefers-color-scheme: dark) { :root { --color-ink: #fff; } }`);
+  assert.throws(() => readContent(dir), /--color-ink: declared in @media; only :root/);
 });
 
 test('the lifts are taken for the box the map has now', () => {

@@ -135,7 +135,9 @@ Built in from the first slice. A slice is not done while one of these fails:
   season palettes, in each state (rest, hover, focus, disabled), at 4.5:1 for text and 3:1 for large
   text and control edges. Measured in the design round before a palette is chosen, and in every
   content build, which refuses a theme with a pair below its threshold
-  ([`docs/content.md`](content.md)).
+  ([`docs/content.md`](content.md)). The build leaves out disabled text, which WCAG exempts, and the
+  booking bar's clear button on hover, a white icon on the accent mixed with white, measured by hand
+  (the demo: 5.02:1 in winter, 4.24:1 in summer).
 - **axe runs in the e2e suite** on every route, in both languages and both seasons, on phone and
   desktop.
 - **Keyboard and focus:** every control reachable and operable by keyboard, a visible focus ring
