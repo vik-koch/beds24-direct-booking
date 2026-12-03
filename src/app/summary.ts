@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBedDouble, lucideRuler, lucideSparkles } from '@ng-icons/lucide';
+import { lucideBedDouble, lucideSparkles, lucideSquareDimensions } from '@ng-icons/lucide';
 import type { Listing } from '../beds24/client';
 import site from '../content/generated/site';
 import { placesOf, srcset } from '../content/names';
@@ -15,7 +15,7 @@ import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
 @Component({
   selector: 'app-summary',
   imports: [NgIcon, Files],
-  providers: [provideIcons({ lucideBedDouble, lucideRuler, lucideSparkles })],
+  providers: [provideIcons({ lucideBedDouble, lucideSparkles, lucideSquareDimensions })],
   host: { class: 'summary' },
   template: `
     <div class="summary-picture">
@@ -55,7 +55,7 @@ import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
             </li>
           }
           <li>
-            <ng-icon name="lucideRuler" aria-hidden="true" />{{
+            <ng-icon name="lucideSquareDimensions" aria-hidden="true" />{{
               fill(texts.weeks.size.shown, { size: listing.size })
             }}
           </li>

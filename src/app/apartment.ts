@@ -17,8 +17,8 @@ import {
   lucideClock,
   lucideFileBadge,
   lucideMapPin,
-  lucideRuler,
   lucideScrollText,
+  lucideSquareDimensions,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { HlmAccordionImports } from '@spartan-ng/helm/accordion';
@@ -58,8 +58,8 @@ type Fold = ReturnType<typeof fold>;
       lucideClock,
       lucideFileBadge,
       lucideMapPin,
-      lucideRuler,
       lucideScrollText,
+      lucideSquareDimensions,
       lucideUsers,
     }),
   ],
@@ -100,7 +100,7 @@ type Fold = ReturnType<typeof fold>;
                   </li>
                 }
                 <li>
-                  <ng-icon name="lucideRuler" aria-hidden="true" />{{
+                  <ng-icon name="lucideSquareDimensions" aria-hidden="true" />{{
                     fill(texts.weeks.size.shown, { size: listing.size })
                   }}
                 </li>

@@ -3,8 +3,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideBedDouble,
   lucideInfo,
-  lucideRuler,
   lucideSparkles,
+  lucideSquareDimensions,
   lucideUsers,
 } from '@ng-icons/lucide';
 import type { FreeWeeks } from '../beds24/weeks';
@@ -24,7 +24,13 @@ type SeasonWeeks = FreeWeeks['seasons'][number];
   selector: 'app-teasers',
   imports: [Files, NgIcon],
   providers: [
-    provideIcons({ lucideBedDouble, lucideInfo, lucideRuler, lucideSparkles, lucideUsers }),
+    provideIcons({
+      lucideBedDouble,
+      lucideInfo,
+      lucideSparkles,
+      lucideSquareDimensions,
+      lucideUsers,
+    }),
   ],
   template: `
     <ul class="teasers" [attr.data-count]="cards().length">
@@ -77,7 +83,7 @@ type SeasonWeeks = FreeWeeks['seasons'][number];
                   </li>
                 }
                 <li>
-                  <ng-icon name="lucideRuler" aria-hidden="true" />{{
+                  <ng-icon name="lucideSquareDimensions" aria-hidden="true" />{{
                     fill(texts.weeks.size.shown, { size: facts.size })
                   }}
                 </li>
