@@ -395,11 +395,11 @@ test('on a phone a language change keeps the shown apartment', async ({ page }) 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/en');
   await toNextSeason(page);
-  const name = page.locator('.weeks-columns > :not(:first-child):visible .weeks-name');
+  const name = page.locator('.weeks-columns > :not(.elsewhere) .weeks-name');
   await page.locator('.weeks-columns > :not(.elsewhere) [data-step="-1"]').click();
   await expect(name).toHaveText('Ahorn');
   // The header changes at once, its apartment's weeks a frame later.
-  const stay = page.locator('.weeks-body:visible [data-pick]:visible').first();
+  const stay = page.locator('.weeks-body:visible [data-pick]:not(.elsewhere)').first();
   await expect(stay).toHaveAttribute('data-pick', /^2-/);
   const pick = (await stay.getAttribute('data-pick'))!;
   await stay.evaluate((cell) => {

@@ -11,7 +11,7 @@ const season = (page: Page) => page.locator('html').getAttribute('data-season');
 const settled = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 // On a phone the shown apartment's header, and its button to the one before (-1) or after (1).
-const header = (page: Page) => page.locator('.weeks-columns > :not(:first-child):visible');
+const header = (page: Page) => page.locator('.weeks-columns > :not(:first-child, .elsewhere)');
 const turn = (page: Page, step: -1 | 1) => header(page).locator(`[data-step="${step}"]`);
 
 // The season's rows of the first two weeks shown, which leave out the weeks booked in every
@@ -599,7 +599,7 @@ test('on a phone the header’s buttons choose one apartment and clear the chose
   // The shown apartment's name and facts take the header row.
   await expect(header(page)).toHaveCount(1);
   await expect(header(page)).toContainText('Zirbe');
-  await panel(page).locator('.stay:visible .price').first().click();
+  await panel(page).locator('.stay:not(.elsewhere) .price').first().click();
   await expect(page.locator('.pick')).toBeVisible();
   await turn(page, -1).click();
   await expect(header(page)).toContainText('Ahorn');
@@ -625,7 +625,7 @@ test('an apartment’s button keeps the page in place and the focus on itself, a
   };
   // The list's last free week chosen and cleared, the header in view, then the switch.
   const switches = async (to: string, step: -1 | 1, by: () => Promise<void>) => {
-    const price = panel(page).locator('.stay:visible .price').last();
+    const price = panel(page).locator('.stay:not(.elsewhere) .price').last();
     await price.scrollIntoViewIfNeeded();
     await press(price);
     await expect(page.locator('.pick')).toBeVisible();

@@ -453,8 +453,9 @@ text button.
   name over its facts in the middle, between icon buttons to the apartment before and the one after,
   as the booking panel's month has. They go round the list, so neither is ever disabled, and each is
   named by the apartment it shows ("Apartment Lärche"); the focus stays on the pressed one. A change
-  of apartment clears the chosen week. Without the application every apartment's column is shown and
-  the sheet scrolls sideways instead.
+  of apartment clears the chosen week and cross-fades the columns over 0.6 s, as the header's change
+  of season does; with reduced motion it changes at once. Without the application every apartment's
+  column is shown and the sheet scrolls sideways instead.
 - **Months:** the weeks are grouped by the month they arrive in (a week from 26 December belongs to
   December). Each group starts with the month's name in soft ink at 0.875rem, with the year where
   the list starts and in January, and every other group lies on a light ground (the page's ground

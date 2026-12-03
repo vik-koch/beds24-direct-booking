@@ -595,6 +595,15 @@ export class FreeWeeksList implements OnInit {
     const panels = this.panels()?.nativeElement;
     const from = event.target as HTMLElement;
     if (!panels?.contains(from)) return;
+    // A cell of the column fading out stays the tab stop until the grid's next render.
+    if (from.hasAttribute('data-leaving')) {
+      event.stopPropagation();
+      from
+        .closest('.weeks-row')!
+        .querySelector<HTMLElement>(`[aria-colindex="${this.tab() + 2}"]`)!
+        .focus();
+      return;
+    }
     const to = pick && this.shown(pick.season, pick.apartment) && this.cell(pick);
     const outside = !panels.contains(event.relatedTarget as Node);
     if (to && to !== from && outside && from.matches(':focus-visible')) {
@@ -625,24 +634,54 @@ export class FreeWeeksList implements OnInit {
 
   // The pressed button's header is hidden, and so is the grid's active cell, which the grid then
   // focuses in the new apartment's column, scrolling to it. The focus goes to the same button in
-  // the new header, and the page stays where it was.
+  // the new header, and the page stays where it was. The columns cross-fade, as the seasons do
+  // from the header: the old one stays shown over the new one until it has faded.
   protected turn(step: number) {
     const top = scrollY;
+    const grid = this.host.nativeElement.querySelector('.weeks-grid')!;
+    const column = (index: number) => [
+      ...grid.querySelectorAll<HTMLElement>(`[aria-colindex="${index + 2}"]`),
+    ];
+    this.fades.forEach((fade) => fade.cancel());
+    const gone = (one: Element) => {
+      one.removeAttribute('data-leaving');
+      one.removeAttribute('inert');
+    };
+    grid.querySelectorAll('[data-leaving]').forEach(gone);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const old = column(this.tab());
+    // Its header's buttons out of reach; its cells stay, as the grid's tab stop may be one.
+    if (!still) {
+      old.forEach((one) => one.setAttribute('data-leaving', ''));
+      old.find((one) => one.role === 'columnheader')!.setAttribute('inert', '');
+    }
     const { apartments } = this.weeks()!;
     this.tab.set(apartments.indexOf(this.beside(step)));
     this.chosen.set(null);
     afterNextRender(
       {
         read: () => {
-          this.host.nativeElement
+          grid
             .querySelector<HTMLElement>(`.weeks-columns > :not(.elsewhere) [data-step="${step}"]`)!
             .focus({ preventScroll: true });
           scrollTo({ top, behavior: 'instant' });
+          if (still) return;
+          const timing = { duration: 600, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' };
+          this.fades = [
+            ...old.map((one) => one.animate({ opacity: [1, 0] }, timing)),
+            ...column(this.tab()).map((one) => one.animate({ opacity: [0, 1] }, timing)),
+          ];
+          Promise.all(this.fades.map((fade) => fade.finished)).then(
+            () => old.forEach(gone),
+            // Cancelled by the next press.
+            () => undefined,
+          );
         },
       },
       { injector: this.injector },
     );
   }
+  private fades: Animation[] = [];
 
   protected slide() {
     const [first, second] = this.weeks()!.seasons;
