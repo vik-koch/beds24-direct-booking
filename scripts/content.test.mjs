@@ -1148,6 +1148,51 @@ test("a theme's checked colours are #rgb or #rrggbb, and none is missing", () =>
   assert.throws(() => readContent(dir), /theme\.css\n {2}--color-oak: missing/);
 });
 
+test("the map's colours are measured on what they cross, from the theme's", () => {
+  const dir = changed('site.json', () => undefined);
+  const file = join(dir, 'theme.css');
+  const theme = readFileSync(file, 'utf8');
+  const edit = (from, to) => writeFileSync(file, theme.replace(from, to));
+  edit(/--color-trail:[^;]+;/, '--color-trail: #c8bfa8;');
+  assert.throws(
+    () => readContent(dir),
+    /theme\.css\n {2}the map's trail on its land in winter: [\d.]+:1, needs 3:1/,
+  );
+  // The water's names are worked out from the water and the ink.
+  edit(/--color-water:[^;]+;/, '--color-water: #4a6a80;');
+  assert.throws(
+    () => readContent(dir),
+    /the map's waterName on its water in winter: [\d.]+:1, needs 4\.5:1/,
+  );
+  // A faded route lies on its white casing, which may be darker than the ground.
+  const grey = {
+    ground: '#ffffff',
+    surface: '#dddddd',
+    edge: '#666666',
+    'ink-soft': '#444444',
+    line: '#eeeeee',
+    oak: '#eeeeee',
+    accent: '#606060',
+    'accent-soft': '#f4f4f4',
+  };
+  writeFileSync(
+    file,
+    Object.entries(grey).reduce(
+      (css, [name, color]) =>
+        css.replace(new RegExp(`--color-${name}:[^;]+;`, 'g'), `--color-${name}: ${color};`),
+      theme,
+    ),
+  );
+  assert.throws(
+    () => readContent(dir),
+    /the map's faded on its routeCasing in winter: 2\.94:1, needs 3:1/,
+  );
+  // Every map colour is in the one form the build reads, the pitch's too.
+  edit(/--color-pitch:[^;]+;/, '--color-pitch: palegreen;');
+  assert.throws(() => readContent(dir), /--color-pitch: palegreen is not a #rgb or #rrggbb colour/);
+  // The test site has no map and no map colours, and passes: a site without a map is not measured.
+});
+
 test("the build reads a theme's colours as the browser does", () => {
   const dir = changed('site.json', () => undefined);
   const file = join(dir, 'theme.css');

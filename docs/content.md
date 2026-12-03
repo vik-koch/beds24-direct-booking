@@ -488,6 +488,16 @@ content. The application has no wording, no colour and no typeface of its own. T
   (`--color-surface`) on ink, and the accent on its tint. 3:1 is needed by a control's edge
   (`--color-edge`) on the ground and on white, and by the focus ring, in the accent, on oak. Each of
   these colours is written as `#rgb` or `#rrggbb`, so the build can measure it.
+- **The map's contrast:** with a map, the content build also measures the colours the map works out
+  from the theme, in each season. 3:1 is needed on the land, a wood and the ground by the roads'
+  casings, the trails, footways and cycleways, the water's edge and its streams, the lifts in ink
+  and in soft ink, the route in the accent, and the places' dots in soft ink and in each group's
+  colour; and by the places' icons on their white fill and the faded routes on the ground and on
+  their white casing. The water's names need 4.5:1 on the water. Names on the ground or on a road
+  are text on the ground or on white, which the theme's check already measures. The map's own
+  colours, `--color-water`, `--color-trail`, `--color-pitch` and the `--color-poi-*`, are written as
+  `#rgb` or `#rrggbb` too, the pitch's included although no pair measures it, so that every colour
+  the build reads is in one form.
 - **Where a theme sets its properties:** in `:root` and `[data-season='…']` rules of their own, not
   inside `@media` or another rule, and without `!important`, so the build reads them in the file's
   order as the browser does.
