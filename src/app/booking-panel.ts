@@ -668,8 +668,10 @@ const shownMonths = new InjectionToken('booking panel months', {
           background: linear-gradient(to left, transparent 50%, var(--band) 50%);
         }
 
+        /* A blocked week's ends lose the outline that offers a week. */
         &.band-start > *,
         &.band-end > * {
+          border-color: var(--pill);
           background: var(--pill);
           color: var(--on-pill);
           text-decoration: none;
