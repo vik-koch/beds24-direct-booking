@@ -546,10 +546,18 @@ test("a date and a time show one picker icon, the site's or Firefox's own", asyn
 }) => {
   await stepOf(page, '/en/apartments/ahorn');
   const icon = (type: string) => page.locator(`.spartan-control:has([type=${type}]) > ng-icon`);
-  for (const type of ['date', 'time'])
-    await (browserName === 'firefox'
-      ? expect(icon(type)).toBeHidden()
-      : expect(icon(type)).toBeVisible());
+  const firefox = browserName === 'firefox';
+  for (const type of ['date', 'time']) {
+    await expect(icon(type)).toBeVisible({ visible: !firefox });
+    // Firefox's button, 0.8em wide to its centre, centred where the icon was: 1.625rem in.
+    if (firefox)
+      expect(
+        await page.locator(`input[type=${type}]`).evaluate((input) => {
+          const { paddingRight, fontSize } = getComputedStyle(input);
+          return parseFloat(paddingRight) + 0.8 * parseFloat(fontSize);
+        }),
+      ).toBeCloseTo(26, 1);
+  }
   await expect(page.locator('.spartan-control:has(select) > ng-icon').first()).toBeVisible();
 });
 
