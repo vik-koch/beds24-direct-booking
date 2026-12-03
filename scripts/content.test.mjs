@@ -1086,6 +1086,51 @@ test('the theme names both weights on :root', () => {
   assert.throws(() => readContent(dir), /theme\.css\n {2}--font-weight-medium: missing/);
 });
 
+test("a theme's pair below its contrast is refused and named, in the season it fails", () => {
+  const dir = changed('site.json', () => undefined);
+  const file = join(dir, 'theme.css');
+  const theme = readFileSync(file, 'utf8');
+  const edit = (from, to) => writeFileSync(file, theme.replace(from, to));
+  edit(/(\[data-season='summer'\] \{)/, '$1 --color-ink-soft: #7a868e;');
+  assert.throws(
+    () => readContent(dir),
+    /theme\.css\n {2}--color-ink-soft on --color-ground in summer: 3\.31:1, needs 4\.5:1/,
+  );
+  edit(/--color-edge:[^;]+;/, '--color-edge: #aaa;');
+  assert.throws(
+    () => readContent(dir),
+    /--color-edge on --color-ground in winter: 2\.06:1, needs 3:1/,
+  );
+  // A single season's site names no season.
+  const other = mkdtempSync(join(root, 'content-'));
+  cpSync('e2e/content', other, { recursive: true });
+  const otherTheme = join(other, 'theme.css');
+  writeFileSync(
+    otherTheme,
+    readFileSync(otherTheme, 'utf8').replace(/--color-accent:[^;]+;/, '--color-accent: #c08070;'),
+  );
+  assert.throws(
+    () => readContent(other),
+    /--color-accent on --color-ground: [\d.]+:1, needs 4\.5:1/,
+  );
+});
+
+test("a theme's checked colours are #rgb or #rrggbb, and none is missing", () => {
+  const dir = changed('site.json', () => undefined);
+  const file = join(dir, 'theme.css');
+  const theme = readFileSync(file, 'utf8');
+  const edit = (from, to) => writeFileSync(file, theme.replace(from, to));
+  edit(/--color-ink:[^;]+;/, '--color-ink: #000;');
+  assert.doesNotThrow(() => readContent(dir));
+  edit(/--color-ink:[^;]+;/, '--color-ink: oklch(0.3 0.02 240);');
+  assert.throws(
+    () => readContent(dir),
+    /theme\.css\n {2}--color-ink: oklch\(0\.3 0\.02 240\) is not a #rgb or #rrggbb colour/,
+  );
+  edit(/--color-oak:[^;]+;/, '');
+  assert.throws(() => readContent(dir), /theme\.css\n {2}--color-oak: missing/);
+});
+
 test('the lifts are taken for the box the map has now', () => {
   const lifts = changed('map/lifts.json', (file) => (file.box.east += 0.001));
   assert.throws(

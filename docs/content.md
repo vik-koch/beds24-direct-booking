@@ -478,8 +478,14 @@ content. The application has no wording, no colour and no typeface of its own. T
   the content build requires: the demo's Jost at 400 and 500, another typeface perhaps at 350 and
   600 for the same look. A site with a map also names the map's own colours, which the content build
   requires: `--color-water`, `--color-trail`, `--color-pitch`, and the colours of the places' icons,
-  `--color-poi-food`, `-shop`, `-transport`, `-service` and `-culture`. Every pair of text and
-  ground is measured before a theme is used.
+  `--color-poi-food`, `-shop`, `-transport`, `-service` and `-culture`.
+- **The theme's contrast:** the content build measures, in each season, every pair of text and
+  ground the site draws, and fails on one below its threshold, naming the pair and its ratio. Text
+  needs 4.5:1: ink, soft ink and the accent on the ground, on white and on the line colour; the
+  error colour on the ground and on white; ink on oak; white (`--color-on-accent`) on the accent,
+  white (`--color-surface`) on ink, and the accent on its tint. A control's edge (`--color-edge`)
+  needs 3:1 on the ground and on white. Each of these colours is written as `#rgb` or `#rrggbb`, so
+  the build can measure it.
 
 ## Its boundaries
 

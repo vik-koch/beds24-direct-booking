@@ -549,24 +549,46 @@ export function readContent(dir) {
   checkPoints(dir, site, apartments);
   if (!site.map && existsSync(join(dir, 'map')))
     throw new Error(`${join(dir, 'map')}\n  (folder): no map in site.json; delete the folder`);
+  // Declarations in a comment do not count.
+  const file = join(dir, 'theme.css');
+  const theme = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const block = (selector) =>
+    [...theme.matchAll(new RegExp(`${selector}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join('');
   // The map draws its labels in the theme's typeface: the first WOFF2 file theme.css names.
-  const font = readFileSync(join(dir, 'theme.css'), 'utf8').match(
-    /url\((['"]?)(?:\.\/)?(fonts\/[^'")]+\.woff2)\1\)/,
-  )?.[2];
+  const font = theme.match(/url\((['"]?)(?:\.\/)?(fonts\/[^'")]+\.woff2)\1\)/)?.[2];
   if (site.map && !(font && existsSync(join(dir, font))))
-    throw new Error(`${join(dir, 'theme.css')}\n  @font-face: a map needs a .woff2 file in fonts/`);
-  // A map's colours and the two weights hold in every season: declared on :root, not in a comment.
-  const root = readFileSync(join(dir, 'theme.css'), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .match(/:root\s*\{[^}]*\}/g)
-    ?.join('');
+    throw new Error(`${file}\n  @font-face: a map needs a .woff2 file in fonts/`);
+  // A map's colours and the two weights hold in every season: declared on :root.
+  const root = block(':root');
   for (const name of mapColors)
-    if (site.map && !new RegExp(`--color-${name}\\s*:`).test(root ?? ''))
-      throw new Error(`${join(dir, 'theme.css')}
-  --color-${name}: a map needs it`);
+    if (site.map && !new RegExp(`--color-${name}\\s*:`).test(root))
+      throw new Error(`${file}\n  --color-${name}: a map needs it`);
   for (const name of ['normal', 'medium'])
-    if (!new RegExp(`--font-weight-${name}\\s*:`).test(root ?? ''))
-      throw new Error(`${join(dir, 'theme.css')}\n  --font-weight-${name}: missing`);
+    if (!new RegExp(`--font-weight-${name}\\s*:`).test(root))
+      throw new Error(`${file}\n  --font-weight-${name}: missing`);
+  for (const season of listed) {
+    const colors = Object.fromEntries(
+      [
+        ...(root + block(`\\[data-season=['"]?${season}['"]?\\]`)).matchAll(
+          /--color-([\w-]+)\s*:\s*([^;]+)/g,
+        ),
+      ].map((m) => [m[1], m[2].trim()]),
+    );
+    for (const [text, ground, needs] of contrastPairs) {
+      const [a, b] = [text, ground].map((name) => {
+        if (!/^#([\da-f]{3}){1,2}$/i.test(colors[name] ?? ''))
+          throw new Error(
+            `${file}\n  --color-${name}: ${colors[name] ? `${colors[name]} is not a #rgb or #rrggbb colour` : 'missing'}`,
+          );
+        return luminance(colors[name]);
+      });
+      const ratio = Math.floor(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+      if (ratio < needs)
+        throw new Error(
+          `${file}\n  --color-${text} on --color-${ground}${listed.length > 1 ? ` in ${season}` : ''}: ${ratio}:1, needs ${needs}:1`,
+        );
+    }
+  }
   const maps = readMaps(dir, site, apartments);
   // A page's map and each place are named in every language, with a text only for a season the
   // site lists.
@@ -818,6 +840,30 @@ export function readContent(dir) {
     pages,
   };
 }
+
+// Every text pair the site draws needs 4.5:1, a control's edge on its ground 3:1.
+const contrastPairs = [
+  ...['ink', 'ink-soft', 'accent'].flatMap((text) =>
+    ['ground', 'surface', 'line'].map((ground) => [text, ground, 4.5]),
+  ),
+  ['error', 'ground', 4.5],
+  ['error', 'surface', 4.5],
+  ['ink', 'oak', 4.5],
+  ['on-accent', 'accent', 4.5],
+  ['surface', 'ink', 4.5],
+  ['accent', 'accent-soft', 4.5],
+  ['edge', 'ground', 3],
+  ['edge', 'surface', 3],
+];
+
+// A #rgb or #rrggbb colour's relative luminance, as WCAG measures contrast.
+const luminance = (hex) => {
+  const full = hex.length === 4 ? hex.replace(/\w/g, '$&$&') : hex;
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(full.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
 
 const mapColors = [
   'water',
