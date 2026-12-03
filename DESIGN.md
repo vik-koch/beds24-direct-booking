@@ -490,7 +490,11 @@ text button.
   rows are not cut off. The heading's season name and the button's label cross-fade over 0.2 s. With
   reduced motion the list changes at once, and so does a card that ends above the view, under the
   header included, so that what is read below it stays still: the browser keeps it in place. Firefox
-  does so only to the whole pixel and may leave it a pixel off, and we leave it so.
+  does so only to the whole pixel and may leave it a pixel off, and we leave it so. Firefox may also
+  show text a pixel off where something comes to rest, as a month after its slide or a page after
+  its fade: layout runs in fractions of a pixel (line heights, pictures' sides, centring), and the
+  text is rounded to the screen's pixels once while it moves and again after. Whole pixels in the
+  styles would not prevent it at a display scaling of 125% or 150%, so we leave it so too (#294).
 
 ### Booking bar
 
