@@ -349,8 +349,9 @@ const shownMonths = new InjectionToken('booking panel months', {
                         {{ texts.panel.book }}
                       </button>
                     }
-                    @if (blocked()) {
-                      <!-- The bar and its cross are not there on a desktop. -->
+                    @if (stay.price === null) {
+                      <!-- The bar and its cross are not there on a desktop. A group the
+                       apartment cannot take changes instead. -->
                       <button type="button" class="text-button below-button" (click)="clear()">
                         {{ texts.weeks.clear }}
                       </button>

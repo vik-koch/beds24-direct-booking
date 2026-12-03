@@ -390,9 +390,9 @@ downwards, so it reads as lying on the page rather than floating.
   in line with the column and the ring may reach past it; below 22.5rem the label is at label size,
   so it keeps one line. Used above the list to reach the other season ("Nächste Saison: Sommer 2027
   →"). Centred 0.5rem below a card's wide button, without an arrow, for the way aside from it: the
-  booking panel's "Clear the chosen week" and the booking step's "Back to Lärche", the step's only
-  way back to its apartment, which follows the text where there is no summary. An apartment's page
-  has none: the header's Apartments menu leads to the others.
+  booking panel's "Clear the chosen week", for a chosen week booked since, and the booking step's
+  "Back to Lärche", the step's only way back to its apartment, which follows the text where there is
+  no summary. An apartment's page has none: the header's Apartments menu leads to the others.
 
 ### Cards / Containers
 

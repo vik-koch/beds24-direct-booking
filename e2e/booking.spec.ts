@@ -1052,6 +1052,8 @@ test('an apartment too small says why and does not book', async ({ page }) => {
   await week.click();
   const outcome = panel(page).locator('.outcome:visible');
   await expect(outcome.getByRole('button', { name: 'Weiter zur Buchung' })).toBeDisabled();
+  // The group changes, not the week: nothing offers to clear it.
+  await expect(outcome.getByRole('button', { name: 'Gewählte Woche aufheben' })).toHaveCount(0);
   // The chosen week, blocked, stays chosen after a click and after Enter on it.
   await week.click();
   await expect(week).toHaveAttribute('aria-selected', 'true');
