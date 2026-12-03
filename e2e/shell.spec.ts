@@ -282,6 +282,39 @@ test('a language change keeps the place and the chosen week, and focuses the lan
   }
 });
 
+// A section's padding and the gap between cards keep their pixels, though the section and the
+// cards are taller in English (#294).
+test('a language change from a padding or a gap keeps what is below it to the pixel', async ({
+  page,
+}, { project }) => {
+  await page.goto('/de');
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  const widths = project.use.isMobile ? [project.use.viewport!.width] : [1280, 400];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    // The header's edge 8 px above the apartments' heading, in its section's padding, then above
+    // the last card, in the gap before it.
+    for (const [from, to, lang, below] of [
+      ['Sprache: Deutsch', 'English', 'en-GB', page.locator('section:has(> app-teasers) > h2')],
+      ['Language: English', 'Deutsch', 'de-AT', page.locator('.teaser').last()],
+    ] as const) {
+      // Twice: over the hero at the page's top the header is taller.
+      for (let round = 0; round < 2; round++)
+        await below.evaluate((element) => {
+          const edge = document.querySelector('app-header')!.getBoundingClientRect().bottom;
+          scrollBy({ top: element.getBoundingClientRect().top - 8 - edge, behavior: 'instant' });
+        });
+      // WebKit scrolls by whole pixels only.
+      await expect.poll(async () => Math.abs((await fromEdge(below)) - 8)).toBeLessThan(1);
+      const before = await fromEdge(below);
+      await toLanguage(page, from, to);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await settled(page);
+      expect(Math.abs((await fromEdge(below)) - before), `${width} to ${to}`).toBeLessThan(0.5);
+    }
+  }
+});
+
 // The place is found by the element's place in <main>, on every page. Half as far down as the
 // page goes, so that the page's end cannot hide a place that was not put back.
 test('a language change keeps the place on a page besides the home page', async ({ page }, {

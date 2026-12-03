@@ -490,7 +490,11 @@ text button.
   rows are not cut off. The heading's season name and the button's label cross-fade over 0.2 s. With
   reduced motion the list changes at once, and so does a card that ends above the view, under the
   header included, so that what is read below it stays still: the browser keeps it in place. Firefox
-  does so only to the whole pixel and may leave it a pixel off, and we leave it so.
+  does so only to the whole pixel and may leave it a pixel off, and we leave it so. Firefox may also
+  show text a pixel off where something comes to rest, as a month after its slide or a page after
+  its fade: layout runs in fractions of a pixel (line heights, pictures' sides, centring), and the
+  text is rounded to the screen's pixels once while it moves and again after. Whole pixels in the
+  styles would not prevent it at a display scaling of 125% or 150%, so we leave it so too (#294).
 
 ### Booking bar
 
@@ -599,8 +603,9 @@ an entry that can be followed. It is a menu, not a pill, so that the two switche
 apart.
 
 A change of language keeps the visitor's place: the element at the header's lower edge stays there,
-as far scrolled past as before, however long the other language's texts are. A chosen week stays
-chosen, and the focus is on the language entry, or the menu button where the header is folded.
+as far scrolled past as before, however long the other language's texts are. Where the edge is in a
+padding or a gap, the element below it keeps its distance to the pixel. A chosen week stays chosen,
+and the focus is on the language entry, or the menu button where the header is folded.
 
 ## Do's and Don'ts
 
