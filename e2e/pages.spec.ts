@@ -106,6 +106,7 @@ test('a question the address names is open, below the header, also when the addr
 test("the company page's picture is converted, fits a phone, and is credited", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/en/about');
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
   const picture = page.getByRole('img', { name: /^Saalbach in summer/ });
   await picture.scrollIntoViewIfNeeded();
   await expect
@@ -129,6 +130,7 @@ test("the company page's picture is converted, fits a phone, and is credited", a
 test("the partner's logo keeps its set width and leads to the partner", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/en/about');
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
   const link = page.getByRole('link', { name: 'Skischule Musterberg' });
   await expect(link).toHaveAttribute('href', 'https://example.com/');
   const logo = link.getByRole('img');
@@ -187,6 +189,8 @@ test("the FAQ's groups and its note open with an icon the heading's name leaves 
     ],
   ]) {
     await page.goto(path);
+    // Hydration sets the text anew, replacing the server's nodes: a detached icon has no colour.
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
     const heading = page.getByRole('heading', { level: 2, name, exact: true });
     await expect(heading).toHaveAttribute('id', id);
     await expect(heading.locator('svg.icon[aria-hidden="true"]')).toBeVisible();
