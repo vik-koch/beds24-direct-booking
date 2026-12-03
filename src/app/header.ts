@@ -361,7 +361,8 @@ export class Header {
     }
     const box = element.getBoundingClientRect();
     const top = box.top + past * box.height - above - edge;
-    this.document.defaultView!.scrollBy({ top, behavior: 'instant' });
+    // WebKit cuts a scroll's fraction off, which moves the page by up to a pixel.
+    this.document.defaultView!.scrollBy({ top: Math.round(top), behavior: 'instant' });
   }
 }
 

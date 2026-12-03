@@ -304,7 +304,8 @@ test('a language change from a padding or a gap keeps what is below it to the pi
           const edge = document.querySelector('app-header')!.getBoundingClientRect().bottom;
           scrollBy({ top: element.getBoundingClientRect().top - 8 - edge, behavior: 'instant' });
         });
-      await expect.poll(() => fromEdge(below)).toBeCloseTo(8, 0);
+      // WebKit scrolls by whole pixels only.
+      await expect.poll(async () => Math.abs((await fromEdge(below)) - 8)).toBeLessThan(1);
       const before = await fromEdge(below);
       await toLanguage(page, from, to);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
