@@ -170,10 +170,11 @@ export async function convertPreview(dir, file, name, out, url, cache) {
   mkdirSync(cache, { recursive: true });
   mkdirSync(out, { recursive: true });
   const { bytes } = await read(dir, file, cache);
+  const key = digest(bytes);
   let converted = 0;
   const urls = [];
   for (const height of [630, 1200, 900]) {
-    const kept = join(cache, `${digest(bytes)}-preview-1200x${height}-attention-q${quality}.jpg`);
+    const kept = join(cache, `${key}-preview-1200x${height}-attention-q${quality}.jpg`);
     if (!existsSync(kept)) {
       await place(kept, (part) =>
         sharp(bytes)
