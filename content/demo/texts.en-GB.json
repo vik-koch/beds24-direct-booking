@@ -319,7 +319,7 @@
       "payment": "Paid by card"
     },
     "terms": {
-      "text": "Booking means you accept the {link}.",
+      "text": "Booking means you accept the {link}. You then pay on Stripe's payment page.",
       "link": {
         "text": "rental terms",
         "href": "/en/terms"

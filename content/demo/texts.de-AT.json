@@ -322,7 +322,7 @@
       "payment": "Kartenzahlung"
     },
     "terms": {
-      "text": "Mit der Buchung akzeptieren Sie die {link}.",
+      "text": "Mit der Buchung akzeptieren Sie die {link}. Bezahlt wird danach auf der Zahlungsseite von Stripe.",
       "link": {
         "text": "Mietbedingungen",
         "href": "/de/agb"
