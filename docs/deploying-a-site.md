@@ -62,7 +62,7 @@ All in the environment `site` (Settings, Environments).
 | Secret | `BEDS24_REFRESH_TOKEN` | The Beds24 refresh token, which an invite code from Beds24's control panel gives once at `GET /authentication/setup` (header `code`). The site takes its access tokens from it. The invite code needs the scopes `read:inventory` and `read:properties` for the listings and `write:bookings`, `write:bookings-personal` and `write:bookings-financial` for the booking step, and Beds24's IP allowlist limited to the machine's address, as the token can change any booking (ADR 18). A refresh token lives while it is used within 30 days, so a site stopped for longer needs a new one. Not needed while `SIM_IMAGE` is set. It must not contain a `$`: Compose reads the settings file and would take it for a variable. |
 | Secret | `STRIPE_KEY` | The Stripe account's restricted key, with write access to Checkout Sessions and nothing else (ADR 18); the booking step creates a session with it, on which the guest pays. A test key (`rk_test_…`) takes no real payments, so a site under test books with it until Stripe has approved the account. Not needed while `SIM_IMAGE` is set: the site then pays on the simulator's checkout page. Like the token, it must not contain a `$`. |
 | Secret | `SITE_PASSWORD` | Optional. The site then answers only with this password, under any user name, as a site under test should. It holds only letters, digits, `-` and `_`, or the run stops before it deploys, and it needs release `0.2.0` or later. The deployment's check then expects 401 without it and 200 with it. |
-| Secret | `SMTP_URL` | Optional, with `ALERT_TO`: the sending service's SMTP address with its user and send-only key, as "Alerts to the host" below describes. Like the token, it must not contain a `$`. |
+| Secret | `SMTP_URL` | Optional, with `ALERT_TO`: the SMTP address with a login that opens no guest mail, as "Alerts to the host" below describes. Like the token, it must not contain a `$`. |
 | Variable | `DEPLOY_HOST` | The machine's address or name, as SSH reaches it. |
 | Variable | `DEPLOY_KNOWN_HOSTS` | The output of `ssh-keyscan` from step 5, for the same address or name as `DEPLOY_HOST`. |
 | Variable | `APP_DOMAIN` | The site's host name, the one `url` in the content's `site.json` names. |
@@ -118,30 +118,50 @@ branch belongs to the workflow: a commit added to it by hand is gone after the n
 
 ## Alerts to the host
 
-Some failures leave the site up while booking stops or a booking needs settling by hand: Beds24
-refuses the refresh token, a property's booking closes, or a booking gets lost between Beds24 and
-Stripe. The server logs them, and with `SMTP_URL` and `ALERT_TO` set it also mails them to the host
-([ADR 22](adr/0022-alerts-to-the-host-by-e-mail.md)). A mail names the room, the stay or the
-booking's ID and what to do, never guest data, and is in English.
+Some failures leave the site up while booking stops, a page loses its weeks or prices, or a booking
+needs settling by hand. The server logs them, and with `SMTP_URL` and `ALERT_TO` set it also mails
+them to the host ([ADR 22](adr/0022-alerts-to-the-host-by-e-mail.md)). A mail names the room, the
+stay or the booking's ID, Stripe's payment ID and amount where a payment is concerned, and what to
+do, never guest data, and is in English.
 
-1. **Take a sending service** with an SMTP send-only key, never a mailbox's password: a mailbox
-   holds guest mail, and its password usually opens webmail too. The mail comes from `alerts@` the
-   host name of the site's `url`, an address that needs no mailbox.
-2. **Add the DNS records** the service gives for that host name, usually SPF, DKIM and DMARC, so
-   that it may send for it. A name that already sends mail keeps one SPF record, with the service
-   added to it.
-3. **Set the secret `SMTP_URL`** to `smtps://<user>:<key>@<host>:465`, the service's SMTP user, key
-   and host name, with a character such as `@` or `/` in the user or key written percent-encoded
-   (`%40`, `%2F`), and the variable `ALERT_TO` to the host's address. Then deploy.
-4. **Name the service in the site's privacy policy** as a processor: a booking's ID in a mail can be
-   traced to its guest.
+1. **Take an SMTP login that opens no guest mail:** a mailbox of its own for the alerts, for example
+   at the provider the business's mail is with, or a sending service's send-only key. Never the
+   login of a mailbox that guests write to.
+2. **Make sure the provider may send for the sender's domain.** The sender is the login where it is
+   an address, as a mailbox's is, and otherwise `alerts@` the host name of the site's `url`. A
+   mailbox at the business's provider usually needs nothing more; a sending service gives DNS
+   records, usually SPF, DKIM and DMARC. A name that already sends mail keeps one SPF record, with
+   the service added to it.
+3. **Set the secret `SMTP_URL`** to `smtps://<login>:<password>@<host>:465`, with a character such
+   as `@` or `/` in the login or password written percent-encoded (`%40`, `%2F`), and the variable
+   `ALERT_TO` to the host's address. Then deploy.
+4. **Check the site's privacy policy:** a booking's ID in a mail can be traced to its guest, so a
+   provider the policy does not name yet is named there as a processor.
 
-A failure that stands, such as a closed booking, is mailed when it begins, when its causes change
-and when it ends; a single event is mailed once, however often the log repeats it. After a restart a
-failure that still stands is mailed again. A mail that cannot be sent is logged as such and not
-tried again. Closing booking before going live, as
-[setting up booking](setting-up-booking.md#going-live) describes, sends the first mail: the check
-that alerts arrive.
+Closing booking before going live, as [setting up booking](setting-up-booking.md#going-live)
+describes, sends the first mail: the check that alerts arrive.
+
+**Every alert,** as the mail's subject begins. A failure the site can see end is mailed and logged
+when it begins, when its message changes and when it ends; the error at hand is in the mail's text.
+One the site cannot follow, as it reads no booking, is mailed and logged once. A restart tells a
+failure that still stands once more. A mail that cannot be sent is logged as such and not tried
+again.
+
+<!-- prettier-ignore -->
+| The mail begins | It ends with | What to do |
+|---|---|---|
+| Beds24 refuses the site's refresh token | Beds24 takes the site's refresh token again | Nothing can be booked: set a new `BEDS24_REFRESH_TOKEN` (see the table above) and deploy. |
+| Property 1: … booking closed, one line per cause | Property 1: booking open again | Change the Beds24 setting it names ([setting up booking](setting-up-booking.md)), or word the guest field in the site's texts. |
+| Beds24 has no room 2 for an apartment | Beds24 has room 2 for the apartment again | The site offers none of the apartment's weeks: correct `roomId` in the apartment's file, or the room in Beds24. |
+| The booking page multiplier of an apartment in Beds24 is unreadable | … is read again | Its page shows no prices: write it in Beds24 as `*` and a number, such as `*0.9`, or leave it empty. |
+| Booking 3 is paid in Stripe, payment `pi_…`, but the payment is not recorded in Beds24 | Booking 3's payment is recorded in Beds24 now | Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile; the timer tries every five minutes for a day. Where the room is on no page, record the payment in Beds24 by hand. |
+| Booking 3's payment is still not recorded in Beds24, and the timer stops trying | — | Record the payment in Beds24 by hand, or refund the guest in Stripe. |
+| Booking 4 is not paid, and the timer cannot cancel it in Beds24 | Booking 4 is cancelled now, and its week free | The timer tries every five minutes for a day. |
+| Booking 4 is still held without a payment, and the timer stops trying | — | Cancel it in Beds24. |
+| Booking 5 is confirmed in Beds24, but its session in Stripe is not marked | Booking 5's session in Stripe is marked as recorded now | The timer marks it and has Beds24 send the confirmation. Where the mail says its mark may be lost: if the session has the metadata `recorded`, send the confirmation from Beds24. |
+| The booking step for room 2 from a date: Beds24 did not answer … | — | If Beds24 has a new booking of that stay without a payment, cancel it. |
+| Booking 6 is held without a checkout | — | Cancel it in Beds24. |
+| Beds24 answered … to the confirmation of booking 7 | — | Send its confirmation from Beds24. |
 
 ## The machine afterwards
 

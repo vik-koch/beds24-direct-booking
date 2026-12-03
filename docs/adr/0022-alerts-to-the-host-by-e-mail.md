@@ -5,68 +5,79 @@ failures to the host through the server's log only.
 
 ## Context
 
-Some failures leave the site up while booking stops or a booking needs settling by hand, so the
-external uptime check that watches a site does not see them, and the host found them only by reading
-the server's log:
+Some failures leave the site up while booking stops, a page loses its weeks or prices, or a booking
+needs settling by hand, so the external uptime check that watches a site does not see them. The host
+found them only by reading the server's log, where some were repeated on every refresh, every run of
+the timer or every page:
 
 - **The refresh token can no longer be renewed:** the site serves its cached listings, but nothing
   can be booked until it has a new token.
 - **A property's booking is closed** by a booking question the site cannot ask or by Beds24 booking
   rules that ask for other than the full payment the site takes (ADR 19).
-- **ADR 18's decision 6:** a lost answer from Beds24 or Stripe, a mark that may be lost, a
-  confirmation not sent, a paid booking whose room has no page.
+- **An apartment's room or its booking page multiplier** cannot be read: the site offers none of its
+  weeks, or no prices.
+- **ADR 18's decision 6:** a lost answer from Beds24 or Stripe, a payment Beds24 does not record, a
+  hold the timer cannot free, a mark that may be lost, a confirmation not sent.
 
 The host must learn of each without guest data leaving the server, at a few dozen bookings a year.
 
 ## Decision
 
 1. **The server mails the host over SMTP,** with `nodemailer`, imported by server code only.
-2. **Two settings,** both or none: `SMTP_URL`, a sending service's SMTP address with its user and
-   key, and `ALERT_TO`, the host's address. The sender is `alerts@` the host name of the site's
-   `url`. Without them the site logs as before and mails nothing, as the demo, development and the
-   tests do.
-3. **The credential is a send-only key** of a sending service, never a mailbox's password: a mailbox
-   holds guest mail, and its password usually opens webmail and IMAP too. The sender is an address
-   without a mailbox, on a domain the service signs for.
+2. **Two settings,** both or none: `SMTP_URL`, an SMTP address with its login, and `ALERT_TO`, the
+   host's address. The sender is the login where it is an address, as a mailbox's is, and otherwise
+   `alerts@` the host name of the site's `url`. Without the settings the site logs and mails nothing
+   more, as the demo, development and the tests do.
+3. **The login opens no guest mail:** a mailbox of its own for the alerts, or a sending service's
+   send-only key, never the login of a mailbox that guests write to. Leaked, either lets someone
+   send as the site's domain, and reads no guest's mail.
 4. **A mail says what the log says,** in English, not translated: the room, the stay or the
-   booking's ID, and what to do. No guest data.
-5. **An event is mailed once** (decision 6's cases), however often the log repeats it, as the timer
-   does every five minutes. **A failure that stands is mailed when it begins, when its causes change
-   and when it ends:** the token Beds24 refuses, and each property's closed booking, checked on
-   every refresh. Beds24 failing, as a 5xx or no answer, is not news of the token.
-6. **What was mailed is kept in memory.** A restart mails a failure that still stands once more. A
+   booking's ID, Stripe's payment ID and amount where a payment is concerned, and what to do. No
+   guest data, and not the Checkout session's ID, which opens the confirmation page.
+5. **A failure the site can see end stands under a key** and is logged and mailed when it begins,
+   when its message changes and when it ends: the refused refresh token, a property's closed
+   booking, an apartment's room or multiplier, a payment Beds24 has not recorded, a hold the timer
+   has not freed, a mark not written. The error at hand is told with it, and is no change of its
+   own. **A failure the site cannot follow,** as it reads no booking, is logged and mailed once,
+   saying what to do: a lost answer to a new booking, a hold left without a checkout, a confirmation
+   not sent, and the timer giving up on a payment or a hold in the last half hour of its day of
+   tries.
+6. **What was told is kept in memory.** A restart tells a failure that still stands once more. A
    mail that cannot be sent is logged and not tried again.
+7. **Every alert has its row** in the table of `docs/deploying-a-site.md`, "Alerts to the host",
+   changed with it in the same pull request.
 
 ## Options
 
 <!-- prettier-ignore -->
 | Option | For | Against | Result |
 |---|---|---|---|
-| E-mail over SMTP | Reaches the host where they already work; names the booking and what to do. | A dependency, a sending service and its credential on the server; the service sees what it sends. | Chosen. |
+| E-mail over SMTP | Reaches the host where they already work; names the booking and what to do. | A dependency and a credential on the server; the mail provider sees what it sends. | Chosen. |
 | A status address the uptime check watches | No new secret or service: the check is already there. | Says only that something is wrong; someone must then read the log for the booking. An event, such as a confirmation not sent, has no state to answer for. | Rejected. |
 | A webhook to a push service | One URL, no dependency. | A second place the host must watch, and the URL is a secret too. | Rejected. |
 | A flag on the booking in Beds24, mailed by an auto action | The host's own templates and mailbox. | Untried, and it cannot report a token that no longer renews, since the site then cannot write to Beds24. | Rejected. |
-| A mailbox's own SMTP login | No new service. | Its password opens the mailbox with its guest mail; some hosts offer no send-only password. | Rejected. |
 
 ## What this rests on
 
-- **Verified by the unit tests:** each trigger mails as decided, driven by the simulator where it
-  has the failure: the refused refresh token, the closed property, the booking step's lost answer
-  and hold without a checkout, the timer's confirmation not sent, mark that may be lost and room
-  without a page. Mail goes to a spy on `nodemailer`'s `sendMail`.
+- **Verified by the unit tests:** each alert begins, stands, changes and ends as decided, driven by
+  the simulator where it has the failure, and the sender follows the login. Mail goes to a spy on
+  `nodemailer`'s `sendMail`.
 - **Verified on the built server** (2026-12-03): with the simulator and `SMTP_URL` on a closed port,
   the demo's closed property makes one try at the first page, logged as not sent, and none at the
   next page.
-- **Not tried:** a real sending service. The guide's going-live steps close booking first, which
-  sends the first mail: that is the check that it arrives.
+- **Verified with `nodemailer`:** a percent-encoded login in `SMTP_URL` is decoded, such as
+  `alerts%40example.com` to `alerts@example.com`.
+- **Not tried:** a real mail provider. The guide's going-live steps close booking first, which sends
+  the first mail: that is the check that it arrives.
 
 ## Consequences
 
-- **The sending service is a processor** of the site: a booking ID can be traced to a guest, so the
-  site's privacy policy names it.
-- **The sender's domain needs DNS records** for the service to sign and send for it.
+- **The mail provider processes the alerts:** a booking ID can be traced to a guest. A provider that
+  already handles the business's mail adds no new processor; another one is named in the site's
+  privacy policy.
+- **The sender's domain needs the provider's DNS records** where they are not set already.
+- **The log is quieter:** a standing failure is logged when it begins, changes and ends, not on
+  every refresh, run or page. An optional question left out and a room's guest limits ignored are
+  still logged on every refresh, as they change nothing for a guest.
 - **The host's notice of a new booking stays a Beds24 setting,** so that it covers every channel; it
   should fire on the paid booking, not on the hold the site makes before payment.
-- **A failure that outlasts the timer's day of tries is not mailed:** a payment Beds24 keeps
-  refusing, as for a booking deleted during payment, is logged on each run until the session is a
-  day old.
