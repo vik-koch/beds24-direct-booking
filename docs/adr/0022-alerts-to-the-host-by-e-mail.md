@@ -83,5 +83,9 @@ The host must learn of each without guest data leaving the server, at a few doze
 - **The log is quieter:** a standing failure is logged when it begins, changes and ends, not on
   every refresh, run or page. An optional question left out and a room's guest limits ignored are
   still logged on every refresh, as they change nothing for a guest.
+- **A session the timer cannot reach in its last half hour is not handed over,** as when the server
+  or Stripe is down throughout it after a day of failed tries. Accepted as a risk: where Beds24
+  refused the payment the host had its alert already, and a later return of the guest's writes
+  nothing and shows the payment as arriving.
 - **The host's notice of a new booking stays a Beds24 setting,** so that it covers every channel; it
   should fire on the paid booking, not on the hold the site makes before payment.

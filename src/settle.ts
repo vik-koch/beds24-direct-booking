@@ -57,9 +57,10 @@ export async function settle() {
         paymentAlert(
           session,
           booking,
-          'and the timer has stopped trying to settle it: check it in Beds24. Where the invoice ' +
-            'lacks this payment, record it there by hand or refund the guest in Stripe; where it ' +
-            'holds it twice, remove one; where the confirmation was not sent, send it from Beds24',
+          'and the timer has stopped trying to settle it. To keep the stay, make sure in Beds24 ' +
+            'that the booking is confirmed, holds this payment once on its invoice, and has had ' +
+            'its confirmation sent. To give it up, refund the guest in Stripe and cancel the ' +
+            'booking in Beds24',
         );
       else
         alertState(

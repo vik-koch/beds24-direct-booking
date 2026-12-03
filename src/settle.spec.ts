@@ -214,9 +214,10 @@ describe('the timer that settles payments', () => {
         'in Beds24 that it is cancelled, and cancel it if not',
       expect.stringMatching(
         `^Booking ${paid.booking} is paid in Stripe, payment pi_\\w+ of 1290 EUR, and the timer ` +
-          'has stopped trying to settle it: check it in Beds24. Where the invoice lacks this ' +
-          'payment, record it there by hand or refund the guest in Stripe; where it holds it ' +
-          'twice, remove one; where the confirmation was not sent, send it from Beds24$',
+          'has stopped trying to settle it. To keep the stay, make sure in Beds24 that the ' +
+          'booking is confirmed, holds this payment once on its invoice, and has had its ' +
+          'confirmation sent. To give it up, refund the guest in Stripe and cancel the booking ' +
+          'in Beds24$',
       ),
     ]);
     // So that no try of the timer's crosses what the host does.
@@ -246,9 +247,7 @@ describe('the timer that settles payments', () => {
     await settle();
     expect(saved(booking).status).toBe('confirmed');
     expect(saved(booking).notified).toBe(0);
-    expect(told(booking).at(-1)).toContain(
-      'where the confirmation was not sent, send it from Beds24',
-    );
+    expect(told(booking).at(-1)).toContain('and has had its confirmation sent');
   });
 
   it('does not tell of a hold Beds24 cancelled while Stripe refuses its mark', async () => {
