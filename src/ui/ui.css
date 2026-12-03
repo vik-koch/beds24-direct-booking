@@ -325,8 +325,8 @@
   }
 
   /* Firefox's picker button, which a page can neither hide nor restyle, in place of the icon: its
-     centre 0.8em in from its end, as the icon's is 1.625rem in. */
-  @supports not selector(::-webkit-calendar-picker-indicator) {
+     centre 0.8em in from its end, as the icon's is 1.625rem in. The query holds in Firefox only. */
+  @supports (-moz-appearance: none) {
     &:has(> :is([type='date'], [type='time'])) > ng-icon {
       display: none;
     }
