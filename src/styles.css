@@ -1563,6 +1563,8 @@
       grid-template-columns: var(--row-icon) 1fr;
       column-gap: var(--row-gap);
       padding: 1rem var(--row-padding);
+      /* As far from what follows as a heading would stand. */
+      margin-bottom: 1.25rem;
       border: 0;
       border-radius: var(--radius-card);
 

@@ -403,7 +403,8 @@ downwards, so it reads as lying on the page rather than floating.
 - **Internal Padding:** the hero card 1.5rem 1.25rem on a phone, 2.25rem 2.5rem from 48rem up; a
   side card 1.5rem, 1.5rem 1rem below 30rem.
 - **A content page's note** (a quote that opens with an icon) is a sheet like the questions': white,
-  no shadow, 1rem 1.25rem inside, its icon in soft ink beside the text.
+  no shadow, 1rem 1.25rem inside, its icon in soft ink beside the text, and 1.25rem below it, as far
+  as a heading would stand.
 
 ### Season switch
 
