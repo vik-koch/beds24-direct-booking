@@ -37,6 +37,9 @@ const formed = field.extend({ invalid: text });
 // A page of one message: its heading and its text.
 const message = z.strictObject({ title: text, text });
 
+// What a search result and a link's preview say of a page.
+const description = text.refine((value) => letters(value) <= 160, 'at most 160 characters');
+
 const unique = <T>(list: T[], key: (item: T) => unknown) =>
   new Set(list.map(key)).size === list.length;
 
@@ -161,13 +164,23 @@ const map = z
 // site.json's map's.
 export const pageMapSchema = z.strictObject({ title: z.record(z.string(), text), places });
 
+// A season's hero photo, with its alternative text in each of the site's languages by tag.
+const hero = picture.extend({ alt: z.record(z.string(), text) });
+
+// The lines a content page's file opens with, between --- lines: its address part and its
+// description, which every page the header, the footer or a fold links to needs.
+export const pageHeadSchema = z.strictObject({
+  path: segment,
+  description: description.optional(),
+});
+
 // With two seasons each starts on its day and lasts until the other starts; a single season
 // covers the year and has no start.
 const seasons = z
   .strictObject(
     {
-      winter: z.strictObject({ start: day.optional(), hero: picture, icon: svg }).optional(),
-      summer: z.strictObject({ start: day.optional(), hero: picture, icon: svg }).optional(),
+      winter: z.strictObject({ start: day.optional(), hero, icon: svg }).optional(),
+      summer: z.strictObject({ start: day.optional(), hero, icon: svg }).optional(),
     },
     {
       error: (issue) =>
@@ -211,6 +224,13 @@ const pageKeys = z
     ),
   )
   .refine((list) => unique(list, (key) => key), 'a page is listed twice');
+
+const links = z
+  .array(z.union([segment, z.strictObject({ page: segment, link: z.record(z.string(), text) })]))
+  .refine(
+    (list) => unique(list, (entry) => (typeof entry === 'string' ? entry : entry.page)),
+    'a page is listed twice',
+  );
 
 // The limits docs/content.md lists, each with its reason there.
 export const siteSchema = z.strictObject({
@@ -300,15 +320,12 @@ export const siteSchema = z.strictObject({
     .array(picture.required({ credit: true }))
     .refine((list) => unique(list, (entry) => entry.file), 'a picture is listed twice')
     .optional(),
-  // The content pages, each with a file per language in pages/, its address and its link text in
-  // the texts; the header's links after its own, in their order, to content pages; and the
-  // footer's links in their order: content pages or the picture credits.
+  // The content pages, each with a file per language in pages/; the header's links after its own,
+  // in their order, to content pages; and the footer's links in their order: content pages or the
+  // picture credits. A link says its page's title, or its own text in a language it gives one.
   pages: pageKeys,
-  header: z
-    .array(segment)
-    .max(2, 'at most two pages')
-    .refine((list) => unique(list, (key) => key), 'a page is listed twice'),
-  footer: z.array(segment).refine((list) => unique(list, (key) => key), 'a page is listed twice'),
+  header: links.max(2, 'at most two pages'),
+  footer: links,
 });
 
 // An apartment's floor plan: an SVG drawing in pictures/, its alternative text in each of the
@@ -385,15 +402,6 @@ export const apartmentSchema = z.strictObject({
 });
 
 export const textsSchema = z.strictObject({
-  // And one for each content page by its key; the content script checks the keys.
-  paths: z
-    .strictObject({ apartments: segment, book: segment, confirmation: segment, credits: segment })
-    .catchall(segment),
-  anchors: z.strictObject({
-    weeks: anchor,
-    apartments: anchor,
-    location: anchor,
-  }),
   skip: text,
   notice: z
     .strictObject({
@@ -403,35 +411,26 @@ export const textsSchema = z.strictObject({
     .optional(),
   nav: z.strictObject({
     label: text,
-    weeks: text,
-    apartments: text,
     allApartments: text,
-    location: text,
     language: text,
     menu: text,
     close: text,
   }),
   // The names of the seasons site.json lists, and no other; the content script checks it.
   seasons: z.strictObject({ label: text, winter: text.optional(), summer: text.optional() }),
-  home: z.strictObject({ title: text }),
-  // What a search result and a link's preview say of a page, by its key, an apartment's own
-  // page's as <slug>/<key>; every indexed page but an apartment's, whose headline Beds24 holds.
-  descriptions: z.record(
-    z.string(),
-    text.refine((value) => letters(value) <= 160, 'at most 160 characters'),
-  ),
+  // The application's pages: each one's title, its address part and what a search result says of
+  // it, as far as it has them. An apartment's description is the headline Beds24 holds.
+  home: z.strictObject({ title: text, description }),
   hero: z.strictObject({
-    // The photo's alternative text per season.
-    winter: text.optional(),
-    summer: text.optional(),
     lead: text,
     // The text of each feature site.json lists, by its key; the content script checks the keys.
     features: z.record(segment, text),
     button: text,
   }),
-  // Each page's name in a link, and a content page's too, by its key.
-  pages: z.strictObject({ book: text, confirmation: text, credits: text }).catchall(text),
   credits: z.strictObject({
+    title: text,
+    path: segment,
+    description,
     lead: text,
     author: text,
     licence: text,
@@ -441,7 +440,10 @@ export const textsSchema = z.strictObject({
   }),
   // The free-weeks list. {season}, {count}, {amount}, {guests} and {price} are filled in by the
   // page.
+  // The home page's sections: each one's heading, also its link in the header, and its anchor.
   weeks: z.strictObject({
+    title: text,
+    anchor,
     week: text,
     guests: z.strictObject({ one: text, other: text }),
     size: z.strictObject({ shown: text, spoken: text }),
@@ -469,8 +471,10 @@ export const textsSchema = z.strictObject({
     tax: z.strictObject({ night: text, stay: text }),
     clear: text,
   }),
+  apartments: z.strictObject({ title: text, anchor }),
   // The apartment page. {count}, {from}, {until} and {number} are filled in by the page.
   apartment: z.strictObject({
+    path: segment,
     guests: z.strictObject({ one: text, other: text }),
     bedrooms: z.strictObject({ one: text, other: text }),
     more: text,
@@ -530,10 +534,13 @@ export const textsSchema = z.strictObject({
     codes: z.record(text, text),
     rooms: z.record(text, text),
   }),
-  // The map's wording: the panel's, and MapLibre's own (its title, controls and the hints shown
-  // when a scroll or one finger would move the map).
+  // The map's wording: the location section's heading and anchor, which the header links to too,
+  // the panel's, and MapLibre's own (its title, controls and the hints shown when a scroll or one
+  // finger would move the map).
   map: z
     .strictObject({
+      title: text,
+      anchor,
       label: text,
       from: text,
       more: text,
@@ -548,6 +555,8 @@ export const textsSchema = z.strictObject({
   // The booking step: the stay and the booking form. {apartment}, {count}, {question} and {link}
   // are filled in by the page.
   book: z.strictObject({
+    title: text,
+    path: segment,
     children: z.strictObject({ one: text, other: text }),
     babies: z.strictObject({ one: text, other: text }),
     // A stay the step cannot book, each a heading and a text: an address of no bookable week, a
@@ -614,6 +623,8 @@ export const textsSchema = z.strictObject({
   // in Beds24, which the server retries on a reload; an address that proves no paid booking; and
   // Stripe out of reach. Below the stay, the amount paid and Beds24's {number} of the booking.
   confirmation: z.strictObject({
+    title: text,
+    path: segment,
     confirmed: message,
     pending: message,
     unknown: message,
@@ -628,12 +639,18 @@ export const textsSchema = z.strictObject({
 
 export type Texts = z.infer<typeof textsSchema>;
 
-// A language as the application uses it: its tag, its address prefix, its own name, and its
-// address parts from its texts file.
-export type Language = { tag: string; code: string; name: string } & Pick<
-  Texts,
-  'paths' | 'anchors'
->;
+// A language as the application uses it: its tag, its address prefix, its own name,
+// each page's address part by its key (an apartment's own page's as <slug>/<key>; apartments for
+// an apartment's), and the text of each link the header and the footer show.
+export type Language = { tag: string; code: string; name: string } & {
+  paths: Record<string, string> & {
+    apartments: string;
+    book: string;
+    confirmation: string;
+    credits: string;
+  };
+  links: Record<string, string>;
+};
 // A converted picture: its alternative text by address prefix, the size of its widest file, and
 // each file by its width, narrowest first.
 export interface Picture {
@@ -650,6 +667,7 @@ type Seasons = z.infer<typeof siteSchema>['seasons'];
 // A season's hero photo as converted files, its centre crop of 3:4 too unless it is that narrow,
 // its link preview's address, and its credit.
 export type Hero = Files & {
+  alt: Record<string, string>;
   portrait?: Files;
   preview: string;
   credit?: NonNullable<Seasons['winter']>['hero']['credit'];
@@ -679,9 +697,11 @@ export interface Place {
   winter?: Record<string, string>;
   summer?: Record<string, string>;
 }
-// A content page as the page shows it: its title, the rest of its file as HTML, and its map.
+// A content page as the page shows it: its title and description, the rest of its file as HTML,
+// and its map.
 export interface ContentPage {
   title: string;
+  description?: string;
   html: string;
   map?: { title: string; places: Place[] };
 }
@@ -719,8 +739,11 @@ export interface Lift {
 }
 export type Site = Omit<
   z.infer<typeof siteSchema>,
-  'languages' | 'apartments' | 'seasons' | 'map'
+  'languages' | 'apartments' | 'seasons' | 'map' | 'header' | 'footer'
 > & {
+  // The pages the header and the footer link to, by their keys.
+  header: string[];
+  footer: string[];
   // The tiles' address, /map/tiles/<build>, by the Protomaps build they were cut from, and the
   // theme's font file, in which the map writes its labels.
   map?: Omit<Map, 'places'> & { tiles: string; font: string };

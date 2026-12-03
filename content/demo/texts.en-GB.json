@@ -1,33 +1,11 @@
 {
-  "paths": {
-    "apartments": "apartments",
-    "book": "book",
-    "confirmation": "booking-confirmation",
-    "faq": "faq",
-    "about": "about",
-    "imprint": "imprint",
-    "privacy": "privacy",
-    "terms": "terms",
-    "credits": "picture-credits",
-    "parking": "parking",
-    "arrival": "getting-here",
-    "guide": "guide"
-  },
-  "anchors": {
-    "weeks": "free-weeks",
-    "apartments": "apartments",
-    "location": "location"
-  },
   "skip": "Skip to the content",
   "notice": {
     "text": "Demo: Firn & Farn is invented. The houses and prices do not exist."
   },
   "nav": {
     "label": "Main menu",
-    "weeks": "Free weeks",
-    "apartments": "Apartments",
     "allApartments": "All at a glance",
-    "location": "Location",
     "language": "Language",
     "menu": "Menu",
     "close": "Close"
@@ -38,22 +16,10 @@
     "summer": "Summer"
   },
   "home": {
-    "title": "Holiday apartments in the middle of Saalbach"
-  },
-  "descriptions": {
-    "home": "Three holiday apartments for 2 to 6 guests in the centre of Saalbach, let by the week from Saturday to Saturday and booked directly with the hosts.",
-    "about": "Who lets the apartments: Firn & Farn, two houses in Saalbach rebuilt in wood from the region, with three apartments named after their woods.",
-    "faq": "Answers before and during your stay in Saalbach: booking and payment, arrival and keys, the apartment, departure and getting here.",
-    "parking": "Where to park in Saalbach: the parking spaces of our houses, and the car parks in the village centre and at the Schattberg gondola.",
-    "imprint": "The legal details of Firn & Farn Appartements GmbH in Saalbach: address, contact and company register.",
-    "privacy": "Which data this website and your booking use, who receives them and what rights you have.",
-    "terms": "The rental terms for our holiday apartments in Saalbach: booking, payment, cancellation, arrival and the house rules.",
-    "credits": "Who took the photos this website shows, under which licence, and what was changed in them.",
-    "zirbe/arrival": "How to get to Zirbe in Saalbach by car, train and bus, where to park and where the ski room is."
+    "title": "Holiday apartments in the middle of Saalbach",
+    "description": "Three holiday apartments for 2 to 6 guests in the centre of Saalbach, let by the week from Saturday to Saturday and booked directly with the hosts."
   },
   "hero": {
-    "winter": "A view from the piste into the snowy Glemm valley, with mist lying over it.",
-    "summer": "A view over an alpine meadow and spruces to the green slopes above Saalbach.",
     "lead": "Three holiday apartments in the village centre, booked directly with the hosts.",
     "features": {
       "guests": "For 2, 4 or 6 guests",
@@ -62,20 +28,10 @@
     },
     "button": "See the free weeks"
   },
-  "pages": {
-    "book": "Book",
-    "confirmation": "Booking confirmation",
-    "faq": "FAQ",
-    "about": "About us",
-    "imprint": "Imprint",
-    "privacy": "Privacy",
-    "terms": "Rental terms",
-    "credits": "Picture credits",
-    "parking": "Parking",
-    "arrival": "Getting here",
-    "guide": "Apartment guide"
-  },
   "credits": {
+    "title": "Picture credits",
+    "path": "picture-credits",
+    "description": "Who took the photos this website shows, under which licence, and what was changed in them.",
     "lead": "The photographs on this site and whom they are owed to.",
     "author": "By",
     "licence": "Licence",
@@ -86,6 +42,8 @@
     }
   },
   "weeks": {
+    "title": "Free weeks",
+    "anchor": "free-weeks",
     "week": "Week",
     "guests": {
       "one": "{count} guest",
@@ -117,7 +75,12 @@
     },
     "clear": "Clear the chosen week"
   },
+  "apartments": {
+    "title": "Apartments",
+    "anchor": "apartments"
+  },
   "apartment": {
+    "path": "apartments",
     "guests": {
       "one": "Up to {count} guest",
       "other": "Up to {count} guests"
@@ -228,6 +191,8 @@
     }
   },
   "map": {
+    "title": "Location",
+    "anchor": "location",
     "label": "Map of Saalbach",
     "from": "Routes from",
     "more": "More places",
@@ -243,6 +208,8 @@
     }
   },
   "book": {
+    "title": "Book",
+    "path": "book",
     "children": {
       "one": "{count} child",
       "other": "{count} children"
@@ -372,6 +339,8 @@
     "submit": "Book and pay"
   },
   "confirmation": {
+    "title": "Booking confirmation",
+    "path": "booking-confirmation",
     "confirmed": {
       "title": "Your booking is confirmed",
       "text": "Thank you. Your payment has arrived, and the week is yours. On a real website the booking confirmation would now be on its way by e-mail; this demo sends none, and its booking is simulated."

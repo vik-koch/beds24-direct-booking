@@ -63,7 +63,7 @@ const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: 
       <!-- The seasons' names, and the button's labels, lie over each other: the heading and the
            button keep the size of the longer one, so nothing below moves on a change. -->
       <h2 class="headline" tabindex="-1">
-        {{ texts.nav.weeks }}&ngsp;
+        {{ texts.weeks.title }}&ngsp;
         @if (weeks()?.seasons?.[0]?.years) {
           <span class="weeks-season stack">
             @for (season of weeks()!.seasons; track season.name) {
@@ -123,7 +123,7 @@ const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: 
             [softDisabled]="false"
             rowWrap="nowrap"
             colWrap="nowrap"
-            [attr.aria-label]="texts.nav.weeks"
+            [attr.aria-label]="texts.weeks.title"
             [style.--columns]="weeks.apartments.length + 1"
           >
             <div class="weeks-row weeks-columns" role="row" aria-rowindex="1">
@@ -605,7 +605,7 @@ export class FreeWeeksList implements OnInit {
     const [first, second] = this.weeks()!.seasons;
     const to = this.season.current() === first.name ? second : first;
     this.direction = to === second ? 1 : -1;
-    this.announced.set(`${this.texts.nav.weeks} ${this.dated(to)}`);
+    this.announced.set(`${this.texts.weeks.title} ${this.dated(to)}`);
     this.season.switch(to.name);
   }
 

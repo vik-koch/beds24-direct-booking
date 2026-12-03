@@ -1,3 +1,10 @@
+---
+path: parken
+description:
+  'Wo Sie in Saalbach parken: die Stellplätze unserer Häuser und die Parkplätze im Ortszentrum und
+  an der Gondel Schattberg X-Press.'
+---
+
 # Parken
 
 > :info: Firn & Farn ist erfunden: Diese Seite ist eine Demo, und die Stellplätze an den Häusern

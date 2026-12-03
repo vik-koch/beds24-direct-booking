@@ -20,6 +20,7 @@ import {
   fixedPages,
   inBox,
   lucideName,
+  pageHeadSchema,
   pageMapSchema,
   prefix,
   seasonNames,
@@ -159,13 +160,49 @@ export function readNote(fail, markdown) {
   return template.innerHTML.trim();
 }
 
-// A content page from its Markdown: the title of the one # heading it opens with, the rest as HTML
-// of the elements the page styles, and the files of its pictures. The file is the deployment's
-// own, so what the page would not style is refused rather than dropped. A ## heading gets an id
-// from its text, and a link to an id on the page leads to it at the page's path.
-export function readPage(file, markdown, path) {
+// The lines a page's file opens with, between --- lines, in the simplest YAML: key: value, a long
+// value wrapped onto indented lines, and in single or double quotes where YAML needs them.
+function readHead(fail, markdown) {
+  const [, block, body] = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)/) ?? [];
+  if (block === undefined) throw fail('starts with its path and description between --- lines');
+  const head = {};
+  let key;
+  for (const line of block.split(/\r?\n/)) {
+    const [, name, value = ''] = line.match(/^([a-z]+):(?: +(.*))?$/) ?? [];
+    if (name) head[(key = name)] = value;
+    else if (key && /^\s+\S/.test(line)) head[key] += ` ${line.trim()}`;
+    else if (line.trim()) throw fail(`has "${line}" between its --- lines: give key: value`);
+  }
+  for (const [name, value] of Object.entries(head)) {
+    const text = value.trim();
+    if (text.startsWith("'")) {
+      if (!/^'.+'$/.test(text)) throw fail(`${name}: not a text in single quotes`);
+      head[name] = text.slice(1, -1).replaceAll("''", "'");
+    } else if (text.startsWith('"'))
+      try {
+        head[name] = JSON.parse(text);
+      } catch {
+        throw fail(`${name}: not a text in double quotes`);
+      }
+    else if (/: | #/.test(text)) throw fail(`${name}: put it in quotes, as YAML needs`);
+    else head[name] = text;
+  }
+  const result = pageHeadSchema.safeParse(head);
+  if (!result.success)
+    throw fail(result.error.issues.map((i) => [...i.path, i.message].join(': ')).join('\n  '));
+  return { head: result.data, body };
+}
+
+// A content page from its Markdown: its path and description from the lines it opens with, the
+// title of the one # heading after them, the rest as HTML of the elements the page styles, and the
+// files of its pictures. The file is the deployment's own, so what the page would not style is
+// refused rather than dropped. A ## heading gets an id from its text, and a link to an id on the
+// page leads to it at the page's address, its path below base.
+export function readPage(file, markdown, base) {
   const fail = (reason) => new Error(`${file}\n  ${reason}`);
-  const tokens = marked.lexer(markdown);
+  const { head, body: rest } = readHead(fail, markdown);
+  const path = `${base}/${head.path}`;
+  const tokens = marked.lexer(rest);
   // A note to the page's editors, also one above the title, stays in its file.
   const note = (token) => token.type === 'html' && token.raw.trimStart().startsWith('<!--');
   const first = tokens.find((token) => token.type !== 'space' && !note(token));
@@ -295,7 +332,7 @@ export function readPage(file, markdown, path) {
     file: img.getAttribute('src'),
     ...(img.hasAttribute('width') && { width: Number(img.getAttribute('width')) }),
   }));
-  return { title: text, html: template.innerHTML.trim(), pictures };
+  return { ...head, title: text, html: template.innerHTML.trim(), pictures };
 }
 
 // With a map every apartment has its point inside the box; without one none has a point.
@@ -454,16 +491,18 @@ export function readContent(dir) {
   const texts = Object.fromEntries(
     site.languages.map((tag) => [prefix(tag), read(`texts.${tag}.json`, textsSchema)]),
   );
-  // The texts name exactly the seasons site.json lists, in the switch and in the hero.
+  // The texts name exactly the seasons site.json lists, and each hero is described in every
+  // language.
   for (const tag of site.languages)
-    for (const part of ['seasons', 'hero'])
-      for (const name of seasonNames) {
-        const has = texts[prefix(tag)][part][name] !== undefined;
-        if (has !== listed.includes(name))
-          throw new Error(
-            `${join(dir, `texts.${tag}.json`)}\n  ${part}.${name}: ${has ? 'a season site.json does not list' : 'missing'}`,
-          );
-      }
+    for (const name of seasonNames) {
+      const has = texts[prefix(tag)].seasons[name] !== undefined;
+      if (has !== listed.includes(name))
+        throw new Error(
+          `${join(dir, `texts.${tag}.json`)}\n  seasons.${name}: ${has ? 'a season site.json does not list' : 'missing'}`,
+        );
+    }
+  for (const name of listed)
+    inLanguages(join(dir, 'site.json'), `seasons.${name}.hero.alt`, site.seasons[name].hero.alt);
   // A picture's season is one site.json lists, and each season's gallery has as many pictures,
   // so that a change of season changes neither the mosaic nor the count.
   for (const { slug, pictures } of apartments) {
@@ -563,14 +602,19 @@ export function readContent(dir) {
       throw new Error(
         `${join(dir, `texts.${tag}.json`)}\n  map: ${site.map ? 'missing' : 'no map in site.json'}`,
       );
-  // Each content page has its address, its link text and its file in every language, and the
-  // header and the footer link only to pages the site has, the footer not to the header's.
+  // The header and the footer link only to pages the site has, the footer not to the header's, and
+  // a link's own text is in a language the site has.
+  const keyOf = (entry) => entry.page ?? entry;
   for (const part of ['header', 'footer'])
-    site[part].forEach((key, index) => {
+    site[part].forEach((entry, index) => {
+      const key = keyOf(entry);
       const fault =
         !site.pages.includes(key) && !(part === 'footer' && key === 'credits')
           ? 'is not a page'
-          : part === 'footer' && site.header.includes(key) && 'is in the header too';
+          : part === 'footer' && site.header.some((other) => keyOf(other) === key)
+            ? 'is in the header too'
+            : Object.keys(entry.link ?? {}).find((tag) => !site.languages.includes(tag)) &&
+              'has a link text in a language site.json does not list';
       if (fault) throw new Error(`${join(dir, 'site.json')}\n  ${part}.${index}: ${key} ${fault}`);
     });
   // A key is a site page's or the apartments' pages', not both.
@@ -582,38 +626,43 @@ export function readContent(dir) {
     });
   }
   const listings = listingsOf(site, apartments);
-  const pageKeys = new Set(listings.flatMap((listing) => listing.keys));
-  const below = ['book', ...listings.slice(1).flatMap((listing) => listing.keys)];
   const pages = {};
+  const addresses = {};
+  const links = {};
   for (const tag of site.languages) {
-    const file = join(dir, `texts.${tag}.json`);
-    const { paths } = texts[prefix(tag)];
-    for (const part of ['paths', 'pages']) {
-      const named = texts[prefix(tag)][part];
-      for (const key of new Set([...pageKeys, ...Object.keys(named)]))
-        if (!fixedPages.includes(key) && (!pageKeys.has(key) || !Object.hasOwn(named, key)))
-          throw new Error(
-            `${file}\n  ${part}.${key}: ${pageKeys.has(key) ? 'missing' : 'a page neither site.json nor an apartment lists'}`,
-          );
-    }
-    // The booking step's address and the apartments' pages lie below an apartment's.
-    for (const level of [false, true]) {
-      const same = Object.entries(paths).filter(([key]) => below.includes(key) === level);
-      for (const [key, path] of same)
-        if (same.find((other) => other[1] === path)[0] !== key)
-          throw new Error(`${file}\n  paths.${key}: ${path} is another page's address too`);
-    }
-    pages[prefix(tag)] = Object.fromEntries(
+    const code = prefix(tag);
+    const { apartment, book, confirmation, credits } = texts[code];
+    addresses[code] = {
+      apartments: apartment.path,
+      book: book.path,
+      confirmation: confirmation.path,
+      credits: credits.path,
+    };
+    // No two pages at one level share an address: the site's, and each apartment's below it.
+    const texted = (key) => [join(dir, `texts.${tag}.json`), `${key}.path`];
+    const levels = {};
+    const claim = (slug, path, [file, at]) => {
+      const level = (levels[slug ?? ''] ??= new Map(slug ? [[book.path, texted('book')]] : []));
+      const other = level.get(path);
+      if (other)
+        throw new Error(`${file}\n  ${at}: ${path} is the address of ${other.join(' ')} too`);
+      level.set(path, [file, at]);
+    };
+    for (const key of ['apartment', 'confirmation', 'credits'])
+      claim(undefined, texts[code][key].path, texted(key));
+    pages[code] = Object.fromEntries(
       listings.flatMap(({ slug, folder, keys }) =>
         keys.map((key) => {
           const page = join(dir, folder, `${key}.${tag}.md`);
           if (!existsSync(page)) throw new Error(`${page}\n  (file): missing`);
-          const path = [prefix(tag), ...(slug ? [paths.apartments, slug] : []), paths[key]];
-          const read = readPage(page, readFileSync(page, 'utf8'), `/${path.join('/')}`);
+          const base = `/${[code, ...(slug ? [addresses[code].apartments, slug] : [])].join('/')}`;
+          const read = readPage(page, readFileSync(page, 'utf8'), base);
           for (const { file } of read.pictures)
             if (!existsSync(join(dir, file)))
               throw new Error(`${page}\n  shows ${file}, which does not exist`);
+          claim(slug, read.path, [page, 'path']);
           const id = slug ? `${slug}/${key}` : key;
+          addresses[code][id] = read.path;
           const map = maps.find(({ page }) => page === id);
           return [
             id,
@@ -621,6 +670,13 @@ export function readContent(dir) {
           ];
         }),
       ),
+    );
+    links[code] = Object.fromEntries(
+      [...site.header, ...site.footer].map((entry) => [
+        keyOf(entry),
+        entry.link?.[tag] ??
+          (keyOf(entry) === 'credits' ? credits.title : pages[code][keyOf(entry)].title),
+      ]),
     );
   }
   // A fold under "Good to know" is named in each language and holds what the accordion styles; a
@@ -644,11 +700,11 @@ export function readContent(dir) {
             '/',
           );
           const language = site.languages.find((other) => prefix(other) === code);
-          const paths = language && texts[code].paths;
+          const paths = language && addresses[code];
           if (!paths || top !== paths.apartments || part === undefined || part === paths.book)
             continue;
           const owner = apartments.find((other) => other.slug === slug);
-          const key = owner?.pages?.find((page) => paths[page] === part);
+          const key = owner?.pages?.find((page) => paths[`${slug}/${page}`] === part);
           if (!key || rest.length) throw fail(`links to ${href}, which is no apartment's page`);
           if (!owner.public.includes(key)) owner.public.push(key);
         }
@@ -689,26 +745,18 @@ export function readContent(dir) {
         `${join(dir, `texts.${tag}.json`)}\n  ${path.join('.')}: ${missing ? `missing, as texts.${first}.json has it` : `not in texts.${first}.json`}`,
       );
   }
-  // Every indexed page but an apartment's has a description, and each names a page.
+  // Every content page the header, the footer or a fold links to has a description; the home page
+  // and the picture credits always have one, an apartment's is the headline Beds24 holds.
   const indexed = [
-    'home',
-    ...new Set([...site.header, ...site.footer]),
+    ...[...site.header, ...site.footer].map(keyOf).filter((key) => key !== 'credits'),
     ...apartments.flatMap(({ slug, public: keys }) => keys.map((key) => `${slug}/${key}`)),
   ];
-  const described = [
-    ...indexed,
-    ...site.pages,
-    'credits',
-    ...apartments.flatMap(({ slug, pages = [] }) => pages.map((key) => `${slug}/${key}`)),
-  ];
-  for (const tag of site.languages) {
-    const { descriptions } = texts[prefix(tag)];
-    const fail = (key, reason) =>
-      new Error(`${join(dir, `texts.${tag}.json`)}\n  descriptions.${key}: ${reason}`);
-    for (const key of indexed) if (!descriptions[key]) throw fail(key, 'missing');
-    for (const key of Object.keys(descriptions))
-      if (!described.includes(key)) throw fail(key, 'not a page of the site');
-  }
+  for (const tag of site.languages)
+    for (const id of indexed)
+      if (!pages[prefix(tag)][id].description)
+        throw new Error(
+          `${join(dir, 'pages', `${id}.${tag}.md`)}\n  description: missing; a page a link of the header, the footer or a fold leads to needs one`,
+        );
   // Every change a credit lists is named in every language.
   const credits = [
     ...listed.map((name) => site.seasons[name].hero.credit),
@@ -738,10 +786,21 @@ export function readContent(dir) {
   const languages = site.languages.map((tag) => {
     const code = prefix(tag);
     const name = new Intl.DisplayNames([tag], { type: 'language' }).of(code);
-    const { paths, anchors } = texts[code];
-    return { tag, code, name: name[0].toLocaleUpperCase(tag) + name.slice(1), paths, anchors };
+    const capitalized = name[0].toLocaleUpperCase(tag) + name.slice(1);
+    return { tag, code, name: capitalized, paths: addresses[code], links: links[code] };
   });
-  return { site: { ...site, languages, apartments, ...(map && { map }) }, texts, pages };
+  return {
+    site: {
+      ...site,
+      header: site.header.map(keyOf),
+      footer: site.footer.map(keyOf),
+      languages,
+      apartments,
+      ...(map && { map }),
+    },
+    texts,
+    pages,
+  };
 }
 
 const mapColors = [
@@ -840,6 +899,9 @@ export async function writeContent(dir, out, cache) {
     cache,
   );
   let converted = apartmentFiles;
+  // Texts by address prefix, as the texts are.
+  const byPrefix = (texts) =>
+    Object.fromEntries(Object.entries(texts).map(([tag, text]) => [prefix(tag), text]));
   const heroOut = join(out, 'pictures', 'hero');
   const previewsAt = [join(out, 'pictures', 'previews'), '/pictures/previews', cache];
   const seasons = {};
@@ -850,7 +912,12 @@ export async function writeContent(dir, out, cache) {
     converted += preview.converted;
     seasons[name] = {
       ...season,
-      hero: { credit: season.hero.credit, ...files.hero, preview: preview.url },
+      hero: {
+        alt: byPrefix(season.hero.alt),
+        credit: season.hero.credit,
+        ...files.hero,
+        preview: preview.url,
+      },
     };
   }
   // Each apartment's preview in each season is its gallery's first picture then.
@@ -886,7 +953,7 @@ export async function writeContent(dir, out, cache) {
     converted += page.converted;
     shown[at] = page.picture;
   }
-  const withFiles = ({ title, html, map }, code) => {
+  const withFiles = ({ title, description, html, map }, code) => {
     const template = parse(html);
     for (const img of template.content.querySelectorAll('img')) {
       const sized = img.getAttribute('width');
@@ -908,14 +975,13 @@ export async function writeContent(dir, out, cache) {
     }
     return {
       title,
+      ...(description && { description }),
       html: template.innerHTML,
       ...(map && { map: { ...map, places: map.places.map((place) => marked(place, code)) } }),
     };
   };
-  // Texts by address prefix, as the texts are; the routes' points stay with the routes. A plan is
-  // served under a name that changes with it, as a converted picture is.
-  const byPrefix = (texts) =>
-    Object.fromEntries(Object.entries(texts).map(([tag, text]) => [prefix(tag), text]));
+  // The routes' points stay with the routes. A plan is served under a name that changes with it,
+  // as a converted picture is.
   // A place's texts: a page's in its page's language alone, site.json's in every language.
   const marked = ({ via, name, winter, summer, ...place }, code) => {
     const texts = (value) =>

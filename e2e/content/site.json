@@ -6,7 +6,11 @@
   "seasons": {
     "summer": {
       "hero": {
-        "file": "pictures/hero.svg"
+        "file": "pictures/hero.svg",
+        "alt": {
+          "it": "Una sfumatura dal sabbia al rosso.",
+          "nl-BE": "Een verloop van zand naar rood."
+        }
       },
       "icon": "pictures/icon.svg"
     }

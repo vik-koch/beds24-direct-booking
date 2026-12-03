@@ -21,14 +21,20 @@ import { readContent, readPage, waypoints, writeContent } from './content.mjs';
 const root = mkdtempSync(join(tmpdir(), 'content-test-'));
 after(() => rmSync(root, { recursive: true, force: true }));
 
-// A copy of the demo's content with files changed, each given by its name and then its change.
+// A copy of the demo's content with files changed, each given by its name and then its change: a
+// JSON file's value changed in place, a page's Markdown returned changed.
 function changed(...edits) {
   const dir = mkdtempSync(join(root, 'content-'));
   cpSync('content/demo', dir, { recursive: true });
   for (let i = 0; i < edits.length; i += 2) {
-    const value = JSON.parse(readFileSync(join(dir, edits[i]), 'utf8'));
+    const file = join(dir, edits[i]);
+    if (file.endsWith('.md')) {
+      writeFileSync(file, edits[i + 1](readFileSync(file, 'utf8')));
+      continue;
+    }
+    const value = JSON.parse(readFileSync(file, 'utf8'));
     edits[i + 1](value);
-    writeFileSync(join(dir, edits[i]), JSON.stringify(value));
+    writeFileSync(file, JSON.stringify(value));
   }
   return dir;
 }
@@ -52,8 +58,8 @@ test("the demo's questions have the same ids in both languages", () => {
 });
 
 test('a key missing in one language is named', () => {
-  const dir = changed('texts.en-GB.json', (texts) => delete texts.nav.weeks);
-  assert.throws(() => readContent(dir), /texts\.en-GB\.json\n {2}nav\.weeks/);
+  const dir = changed('texts.en-GB.json', (texts) => delete texts.nav.menu);
+  assert.throws(() => readContent(dir), /texts\.en-GB\.json\n {2}nav\.menu/);
 });
 
 test('a registration label without its number once is refused', () => {
@@ -97,10 +103,7 @@ test("a picture's season is one the site lists, and each season has as many pict
     apartment.pictures[0].season = 'winter';
   });
   assert.throws(() => readContent(winter), /zirbe\.json\n {2}pictures: 4 in winter, 2 in summer/);
-  const withoutWinter = (texts) => {
-    delete texts.seasons.winter;
-    delete texts.hero.winter;
-  };
+  const withoutWinter = (texts) => delete texts.seasons.winter;
   const single = changed(
     'site.json',
     (site) => {
@@ -284,8 +287,8 @@ test("a picture has its alternative text in exactly the site's languages", () =>
     /apartments\/zirbe\.json\n {2}pictures\.0\.alt\.en-GB: empty or only spaces/,
   );
   assert.throws(
-    () => readContent(changed('texts.en-GB.json', (texts) => (texts.nav.weeks = ''))),
-    /texts\.en-GB\.json\n {2}nav\.weeks: empty or only spaces/,
+    () => readContent(changed('texts.en-GB.json', (texts) => (texts.weeks.title = ''))),
+    /texts\.en-GB\.json\n {2}weeks\.title: empty or only spaces/,
   );
   assert.throws(
     () => readContent(changed('apartments/zirbe.json', (a) => (a.pictures = []))),
@@ -316,9 +319,11 @@ test('the generated site gives each picture its files and its texts by address p
   );
   assert.match(first.sources[0].url, /^\/pictures\/apartments\/zirbe-1-480\.[0-9a-f]{8}\.webp$/);
   assert.ok(existsSync(join(out, first.sources[0].url)));
-  // A season's hero, with its credit, in its files and its portrait crop's.
+  // A season's hero, with its texts by prefix and its credit, in its files and its portrait crop's.
   const { hero } = value.seasons.winter;
+  assert.deepEqual(Object.keys(hero.alt), ['de', 'en']);
   assert.deepEqual(Object.keys(hero), [
+    'alt',
     'credit',
     'width',
     'height',
@@ -556,8 +561,8 @@ test('the generated site gives a plan its own address, its viewBox and its texts
 test('an anchor the pages already use is refused', () => {
   for (const taken of ['top', 'booking', 'month-winter-0'])
     assert.throws(
-      () => readContent(changed('texts.en-GB.json', (texts) => (texts.anchors.location = taken))),
-      /anchors\.location/,
+      () => readContent(changed('texts.en-GB.json', (texts) => (texts.map.anchor = taken))),
+      /map\.anchor/,
     );
 });
 
@@ -607,8 +612,16 @@ test('the texts name exactly the seasons the site lists', () => {
     delete site.seasons.winter.start;
   });
   assert.throws(() => readContent(extra), /texts\.de-AT\.json\n {2}seasons\.summer: a season/);
-  const missing = changed('texts.en-GB.json', (texts) => delete texts.hero.summer);
-  assert.throws(() => readContent(missing), /texts\.en-GB\.json\n {2}hero\.summer: missing/);
+});
+
+test('each hero has its alternative text in every language the site lists', () => {
+  const missing = changed('site.json', (site) => delete site.seasons.summer.hero.alt['en-GB']);
+  assert.throws(
+    () => readContent(missing),
+    /site\.json\n {2}seasons\.summer\.hero\.alt\.en-GB: missing/,
+  );
+  const extra = changed('site.json', (site) => (site.seasons.winter.hero.alt.fr = 'Une vue'));
+  assert.throws(() => readContent(extra), /seasons\.winter\.hero\.alt\.fr: a language site\.json/);
 });
 
 test('a hero photo must exist', () => {
@@ -796,25 +809,23 @@ test("the site's address is https and its host alone", () => {
   assert.throws(() => readContent(changed('site.json', (site) => delete site.url)), /url/);
 });
 
-test('every indexed page but an apartment has a description, and each names a page', () => {
-  // In both languages, which must have the same keys.
-  const both = (change) => changed('texts.de-AT.json', change, 'texts.en-GB.json', change);
-  const fails = (change, message) =>
+test('every page a link of the header, the footer or a fold leads to has a description', () => {
+  const without = (file) =>
+    changed(file, (markdown) => markdown.replace(/^description:.*\n(  .*\n)*/m, ''));
+  for (const file of ['pages/faq.de-AT.md', 'pages/zirbe/arrival.en-GB.md'])
     assert.throws(
-      () => readContent(both(change)),
-      (error) => error.message.endsWith(`texts.de-AT.json\n  descriptions.${message}`),
+      () => readContent(without(file)),
+      new RegExp(`${file.replace('.', '\\.')}\n {2}description: missing`),
     );
-  for (const key of ['home', 'faq', 'credits', 'zirbe/arrival'])
-    fails((texts) => delete texts.descriptions[key], `${key}: missing`);
-  fails((texts) => (texts.descriptions.zirbe = 'An apartment'), 'zirbe: not a page of the site');
-  assert.throws(
-    () => readContent(both((texts) => (texts.descriptions.faq = 'x'.repeat(161)))),
-    /descriptions\.faq: at most 160 characters/,
-  );
-  // An unlisted page may have one.
-  assert.doesNotThrow(() =>
-    readContent(both((texts) => (texts.descriptions['zirbe/guide'] = 'A'))),
-  );
+  // An unlisted page needs none, and the home page and the credits always have one.
+  assert.equal(readContent('content/demo').pages.en['zirbe/guide'].description, undefined);
+  for (const key of ['home', 'credits'])
+    assert.throws(
+      () => readContent(changed('texts.en-GB.json', (texts) => delete texts[key].description)),
+      new RegExp(`texts\\.en-GB\\.json\n {2}${key}\\.description`),
+    );
+  const long = changed('texts.en-GB.json', (texts) => (texts.home.description = 'x'.repeat(161)));
+  assert.throws(() => readContent(long), /home\.description: at most 160 characters/);
 });
 
 test('the footer shows the parts of the contact it names, each one the contact gives', () => {
@@ -979,10 +990,7 @@ test('a place is named in every language, with texts for listed seasons only', (
   // The texts files named the places before 0.6.0.
   const old = bothTexts((texts) => (texts.map.places = { schattberg: { name: 'Schattberg' } }));
   assert.throws(() => readContent(old), /texts\.de-AT\.json\n {2}map: Unrecognized key: "places"/);
-  const withoutWinter = (texts) => {
-    delete texts.seasons.winter;
-    delete texts.hero.winter;
-  };
+  const withoutWinter = (texts) => delete texts.seasons.winter;
   const single = changed(
     'site.json',
     (site) => {
@@ -1220,24 +1228,50 @@ test('the lifts go into a module of their own, for the map alone', async () => {
   );
 });
 
-test('a content page needs its file, its address and its link text in every language', () => {
+test('a content page needs its file in every language, and a page site.json does not list none', () => {
   const noFile = changed('site.json', () => undefined);
   rmSync(join(noFile, 'pages', 'faq.en-GB.md'));
   assert.throws(() => readContent(noFile), /pages\/faq\.en-GB\.md\n {2}\(file\): missing/);
-  for (const part of ['paths', 'pages']) {
-    const dir = changed('texts.de-AT.json', (texts) => delete texts[part].imprint);
-    assert.throws(
-      () => readContent(dir),
-      new RegExp(`texts\\.de-AT\\.json\\n {2}${part}\\.imprint: missing`),
-    );
-  }
   const unlisted = changed('site.json', (site) => {
-    site.pages = site.pages.filter((key) => key !== 'about');
-    site.header = site.header.filter((key) => key !== 'about');
+    site.pages = site.pages.filter((key) => key !== 'imprint');
+    site.footer = site.footer.filter((key) => key !== 'imprint');
   });
-  assert.throws(
-    () => readContent(unlisted),
-    /texts\.de-AT\.json\n {2}paths\.about: a page neither site\.json nor an apartment lists/,
+  assert.throws(() => readContent(unlisted), /imprint\.de-AT\.md\n {2}\(file\): not a page/);
+});
+
+test("a page's file opens with its path and description, in the YAML that prettier writes", () => {
+  const head = (lines) =>
+    changed('pages/faq.en-GB.md', (markdown) => markdown.replace(/^---\n[^]*?\n---\n/, lines));
+  const read = (lines) => readContent(head(lines)).pages.en.faq;
+  assert.equal(
+    read("---\npath: faq\ndescription:\n  'Answers: it''s all\n  here.'\n---\n").description,
+    "Answers: it's all here.",
+  );
+  assert.equal(
+    read('---\npath: faq\ndescription: "Answers: here"\n---\n').description,
+    'Answers: here',
+  );
+  const refused = [
+    ['', /starts with its path and description between --- lines/],
+    ['---\ndescription: Answers\n---\n', /path: Invalid input/],
+    ['---\npath: faq\ndescription: Answers: all\n---\n', /description: put it in quotes/],
+    ['---\npath: faq\ndescription: "Answers\n---\n', /description: not a text in double quotes/],
+    ['---\npath: faq\nAnswers\n---\n', /has "Answers" between its --- lines/],
+    ['---\npath: faq\ntitle: FAQ\n---\n', /Unrecognized key: "title"/],
+    ['---\npath: Faq\n---\n', /path: Invalid string/],
+  ];
+  for (const [lines, message] of refused)
+    assert.throws(() => read(lines), new RegExp(`faq\\.en-GB\\.md\n {2}${message.source}`), lines);
+});
+
+test("a link says its page's title, or its own text in a language that gives one", () => {
+  const { site } = readContent('content/demo');
+  assert.deepEqual(site.header, ['about', 'faq']);
+  const [de, en] = site.languages;
+  assert.deepEqual([de.links.about, de.links.faq, de.links.terms], ['Über uns', 'FAQ', 'AGB']);
+  assert.deepEqual(
+    [en.links.faq, en.links.terms, en.links.credits],
+    ['FAQ', 'Rental terms', 'Picture credits'],
   );
 });
 
@@ -1305,17 +1339,22 @@ test("a file in an apartment's pages folder that it does not list is refused, as
   );
 });
 
+const pathed = (file, path) =>
+  changed(file, (markdown) => markdown.replace(/^path: .*$/m, `path: ${path}`));
+
 test("an apartment's page has an address of its own below the apartment's", () => {
-  const book = changed('texts.en-GB.json', (texts) => (texts.paths.guide = 'book'));
+  const guide = 'pages/zirbe/guide.en-GB.md';
   assert.throws(
-    () => readContent(book),
-    /texts\.en-GB\.json\n {2}paths\.(book|guide): book is another/,
+    () => readContent(pathed(guide, 'book')),
+    /guide\.en-GB\.md\n {2}path: book is the address of \S*texts\.en-GB\.json book\.path too/,
   );
-  const pages = changed('texts.en-GB.json', (texts) => (texts.paths.guide = 'getting-here'));
-  assert.throws(() => readContent(pages), /paths\.(arrival|guide): getting-here is another/);
+  assert.throws(
+    () => readContent(pathed(guide, 'getting-here')),
+    /guide\.en-GB\.md\n {2}path: getting-here is the address of \S*arrival\.en-GB\.md path too/,
+  );
   // A site page's address lies one level higher.
-  const site = changed('texts.en-GB.json', (texts) => (texts.paths.guide = 'faq'));
-  assert.equal(readContent(site).pages.en['zirbe/guide'].title, 'Your guide to Zirbe');
+  const site = readContent(pathed(guide, 'faq'));
+  assert.equal(site.site.languages[1].paths['zirbe/guide'], 'faq');
 });
 
 test('the header and the footer link only to pages, and a page key is not one of the fixed pages', () => {
@@ -1325,6 +1364,11 @@ test('the header and the footer link only to pages, and a page key is not one of
   assert.throws(() => readContent(header), /site\.json\n {2}header\.1: credits is not a page/);
   const both = changed('site.json', (site) => site.footer.push('faq'));
   assert.throws(() => readContent(both), /site\.json\n {2}footer\.5: faq is in the header too/);
+  const french = changed('site.json', (site) => (site.header[1].link.fr = 'FAQ'));
+  assert.throws(
+    () => readContent(french),
+    /header\.1: faq has a link text in a language site\.json does not list/,
+  );
   for (const key of ['credits', 'home', 'apartment']) {
     const fixed = changed('site.json', (site) => site.pages.push(key));
     assert.throws(() => readContent(fixed), /site\.json\n {2}pages\.6: taken by a page/, key);
@@ -1332,12 +1376,23 @@ test('the header and the footer link only to pages, and a page key is not one of
 });
 
 test('two pages may not share an address', () => {
-  const dir = changed('texts.en-GB.json', (texts) => (texts.paths.terms = 'privacy'));
   assert.throws(
-    () => readContent(dir),
-    /texts\.en-GB\.json\n {2}paths\.(privacy|terms): privacy is another/,
+    () => readContent(pathed('pages/terms.en-GB.md', 'privacy')),
+    /terms\.en-GB\.md\n {2}path: privacy is the address of \S*privacy\.en-GB\.md path too/,
+  );
+  assert.throws(
+    () => readContent(pathed('pages/about.en-GB.md', 'picture-credits')),
+    /about\.en-GB\.md\n {2}path: picture-credits is the address of \S*texts\.en-GB\.json credits\.path/,
+  );
+  const texts = changed('texts.en-GB.json', (texts) => (texts.credits.path = 'apartments'));
+  assert.throws(
+    () => readContent(texts),
+    /texts\.en-GB\.json\n {2}credits\.path: apartments is the address of \S*texts\.en-GB\.json apartment\.path too/,
   );
 });
+
+// A page's Markdown after the lines a page's file opens with.
+const headed = (markdown, path = 'faq') => `---\npath: ${path}\n---\n\n${markdown}`;
 
 test('a content page opens with its title and holds only what a page shows', () => {
   const refused = [
@@ -1406,7 +1461,7 @@ test('a content page opens with its title and holds only what a page shows', () 
   ];
   for (const [markdown, reason] of refused)
     assert.throws(
-      () => readPage('page.md', markdown, '/en/faq'),
+      () => readPage('page.md', headed(markdown), '/en'),
       new RegExp(`page\\.md\\n {2}.*${reason.source}`),
       markdown,
     );
@@ -1415,7 +1470,10 @@ test('a content page opens with its title and holds only what a page shows', () 
 test("a content page's title is its heading, and its tables scroll in a frame", () => {
   const page = readPage(
     'page.md',
-    '# Our *terms*\n\nSee [the FAQ](/en/faq) or [mail us](mailto:a@b.example).\n\n| A | B |\n|---|--:|\n| 1 | 2 |\n\n<details id="arrival">\n<summary>When?</summary>\n\nFrom 4 pm.\n\n</details>\n',
+    headed(
+      '# Our *terms*\n\nSee [the FAQ](/en/faq) or [mail us](mailto:a@b.example).\n\n| A | B |\n|---|--:|\n| 1 | 2 |\n\n<details id="arrival">\n<summary>When?</summary>\n\nFrom 4 pm.\n\n</details>\n',
+    ),
+    '/en',
   );
   assert.equal(page.title, 'Our terms');
   assert.match(page.html, /^<p>See <a href="\/en\/faq">the FAQ<\/a>/);
@@ -1432,8 +1490,11 @@ test("a content page's title is its heading, and its tables scroll in a frame", 
 test("a page's comments stay in its file, also one above the title", () => {
   const page = readPage(
     'page.md',
-    '<!-- TODO: the title -->\n\n# Terms\n\n<!--\nA note\nover lines\n-->\n\nText <!-- inline --> here.\n\n<details id="keys">\n<summary>Keys?<!-- ask --></summary>\n\n<!-- in an answer -->\n\nBy the door.\n\n</details>\n',
-    '/en/terms',
+    headed(
+      '<!-- TODO: the title -->\n\n# Terms\n\n<!--\nA note\nover lines\n-->\n\nText <!-- inline --> here.\n\n<details id="keys">\n<summary>Keys?<!-- ask --></summary>\n\n<!-- in an answer -->\n\nBy the door.\n\n</details>\n',
+      'terms',
+    ),
+    '/en',
   );
   assert.equal(page.title, 'Terms');
   assert.doesNotMatch(page.html, /<!--|-->|TODO|note|inline|ask|answer/);
@@ -1443,8 +1504,11 @@ test("a page's comments stay in its file, also one above the title", () => {
 test("a page's ## headings take an id from their text, and a link to an id leads to it at the page's path", () => {
   const page = readPage(
     'page.md',
-    '# FAQ\n\n- [Über die Anreise](#uber-die-anreise)\n- [Keys](#keys)\n\n## Über die Anreise\n\n### Straße\n\n<details id="keys">\n<summary>Keys?</summary>\n\nBy the door.\n\n</details>\n',
-    '/de/fragen',
+    headed(
+      '# FAQ\n\n- [Über die Anreise](#uber-die-anreise)\n- [Keys](#keys)\n\n## Über die Anreise\n\n### Straße\n\n<details id="keys">\n<summary>Keys?</summary>\n\nBy the door.\n\n</details>\n',
+      'fragen',
+    ),
+    '/de',
   );
   assert.match(page.html, /<a href="\/de\/fragen#uber-die-anreise">Über die Anreise<\/a>/);
   assert.match(page.html, /<a href="\/de\/fragen#keys">Keys<\/a>/);
@@ -1455,8 +1519,11 @@ test("a page's ## headings take an id from their text, and a link to an id leads
 test("a page's heading, question and quote may open with an icon, which leaves the id as it was", () => {
   const page = readPage(
     'page.md',
-    '# FAQ\n\n> :info: Made up.\n>\n> Twice.\n\n## :key-round: Über die *Anreise*\n\n### :flame: Heat\n\n#### :flame: Stays\n\nText :flame: here.\n\n> Quote :flame: here.\n\n<details id="keys">\n<summary>:door-open: Keys?</summary>\n\nBy the door.\n\n</details>\n',
-    '/de/fragen',
+    headed(
+      '# FAQ\n\n> :info: Made up.\n>\n> Twice.\n\n## :key-round: Über die *Anreise*\n\n### :flame: Heat\n\n#### :flame: Stays\n\nText :flame: here.\n\n> Quote :flame: here.\n\n<details id="keys">\n<summary>:door-open: Keys?</summary>\n\nBy the door.\n\n</details>\n',
+      'fragen',
+    ),
+    '/de',
   );
   const icon = '<svg [^>]*class="icon" aria-hidden="true">(?:<(?!/svg)[^>]+>)+</svg>';
   assert.match(page.html, new RegExp(`^<blockquote class="note">\\n${icon}<p>Made up\\.</p>`));
@@ -1468,7 +1535,7 @@ test("a page's heading, question and quote may open with an icon, which leaves t
   assert.match(page.html, new RegExp(`<summary>${icon}<span>Keys\\?</span></summary>`));
   assert.match(page.html, /<h4>:flame: Stays<\/h4>\n<p>Text :flame: here\.<\/p>\n<blockquote>/);
   assert.throws(
-    () => readPage('page.md', '# FAQ\n\n## :heat: Heat', '/de/fragen'),
+    () => readPage('page.md', headed('# FAQ\n\n## :heat: Heat', 'fragen'), '/de'),
     /page\.md\n {2}has the icon :heat:, which Lucide lacks/,
   );
 });
@@ -1476,8 +1543,11 @@ test("a page's heading, question and quote may open with an icon, which leaves t
 test("a page's picture may have a width and a link", () => {
   const page = readPage(
     'page.md',
-    '# Partners\n\n<img src="pictures/logo.webp" alt="Glemmtal mountain school" width="160">\n\n[![The village](pictures/village.webp)](https://village.example)\n\n<details id="logo">\n<summary>Logo?</summary>\n\n<a href="/en"><img src="pictures/logo.webp" alt="Home" width="48"></a>\n\n</details>\n',
-    '/en/partners',
+    headed(
+      '# Partners\n\n<img src="pictures/logo.webp" alt="Glemmtal mountain school" width="160">\n\n[![The village](pictures/village.webp)](https://village.example)\n\n<details id="logo">\n<summary>Logo?</summary>\n\n<a href="/en"><img src="pictures/logo.webp" alt="Home" width="48"></a>\n\n</details>\n',
+      'partners',
+    ),
+    '/en',
   );
   assert.match(page.html, /^<p><img src="pictures\/logo\.webp" alt="[^"]+" width="160"><\/p>/);
   assert.match(page.html, /<p><a href="https:\/\/village\.example"><img [^>]+><\/a><\/p>/);
@@ -1490,7 +1560,10 @@ test("a page's picture may have a width and a link", () => {
 
 test("a page's picture exists, and a credit is for a picture a page shows", () => {
   const missing = changed('site.json', () => undefined);
-  writeFileSync(join(missing, 'pages/faq.en-GB.md'), '# FAQ\n\n![A bed](pictures/bed.webp)\n');
+  writeFileSync(
+    join(missing, 'pages/faq.en-GB.md'),
+    headed('# FAQ\n\n![A bed](pictures/bed.webp)\n'),
+  );
   assert.throws(
     () => readContent(missing),
     /faq\.en-GB\.md\n {2}shows pictures\/bed\.webp, which does not exist/,
@@ -1519,10 +1592,12 @@ test("a page's picture exists, and a credit is for a picture a page shows", () =
 });
 
 test("a page's picture is converted, and the page names its files wherever it shows it", async () => {
-  const dir = changed('site.json', () => undefined);
-  writeFileSync(
-    join(dir, 'pages/faq.en-GB.md'),
-    '# FAQ\n\n![The village](pictures/saalbach-summer.webp)\n\n![Again](pictures/saalbach-summer.webp)\n',
+  // The page's body, after the lines it opens with.
+  const dir = changed('pages/faq.en-GB.md', (markdown) =>
+    markdown.replace(
+      /\n# [^]*/,
+      '\n# FAQ\n\n![The village](pictures/saalbach-summer.webp)\n\n![Again](pictures/saalbach-summer.webp)\n',
+    ),
   );
   const out = mkdtempSync(join(root, 'generated-'));
   await writeContent(dir, out, cache);
@@ -1541,10 +1616,12 @@ test("a page's picture is converted, and the page names its files wherever it sh
 });
 
 test("a page's picture at a set width is converted at it and twice it, and shown at it", async () => {
-  const dir = changed('site.json', () => undefined);
-  writeFileSync(
-    join(dir, 'pages/faq.en-GB.md'),
-    '# FAQ\n\n![The village](pictures/saalbach-summer.webp)\n\n<img src="pictures/saalbach-summer.webp" alt="Small" width="300">\n',
+  // The page's body, after the lines it opens with.
+  const dir = changed('pages/faq.en-GB.md', (markdown) =>
+    markdown.replace(
+      /\n# [^]*/,
+      '\n# FAQ\n\n![The village](pictures/saalbach-summer.webp)\n\n<img src="pictures/saalbach-summer.webp" alt="Small" width="300">\n',
+    ),
   );
   const out = mkdtempSync(join(root, 'generated-'));
   await writeContent(dir, out, cache);

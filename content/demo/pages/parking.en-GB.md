@@ -1,3 +1,10 @@
+---
+path: parking
+description:
+  'Where to park in Saalbach: the parking spaces of our houses, and the car parks in the village
+  centre and at the Schattberg gondola.'
+---
+
 # Parking
 
 > :info: Firn & Farn is made up: this page is a demo, and the parking spaces at the houses are

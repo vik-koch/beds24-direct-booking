@@ -11,14 +11,10 @@ export const LANGUAGE = new InjectionToken<Language>('language');
 export type Page = 'home' | 'apartment' | 'notFound' | 'book' | 'confirmation' | 'credits' | string;
 
 // A page below an apartment's, such as the booking step or one of its content pages, by its slug.
-export function address(language: Language, page: Page, slug?: string): string {
-  const paths = language.paths;
-  const rest = slug
-    ? `/${paths.apartments}/${slug}${page === 'apartment' ? '' : `/${paths[page]}`}`
-    : page === 'home' || page === 'notFound'
-      ? ''
-      : `/${paths[page]}`;
-  return `/${language.code}${rest}`;
+export function address({ code, paths }: Language, page: Page, slug?: string): string {
+  if (!slug) return `/${code}${page === 'home' || page === 'notFound' ? '' : `/${paths[page]}`}`;
+  const below = page === 'apartment' ? '' : `/${paths[page === 'book' ? page : `${slug}/${page}`]}`;
+  return `/${code}/${paths.apartments}/${slug}${below}`;
 }
 
 // A page search engines may list: the home page, an apartment's, and a page the header, the
@@ -35,8 +31,8 @@ export const fallback = (page: Page, slug?: string) =>
   page === 'home' ? '/' : address(site.languages[0], page, slug);
 
 // Links to the pages a list in site.json names, such as the header's or the footer's.
-export const pageLinks = (texts: Texts, language: Language, pages: Page[]) =>
-  pages.map((page) => ({ text: texts.pages[page], path: address(language, page) }));
+export const pageLinks = (language: Language, pages: Page[]) =>
+  pages.map((page) => ({ text: language.links[page], path: address(language, page) }));
 
 // Changes the address's query in place, keeping its fragment and the history entry's state.
 export function replaceQuery(location: Location, change: (params: URLSearchParams) => void) {

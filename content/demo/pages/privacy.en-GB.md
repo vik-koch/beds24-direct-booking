@@ -1,3 +1,9 @@
+---
+path: privacy
+description:
+  Which data this website and your booking use, who receives them and what rights you have.
+---
+
 # Privacy
 
 > :info: Firn & Farn is made up: this website is a demo, and the company is an example. What this

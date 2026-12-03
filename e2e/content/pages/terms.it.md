@@ -1,3 +1,8 @@
+---
+path: condizioni
+description: Condizioni.
+---
+
 # Condizioni
 
 ## Cancellazione

@@ -43,11 +43,11 @@ import { address, LANGUAGE, pageLinks, TEXTS } from './texts';
             }}</a>
           </li>
           <li hlmNavigationMenuItem>
-            <button hlmNavigationMenuTrigger>{{ texts.nav.apartments }}</button>
+            <button hlmNavigationMenuTrigger>{{ texts.apartments.title }}</button>
             <hlm-navigation-menu-content
               *hlmNavigationMenuPortal
               role="navigation"
-              [attr.aria-label]="texts.nav.apartments"
+              [attr.aria-label]="texts.apartments.title"
             >
               <ul>
                 <li>
@@ -147,7 +147,7 @@ import { address, LANGUAGE, pageLinks, TEXTS } from './texts';
               </li>
               <li>
                 <a (click)="follow(menu)" [href]="choice.link(allApartments)">{{
-                  texts.nav.apartments
+                  texts.apartments.title
                 }}</a>
                 <ul>
                   @for (apartment of apartments; track apartment.path) {
@@ -232,15 +232,16 @@ export class Header {
   protected readonly site = site;
   protected readonly letters = letters(site.name);
   protected readonly home = address(this.language, 'home');
-  protected readonly allApartments = `${this.home}#${this.language.anchors.apartments}`;
-  protected readonly weeks = this.section('weeks');
-  protected readonly location = site.map && this.section('location');
+  protected readonly allApartments = `${this.home}#${this.texts.apartments.anchor}`;
+  protected readonly weeks = this.section(this.texts.weeks.title, this.texts.weeks.anchor);
+  protected readonly location =
+    this.texts.map && this.section(this.texts.map.title, this.texts.map.anchor);
   protected readonly apartments = site.apartments.map(({ name, slug }) => ({
     name,
     path: address(this.language, 'apartment', slug),
   }));
   protected readonly code = this.language.code.toUpperCase();
-  protected readonly pages = pageLinks(this.texts, this.language, site.header);
+  protected readonly pages = pageLinks(this.language, site.header);
   private readonly document = inject(DOCUMENT);
   private readonly scroller = inject(ViewportScroller);
   private readonly router = inject(Router);
@@ -277,8 +278,8 @@ export class Header {
     });
   }
 
-  private section(key: 'weeks' | 'location') {
-    return { text: this.texts.nav[key], href: `${this.home}#${this.language.anchors[key]}` };
+  private section(text: string, anchor: string) {
+    return { text, href: `${this.home}#${anchor}` };
   }
 
   // The other language inside the application, where the visitor was. A modifier key, or no

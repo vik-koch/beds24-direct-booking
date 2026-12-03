@@ -1,3 +1,10 @@
+---
+path: faq
+description:
+  'Answers before and during your stay in Saalbach: booking and payment, arrival and keys, the
+  apartment, departure and getting here.'
+---
+
 # Frequently asked questions
 
 > :info: Firn & Farn is made up: this website is a demo, and these answers are examples.

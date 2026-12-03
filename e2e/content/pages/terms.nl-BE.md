@@ -1,3 +1,8 @@
+---
+path: voorwaarden
+description: Voorwaarden.
+---
+
 # Voorwaarden
 
 ## Annulering

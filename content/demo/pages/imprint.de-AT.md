@@ -1,3 +1,10 @@
+---
+path: impressum
+description:
+  'Die rechtlichen Angaben der Firn & Farn Appartements GmbH in Saalbach: Anschrift, Kontakt und
+  Firmenbuch.'
+---
+
 # Impressum
 
 > :info: Firn & Farn ist erfunden: Diese Website ist eine Demo. Das Unternehmen und alle Angaben auf

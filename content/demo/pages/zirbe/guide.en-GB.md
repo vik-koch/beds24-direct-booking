@@ -1,3 +1,7 @@
+---
+path: guide
+---
+
 # Your guide to Zirbe
 
 > :info: Firn & Farn is made up: this page is a demo, and the apartment and its fittings are

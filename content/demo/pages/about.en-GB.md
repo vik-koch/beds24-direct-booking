@@ -1,3 +1,10 @@
+---
+path: about
+description:
+  'Who lets the apartments: Firn & Farn, two houses in Saalbach rebuilt in wood from the region,
+  with three apartments named after their woods.'
+---
+
 # About us
 
 > :info: Firn & Farn is made up: this website is a demo, and the company, its apartments and its

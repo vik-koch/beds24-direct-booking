@@ -63,5 +63,5 @@ export class Footer {
   protected readonly choice = inject(Choice);
   private readonly language = inject(LANGUAGE);
   protected readonly country = new Intl.DisplayNames(this.language.tag, { type: 'region' });
-  protected readonly links = pageLinks(this.texts, this.language, site.footer);
+  protected readonly links = pageLinks(this.language, site.footer);
 }

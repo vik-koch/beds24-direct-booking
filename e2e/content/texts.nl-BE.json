@@ -1,27 +1,8 @@
 {
-  "paths": {
-    "apartments": "appartementen",
-    "book": "boeken",
-    "confirmation": "bevestiging",
-    "faq": "vragen",
-    "about": "over-ons",
-    "imprint": "colofon",
-    "privacy": "privacy",
-    "terms": "voorwaarden",
-    "credits": "fotoverantwoording"
-  },
-  "anchors": {
-    "weeks": "vrije-weken",
-    "apartments": "appartementen",
-    "location": "ligging"
-  },
   "skip": "Naar de inhoud",
   "nav": {
     "label": "Hoofdmenu",
-    "weeks": "Vrije weken",
-    "apartments": "Appartementen",
     "allApartments": "Alle in het kort",
-    "location": "Ligging",
     "language": "Taal",
     "menu": "Menu",
     "close": "Sluiten"
@@ -31,19 +12,10 @@
     "summer": "Zomer"
   },
   "home": {
-    "title": "Vakantieappartementen"
-  },
-  "descriptions": {
-    "home": "Vakantieappartementen om te testen.",
-    "about": "Over ons.",
-    "faq": "Veelgestelde vragen.",
-    "imprint": "Colofon.",
-    "privacy": "Privacy.",
-    "terms": "Voorwaarden.",
-    "credits": "Fotoverantwoording."
+    "title": "Vakantieappartementen",
+    "description": "Vakantieappartementen om te testen."
   },
   "hero": {
-    "summer": "Een verloop van zand naar rood.",
     "lead": "Drie testappartementen.",
     "features": {
       "guests": "Tot 6 gasten",
@@ -52,23 +24,18 @@
     },
     "button": "Bekijk de vrije weken"
   },
-  "pages": {
-    "book": "Boeken",
-    "confirmation": "Boekingsbevestiging",
-    "faq": "Veelgestelde vragen",
-    "about": "Over ons",
-    "imprint": "Colofon",
-    "privacy": "Privacy",
-    "terms": "Voorwaarden",
-    "credits": "Fotoverantwoording"
-  },
   "credits": {
+    "title": "Fotoverantwoording",
+    "path": "fotoverantwoording",
+    "description": "Fotoverantwoording.",
     "lead": "De foto's op deze site en hun makers.",
     "author": "Door",
     "licence": "Licentie",
     "none": "Deze site toont geen foto's van anderen."
   },
   "weeks": {
+    "title": "Vrije weken",
+    "anchor": "vrije-weken",
     "week": "Week",
     "guests": {
       "one": "{count} gast",
@@ -103,7 +70,12 @@
     },
     "clear": "Gekozen week wissen"
   },
+  "apartments": {
+    "title": "Appartementen",
+    "anchor": "appartementen"
+  },
   "apartment": {
+    "path": "appartementen",
     "guests": {
       "one": "Tot {count} gast",
       "other": "Tot {count} gasten"
@@ -197,6 +169,8 @@
     }
   },
   "book": {
+    "title": "Boeken",
+    "path": "boeken",
     "children": {
       "one": "{count} kind",
       "other": "{count} kinderen"
@@ -326,6 +300,8 @@
     "submit": "Boeken en betalen"
   },
   "confirmation": {
+    "title": "Boekingsbevestiging",
+    "path": "bevestiging",
     "confirmed": {
       "title": "Uw boeking is bevestigd",
       "text": "Dank u. Uw betaling is binnen en de week is van u. De boekingsbevestiging is per e-mail onderweg."

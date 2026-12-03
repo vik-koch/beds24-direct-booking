@@ -1,3 +1,10 @@
+---
+path: ueber-uns
+description:
+  'Wer die Wohnungen vermietet: Firn & Farn, zwei Häuser in Saalbach, mit Holz aus der Region
+  umgebaut, mit drei Wohnungen, benannt nach ihrem Holz.'
+---
+
 # Über uns
 
 > :info: Firn & Farn ist erfunden: Diese Website ist eine Demo, und das Unternehmen, seine Wohnungen
