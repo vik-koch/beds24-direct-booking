@@ -245,6 +245,8 @@ test("an apartment's page a fold links to is public, with the visitor's choice, 
   page,
 }) => {
   await page.goto('/en/apartments/zirbe?adults=3');
+  // A fold tapped before then stays closed (#432).
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
   await page.getByRole('button', { name: 'Getting here' }).click();
   await page.getByRole('link', { name: 'Getting to Zirbe' }).click();
   await expect(page).toHaveURL('/en/apartments/zirbe/getting-here?adults=3');
