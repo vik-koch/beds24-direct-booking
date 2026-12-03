@@ -145,8 +145,9 @@ describes, sends the first mail: the check that alerts arrive.
 when it begins, when its message changes and when it ends; the error at hand is in the mail's text.
 One the site cannot follow, as it reads no booking, is mailed and logged each time it happens. A
 restart tells a failure that still stands once more. A mail that cannot be sent is logged as such
-and not tried again. The timer tries a session for 23.5 hours and then hands it to the host, so that
-its tries cross nothing the host does by hand.
+and not tried again. The timer tries a session for 23.5 hours and then hands it to the host; from
+then on neither the timer nor the guest's return writes for it, so that nothing crosses what the
+host does by hand.
 
 <!-- prettier-ignore -->
 | The mail begins | It ends with | What to do |
@@ -156,7 +157,7 @@ its tries cross nothing the host does by hand.
 | Beds24 has no room 2 for an apartment | Beds24 has room 2 for the apartment again | The site offers none of the apartment's weeks: correct `roomId` in the apartment's file, or the room in Beds24. |
 | The booking page multiplier of an apartment in Beds24 is unreadable | … is read again | Its page shows no prices: write it in Beds24 as `*` and a number, such as `*0.9`, or leave it empty. |
 | Booking 3 is paid in Stripe, payment `pi_…` of an amount, but the payment is not recorded in Beds24 | Booking 3's payment `pi_…` is recorded in Beds24 now | Wait: Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile, and the timer tries again. Where the room is on no page, record the payment in Beds24 by hand. When it is recorded, check that the invoice holds the payment once: a try whose answer was lost may have recorded it too, and the second is removed. |
-| Booking 3 is paid in Stripe, …, and the timer has stopped trying to settle it | — | Check in Beds24 that the booking is confirmed with this payment once and its confirmation sent; if not, record it there by hand, or refund the guest in Stripe. |
+| Booking 3 is paid in Stripe, …, and the timer has stopped trying to settle it | — | Check the booking in Beds24. Where its invoice lacks this payment, record it there by hand, or refund the guest in Stripe; where it holds it twice, remove one; where the confirmation was not sent, send it from Beds24. |
 | Booking 4 is not paid, and Beds24 has not cancelled it | Booking 4 is cancelled now, and its week free | Wait: the timer tries again. |
 | Booking 4 is not paid, and the timer has stopped trying to free it | — | Check in Beds24 that it is cancelled, and cancel it if not. |
 | Booking 5 is confirmed in Beds24, but its session in Stripe is not marked | Booking 5's session in Stripe is marked as recorded now; or: … has its mark after all, so its confirmation was not sent | Wait: the timer marks it and has Beds24 send the confirmation. Where the mail says the mark may have been saved, or it ends with "after all", send the confirmation from Beds24. |

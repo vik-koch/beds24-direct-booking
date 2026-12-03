@@ -1,7 +1,7 @@
 import { alertState } from './alerts';
 import { reported, told } from './beds24/cache';
 import { cancelBooking } from './beds24/client';
-import { confirm, markSeen, paymentAlert } from './confirmation';
+import { confirm, handedOver, markSeen, paymentAlert } from './confirmation';
 import site from './content/generated/site';
 import { inventory } from './inventory';
 import {
@@ -52,14 +52,14 @@ export async function settle() {
     if (recorded) markSeen(booking);
     if (session.expires_at > now - 10 * minute || recorded || released) continue;
     const paid = session.payment_status === 'paid';
-    if (session.created < now - 23.5 * 60 * minute) {
+    if (handedOver(session)) {
       if (paid)
         paymentAlert(
           session,
           booking,
-          'and the timer has stopped trying to settle it: check in Beds24 that the booking is ' +
-            'confirmed with this payment once and its confirmation sent; if not, record it there ' +
-            'by hand, or refund the guest in Stripe',
+          'and the timer has stopped trying to settle it: check it in Beds24. Where the invoice ' +
+            'lacks this payment, record it there by hand or refund the guest in Stripe; where it ' +
+            'holds it twice, remove one; where the confirmation was not sent, send it from Beds24',
         );
       else
         alertState(

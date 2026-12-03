@@ -43,8 +43,9 @@ The host must learn of each without guest data leaving the server, at a few doze
    without a checkout, a confirmation not sent. A refusal the host was told of is not logged again
    on every refresh.
 6. **The timer hands a session over** once it is 23.5 hours old and still not settled: the host is
-   told what to check and do, and the timer tries it no more, so that its tries cross nothing the
-   host does by hand, such as a payment recorded twice or a refund confirmed.
+   told what to check and do, and neither the timer nor the guest's return writes for it any more,
+   so that nothing crosses what the host does by hand, such as a payment recorded twice or a refund
+   confirmed.
 7. **What was told is kept in memory.** A restart tells a failure that still stands once more. A
    mail that cannot be sent is logged and not tried again.
 8. **Every alert has its row** in the table of `docs/deploying-a-site.md`, "Alerts to the host",

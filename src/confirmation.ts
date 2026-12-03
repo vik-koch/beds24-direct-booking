@@ -26,6 +26,10 @@ export const paymentAlert = (
     detail,
   );
 
+// A session the timer has handed to the host (settle.ts): no return writes for it any more either,
+// so that nothing crosses what the host does by hand.
+export const handedOver = (session: Session) => session.created < Date.now() / 1000 - 23.5 * 3600;
+
 // A mark whose answer was lost, seen saved after all: no try sends the confirmation then.
 export const markSeen = (booking: number) =>
   alertState(
@@ -90,6 +94,7 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
     markSeen(booking);
     return booked;
   }
+  if (handedOver(session)) return { ...booked, recorded: false };
 
   const texts = await loadTexts[language.code]();
   if (!unmarked.has(id)) {
