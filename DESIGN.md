@@ -599,8 +599,9 @@ an entry that can be followed. It is a menu, not a pill, so that the two switche
 apart.
 
 A change of language keeps the visitor's place: the element at the header's lower edge stays there,
-as far scrolled past as before, however long the other language's texts are. A chosen week stays
-chosen, and the focus is on the language entry, or the menu button where the header is folded.
+as far scrolled past as before, however long the other language's texts are. Where the edge is in a
+padding or a gap, the element below it keeps its distance to the pixel. A chosen week stays chosen,
+and the focus is on the language entry, or the menu button where the header is folded.
 
 ## Do's and Don'ts
 

@@ -330,18 +330,29 @@ export class Header {
   private place(): Place | null {
     const edge = this.document.querySelector('app-header')!.getBoundingClientRect().bottom;
     const main = this.document.getElementById('content')!;
-    const element = this.document.elementFromPoint(this.document.body.clientWidth / 2, edge + 1);
+    let element = this.document.elementFromPoint(this.document.body.clientWidth / 2, edge + 1);
     if (!element || !main.contains(element) || element === main) return null;
+    // In a padding or a gap the point hits the container, whose height follows its texts: the
+    // place is kept above its next child instead, by the gap's pixels, which no language changes.
+    const own = [...element.childNodes].some(
+      (node) => node.nodeType === 3 && node.textContent!.trim(),
+    );
+    const next = own
+      ? undefined
+      : [...element.children].find((child) => child.getBoundingClientRect().top > edge);
+    if (next) element = next;
     const path: number[] = [];
     for (let e = element; e !== main; e = e.parentElement!)
       path.unshift([...e.parentElement!.children].indexOf(e));
     const box = element.getBoundingClientRect();
-    return { path, past: (edge - box.top) / box.height, edge };
+    return next
+      ? { path, past: 0, above: box.top - edge, edge }
+      : { path, past: (edge - box.top) / box.height, above: 0, edge };
   }
 
   // Down the same path as far as the new page has it, and as far into that element. The new
   // page opens at its top, where the header may not stick yet: the edge is the old page's.
-  private put({ path, past, edge }: Place) {
+  private put({ path, past, above, edge }: Place) {
     let element = this.document.getElementById('content')!;
     for (const index of path) {
       const child = element.children[index] as HTMLElement | undefined;
@@ -349,7 +360,7 @@ export class Header {
       element = child;
     }
     const box = element.getBoundingClientRect();
-    const top = box.top + past * box.height - edge;
+    const top = box.top + past * box.height - above - edge;
     this.document.defaultView!.scrollBy({ top, behavior: 'instant' });
   }
 }
@@ -357,5 +368,6 @@ export class Header {
 interface Place {
   path: number[];
   past: number;
+  above: number;
   edge: number;
 }
