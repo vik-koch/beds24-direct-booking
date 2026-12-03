@@ -60,8 +60,8 @@ test(
         const { meta, link } = await head(request, path);
         expect(meta('robots'), path).toEqual([]);
         expect(link('canonical'), path).toEqual([site + path]);
-        expect(link('alternate', 'de-AT'), path).toEqual([site + de]);
-        expect(link('alternate', 'en-GB'), path).toEqual([site + en]);
+        expect(link('alternate', 'de'), path).toEqual([site + de]);
+        expect(link('alternate', 'en'), path).toEqual([site + en]);
         expect(link('alternate', 'x-default'), path).toEqual([site + (de === '/de' ? '/' : de)]);
         const [text] = meta('description');
         expect(text.length, path).toBeLessThanOrEqual(160);
@@ -192,8 +192,8 @@ test(
     );
     const faq = urls.find(([, loc]) => loc === `${site}/en/faq`)![2];
     expect(faq).toBe(
-      `<xhtml:link rel="alternate" hreflang="de-AT" href="${site}/de/haeufige-fragen"/>` +
-        `<xhtml:link rel="alternate" hreflang="en-GB" href="${site}/en/faq"/>` +
+      `<xhtml:link rel="alternate" hreflang="de" href="${site}/de/haeufige-fragen"/>` +
+        `<xhtml:link rel="alternate" hreflang="en" href="${site}/en/faq"/>` +
         `<xhtml:link rel="alternate" hreflang="x-default" href="${site}/de/haeufige-fragen"/>`,
     );
   },

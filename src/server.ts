@@ -62,7 +62,10 @@ app.get('/sitemap.xml', (_req, res) => {
   ].filter(([page, slug]) => indexed(page, slug));
   const urls = pages.flatMap(([page, slug]) => {
     const alternates = [
-      ...site.languages.map((language) => [language.tag, site.url + address(language, page, slug)]),
+      ...site.languages.map((language) => [
+        language.code,
+        site.url + address(language, page, slug),
+      ]),
       ['x-default', site.url + fallback(page, slug)],
     ]
       .map(([tag, href]) => `<xhtml:link rel="alternate" hreflang="${tag}" href="${href}"/>`)

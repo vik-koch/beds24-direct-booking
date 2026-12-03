@@ -36,7 +36,8 @@ content. The application has no wording, no colour and no typeface of its own. T
   the same keys. Beds24's own codes are the one exception: a texts file names the rooms and labels
   the codes `site.json` picks, as the wording of Beds24's vocabulary.
 - **A language is a BCP 47 tag** in its canonical form, such as `de-AT` or `en-GB`. The page's
-  `lang` and its `hreflang` links use the tag, so dates and numbers follow the region. The address
+  `lang` uses the tag, so dates and numbers follow the region; its `hreflang` links and the
+  sitemap's name only the language (`de`), because each page is for every reader of it. The address
   prefix is the tag's language (`/de`, `/en`), so two tags with the same language are refused. The
   language menu names each language in its own language, taken from the tag ("Deutsch", "English").
 - **The first language** is the one the bare address leads to when the browser asks for none of the

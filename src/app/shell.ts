@@ -197,7 +197,7 @@ export class Shell {
       head.appendChild(element);
     };
     for (const language of site.languages)
-      link({ rel: 'alternate', hreflang: language.tag, href: url(language) });
+      link({ rel: 'alternate', hreflang: language.code, href: url(language) });
     if (!listed) return;
     link({
       rel: 'alternate',

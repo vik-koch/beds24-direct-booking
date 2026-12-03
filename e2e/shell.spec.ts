@@ -44,8 +44,8 @@ test(
         expect(html, path).toContain(
           '<link rel="preload" as="font" type="font/woff2" href="/fonts/jost-latin-wght-normal.woff2" crossorigin="">',
         );
-        expect(html, path).toContain(`<link rel="alternate" hreflang="de-AT" href="${site}${de}">`);
-        expect(html, path).toContain(`<link rel="alternate" hreflang="en-GB" href="${site}${en}">`);
+        expect(html, path).toContain(`<link rel="alternate" hreflang="de" href="${site}${de}">`);
+        expect(html, path).toContain(`<link rel="alternate" hreflang="en" href="${site}${en}">`);
       }
   },
 );
@@ -912,7 +912,7 @@ test('a second content folder changes languages, name, wording and theme', async
 
   await page.goto(`${other}/it`);
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
-  await expect(page.locator('link[hreflang="nl-BE"]')).toHaveAttribute(
+  await expect(page.locator('link[hreflang="nl"]')).toHaveAttribute(
     'href',
     'https://casa-prova.example/nl',
   );
