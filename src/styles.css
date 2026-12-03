@@ -729,7 +729,7 @@
   }
 
   /* A card: the hero's text, the free weeks, the booking panel and the summaries of the booking
-     step and the confirmation. On a phone below 30rem those on the page's ground run edge to edge,
+     step and the confirmation. On a phone below 22.5rem those on the page's ground run edge to edge,
      past the column's gutter; the hero's lies over its photo and stays a card. */
   :is(.hero-copy, .sheet, .panel, .summary) {
     border-radius: var(--radius-card);
@@ -737,7 +737,7 @@
     box-shadow: var(--shadow-card);
   }
 
-  @media (width < 30rem) {
+  @media (width < 22.5rem) {
     :is(.sheet, .panel, .summary) {
       margin-inline: -1rem;
       border-radius: 0;
@@ -764,7 +764,7 @@
     --inset: 1rem;
     padding: 1.5rem var(--inset);
 
-    @media (min-width: 30rem) {
+    @media (min-width: 22.5rem) {
       --inset: 1.5rem;
     }
   }

@@ -316,7 +316,7 @@ test('the zoom buttons zoom the map, and stop at its widest view', async ({ page
 
 for (const [width, path] of [
   [320, '/de'],
-  [390, '/en'],
+  [359, '/en'],
 ] as const) {
   test(`on a ${width} px phone the map is square, the panel joins it without a scroll`, async ({
     page,

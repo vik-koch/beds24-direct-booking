@@ -511,13 +511,13 @@ test('from 64rem the panel stands beside the content in a 320 px column, its hea
       .toMatchObject({ columns: [expect.any(String), '320px'], level: true, below: false });
   }
   // Below, a tablet's panel holds the weeks and, beside them, the guests and the total; a phone's
-  // card is in the column from 30rem, and below runs from one edge of the page to the other.
+  // card is in the column from 22.5rem, and below runs from one edge of the page to the other.
   for (const [width, panel, edges] of [
     [1000, 2, [32, 32]],
     [768, 2, [32, 32]],
     [767, 1, [16, 16]],
-    [480, 1, [16, 16]],
-    [479, 1, [0, 0]],
+    [360, 1, [16, 16]],
+    [359, 1, [0, 0]],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
     await expect.poll(layout, { message: `at ${width}` }).toMatchObject({

@@ -60,7 +60,7 @@ import {
           text-align: start;
 
           /* Edge to edge, as every card on a phone: past the column's gutter on both sides. */
-          @media (width < 30rem) {
+          @media (width < 22.5rem) {
             width: calc(100% + 2rem);
             max-width: none;
           }
