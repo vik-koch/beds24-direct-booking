@@ -567,10 +567,10 @@ keyboard. In the sheet the apartments are indented under their entry at weight 4
 ### Floor plan
 
 An apartment with a floor plan shows it in the mosaic's top right square, the second cell or the
-third in a mosaic of five: the whole plan on oak, so that the square stands on the page's ground,
-its name in a white pill at its foot as the "+N" cell has. In the strip of a phone, and on a mosaic
-of one picture, a white pill with an icon and the name stands at the picture's lower left, opposite
-the count. The viewer opens on the plan from there, and on a picture from a picture.
+third in a mosaic of five: the whole plan on the line's colour, so that the square stands on the
+page's ground, its name in a white pill at its foot as the "+N" cell has. In the strip of a phone,
+and on a mosaic of one picture, a white pill with an icon and the name stands at the picture's lower
+left, opposite the count. The viewer opens on the plan from there, and on a picture from a picture.
 
 - **Two views of the same pictures:** a toggle like the booking panel's, a white pill with the
   pictures' and the plan's icons, switches between the pictures alone and the plan beside them. The
