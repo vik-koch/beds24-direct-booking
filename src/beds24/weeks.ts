@@ -1,3 +1,4 @@
+import { alertState } from '../alerts';
 import type { SeasonName } from '../content/names';
 import { addDays, type Day, type Inventory, type Listing, type Room, type Tax } from './client';
 
@@ -84,14 +85,24 @@ export function freeWeeks(
 ): FreeWeeks {
   const all = apartments.flatMap((apartment) => {
     const room = inventory.rooms.find((one) => one.id === apartment.roomId);
-    if (!room) console.warn(`Beds24 has no room ${apartment.roomId} for ${apartment.slug}`);
+    const what = `room ${apartment.roomId} for ${apartment.slug}`;
+    alertState(
+      `room ${apartment.slug}`,
+      room ? null : `Beds24 has no ${what}: the site offers none of its weeks`,
+      `Beds24 has ${what} again`,
+    );
     return room ? [{ apartment, room }] : [];
   });
   const listed = all.filter(({ apartment }) => !only || apartment.slug === only);
   if (!listed.length) throw new Error('Beds24 has none of the rooms the content lists');
-  for (const { apartment, room } of listed)
-    if (room.multiplier === null)
-      console.warn(`The booking page multiplier of ${apartment.slug} is unreadable: no prices`);
+  for (const { apartment, room } of listed) {
+    const what = `The booking page multiplier of ${apartment.slug} in Beds24`;
+    alertState(
+      `multiplier ${apartment.slug}`,
+      room.multiplier === null ? `${what} is unreadable: its page shows no prices` : null,
+      `${what} is read again`,
+    );
+  }
   const weeks = listed.map(({ room }) =>
     offeredWeeks(room, inventory.days[room.id] ?? [], addDays(today, room.leadDays)),
   );

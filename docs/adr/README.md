@@ -16,6 +16,7 @@ What is built, for whom, and where its boundaries are.
 | [18](0018-booking-through-the-api-and-stripe-checkout.md) | The booking step: an own form books the week through the Beds24 API, the guest pays on Stripe Checkout, the server records the payment and stores nothing | Accepted; its form's fields settled by 19 |
 | [19](0019-the-booking-form-asks-what-beds24-asks.md) | The booking form asks what Beds24's booking questions ask: Beds24 decides fields, answers required and order; the site labels the standard fields and validates every answer; a property books only when its Beds24 booking rules ask for the full payment the site takes | Accepted |
 | [21](0021-the-childrens-ages-in-an-info-item.md) | Each child has an age; a baby under the deployment's age is not counted towards guests or tax, and the ages reach Beds24 as an info item | Accepted |
+| [22](0022-alerts-to-the-host-by-e-mail.md) | Failures the host must act on are mailed to the host over SMTP with a login that opens no guest mail: one the site can see end when it begins, changes and ends, another once; no guest data; every alert in the deploy guide's table | Accepted |
 
 ## Stack
 

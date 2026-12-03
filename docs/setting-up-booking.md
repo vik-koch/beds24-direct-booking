@@ -164,12 +164,13 @@ the site:
 
 1. **Close booking,** while the test key is still in place: set the properties' booking type in
    Beds24 to anything but "confirmed with deposit collection 1". The site then closes their booking,
-   their apartments say they cannot be booked online instead of a button, and the server logs it at
-   each refresh (ADR 19, decision 6).
-2. **Open the site** once the server's log names every property's booking as closed, at its next
-   refresh; an apartment with a week on offer also says on its page that it cannot be booked online.
-   Then unset `SITE_PASSWORD` and deploy. Stripe's review needs the site without a password, with
-   its terms, privacy page and contact ([Stripe's review](stripe-review.md)).
+   their apartments say they cannot be booked online instead of a button, and the server logs it
+   once at its next refresh (ADR 19, decision 6). With alerts set up, the host gets a mail for each
+   property ([deploying a site](deploying-a-site.md#alerts-to-the-host)).
+2. **Open the site** once the server's log, or a mail, names every property's booking as closed; an
+   apartment with a week on offer also says on its page that it cannot be booked online. Then unset
+   `SITE_PASSWORD` and deploy. Stripe's review needs the site without a password, with its terms,
+   privacy page and contact ([Stripe's review](stripe-review.md)).
 3. **Apply** for live payments in Stripe, and wait for the approval.
 4. **Open booking:** create the restricted key again in live mode, with the same permission, put it
    into `STRIPE_KEY` and deploy, then set the booking type back as in step 4 of Beds24. Booking
@@ -183,8 +184,9 @@ guest's payment shows the live path.
 - **Leave a `new` booking alone.** The site holds a week as a `new` booking while its guest pays,
   and cancels it by itself about 45 minutes later if the guest does not pay. Cancelled or deleted in
   Beds24 meanwhile, it does not stop the payment: a cancelled one is confirmed again when the guest
-  pays, and for a deleted one the guest pays for no booking and the server logs that Beds24 refused
-  the payment (tried). Then refund the guest. The site cannot tell, as its token reads no booking.
+  pays, and for a deleted one the guest pays for no booking and the server tells the host that
+  Beds24 does not record the payment (Beds24's refusal tried). Then refund the guest. The site
+  cannot tell a deleted booking from Beds24 being unreachable, as its token reads no booking.
 - **Block weeks and add bookings around a payment with care:** Beds24's control panel lets the host
   overlap a `new` booking, and the guest's payment then confirms it beside the other (tried).
 - **Refunds are made by hand** (ADR 18): first in Stripe's dashboard, under Payments, the payment,

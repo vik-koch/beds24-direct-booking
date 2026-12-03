@@ -1,4 +1,5 @@
 import type { AddressInfo } from 'node:net';
+import Mail from 'nodemailer/lib/mailer';
 import { sim } from '../../sim/server.ts';
 import { listingOf, loadInventory, multiplier, questionsOf } from './client';
 import { guestFields } from './questions';
@@ -400,15 +401,36 @@ describe('the token and the bookings', () => {
     expect(renewals()).toBe(3);
   });
 
-  it('fails when Beds24 refuses the refresh token, and tries again on the next call', async () => {
+  it('fails when Beds24 refuses the refresh token, tells the host once, and tries again on the next call', async () => {
+    const load = () => client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields);
+    // A renewal that works, so that no other test's refusal is still standing.
+    await load();
+    vi.stubEnv('SMTP_URL', 'smtp://alerts:key@smtp.example.com:587');
+    vi.stubEnv('ALERT_TO', 'host@example.com');
+    vi.spyOn(Mail.prototype, 'sendMail').mockResolvedValue({} as never);
+    const subjects = () =>
+      vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => mail.subject);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.advanceTimersByTime(864e5);
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'expired');
-    await expect(
-      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields),
-    ).rejects.toThrow('Beds24 answered 401 to the token refresh');
+    await expect(load()).rejects.toThrow('Beds24 answered 401 to the token refresh');
+    await expect(load()).rejects.toThrow('401');
+    // Beds24 failing or limiting the site says nothing of the token, nor does an unreadable answer.
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await expect(load()).rejects.toThrow('503');
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 429 }));
+    await expect(load()).rejects.toThrow('429');
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('<html>', { status: 200 }));
+    await expect(load()).rejects.toThrow();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(subjects()).toEqual([
+      "Beds24 refuses the site's refresh token, answering 401: nothing can be booked until the site has a new one",
+    ]);
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'simulator');
-    await expect(
-      client.loadInventory('2027-01-01', '2027-01-07', ['de', 'en'], guestFields),
-    ).resolves.toBeDefined();
+    await expect(load()).resolves.toBeDefined();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(subjects()).toHaveLength(2);
+    expect(subjects()[1]).toBe("Beds24 takes the site's refresh token again");
   });
 
   it("books a week with its children's ages, records its payment, confirms and cancels it", async () => {

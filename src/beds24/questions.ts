@@ -1,5 +1,7 @@
 // What a property's booking form asks, from its settings in Beds24 (ADR 19).
 
+import { alertState } from '../alerts';
+
 export const guestFields = [
   'title',
   'firstName',
@@ -108,7 +110,8 @@ function custom(key: string, type: string, property: BookingSetup, languages: st
 
 // Its questions in Beds24's order, or null where the property takes no booking on the site: its
 // booking rules differ from the site's, or a question it must ask cannot be, such as a guest field
-// the site's texts do not word in every language. Logged each time.
+// the site's texts do not word in every language. Told the host when the booking closes, its
+// causes change and it opens again; an optional question left out is logged each time.
 export function readQuestions(
   property: BookingSetup,
   languages: string[],
@@ -116,13 +119,14 @@ export function readQuestions(
   today: string,
 ): Question[] | null {
   const owner = `Property ${property.id}`;
+  const causes: string[] = [];
+  const close = (cause: string) => causes.push(`${owner}: ${cause}: booking closed`);
+  const report = () => alertState(owner, causes.join('\n') || null, `${owner}: booking open again`);
   if (!paidInFull(property, today)) {
-    console.error(
-      `${owner}: Beds24's booking rules ask for other than the full price: booking closed`,
-    );
+    close("Beds24's booking rules ask for other than the full price");
+    report();
     return null;
   }
-  let closed = false;
   const asked = Object.entries(property.bookingQuestions)
     .filter(([, { usage }]) => usage === 'optional' || required(usage))
     .sort(([, a], [, b]) => (a.order ?? Infinity) - (b.order ?? Infinity))
@@ -144,13 +148,13 @@ export function readQuestions(
           : 'it is unknown';
       if (typeof question === 'object')
         return [{ key: `custom${Number(number)}`, required: required(usage), ...question }];
-      closed ||= required(usage);
-      const what = `${owner}: the question ${name} is not supported, as ${question}`;
-      if (required(usage)) console.error(`${what}: booking closed`);
-      else console.warn(`${what}: left out`);
+      const what = `the question ${name} is not supported, as ${question}`;
+      if (required(usage)) close(what);
+      else console.warn(`${owner}: ${what}: left out`);
       return [];
     });
-  if (closed) return null;
+  report();
+  if (causes.length) return null;
   const missing = always.filter((key) => !asked.some((question) => question.key === key));
   return [...missing.map((key) => ({ key, required: true })), ...asked];
 }

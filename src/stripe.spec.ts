@@ -22,6 +22,7 @@ describe('a session returned from Checkout', () => {
     amount_total: 137_450,
     currency: 'eur',
     payment_intent: 'pi_1',
+    created: 0,
     expires_at: 0,
     metadata,
     url: null,

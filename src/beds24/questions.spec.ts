@@ -1,3 +1,4 @@
+import Mail from 'nodemailer/lib/mailer';
 import { guestFields, readQuestions, type BookingSetup, type GuestField } from './questions';
 
 describe('readQuestions', () => {
@@ -37,6 +38,10 @@ describe('readQuestions', () => {
   beforeEach(() => {
     warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('asks what Beds24 asks, in its order, required by its usage', () => {
@@ -211,6 +216,30 @@ describe('readQuestions', () => {
     expect(error).toHaveBeenCalledWith(
       "Property 7: Beds24's booking rules ask for other than the full price: booking closed",
     );
+  });
+
+  it('tells the host when the booking closes, its causes change and it opens again', async () => {
+    vi.stubEnv('SMTP_URL', 'smtp://alerts:key@smtp.example.com:587');
+    vi.stubEnv('ALERT_TO', 'host@example.com');
+    vi.spyOn(Mail.prototype, 'sendMail').mockResolvedValue({} as never);
+    const other = (change: Partial<BookingSetup>) =>
+      readQuestions({ ...property(change), id: 8 }, ['de', 'en'], some, '2027-01-01');
+    const mobile = { guestMobile: { usage: 'compulsory', order: 1 } };
+    const fax = { guestFax: { usage: 'compulsory', order: 2 } };
+    other({ bookingQuestions: mobile });
+    other({ bookingQuestions: mobile });
+    other({ bookingQuestions: { ...mobile, ...fax } });
+    other({});
+    other({});
+    await new Promise((resolve) => setTimeout(resolve));
+    const sent = vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => mail);
+    const unworded = "is not supported, as the site's texts do not word it in every language";
+    expect(sent.map(({ subject }) => subject)).toEqual([
+      `Property 8: the question guestMobile ${unworded}: booking closed`,
+      `Property 8: the question guestMobile ${unworded}: booking closed`,
+      'Property 8: booking open again',
+    ]);
+    expect(sent[1].text).toContain(`Property 8: the question guestFax ${unworded}: booking closed`);
   });
 
   it('takes a near-term or exceptional rule that is off, the same, or passed', () => {

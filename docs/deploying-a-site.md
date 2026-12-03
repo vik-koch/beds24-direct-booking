@@ -62,10 +62,12 @@ All in the environment `site` (Settings, Environments).
 | Secret | `BEDS24_REFRESH_TOKEN` | The Beds24 refresh token, which an invite code from Beds24's control panel gives once at `GET /authentication/setup` (header `code`). The site takes its access tokens from it. The invite code needs the scopes `read:inventory` and `read:properties` for the listings and `write:bookings`, `write:bookings-personal` and `write:bookings-financial` for the booking step, and Beds24's IP allowlist limited to the machine's address, as the token can change any booking (ADR 18). A refresh token lives while it is used within 30 days, so a site stopped for longer needs a new one. Not needed while `SIM_IMAGE` is set. It must not contain a `$`: Compose reads the settings file and would take it for a variable. |
 | Secret | `STRIPE_KEY` | The Stripe account's restricted key, with write access to Checkout Sessions and nothing else (ADR 18); the booking step creates a session with it, on which the guest pays. A test key (`rk_test_…`) takes no real payments, so a site under test books with it until Stripe has approved the account. Not needed while `SIM_IMAGE` is set: the site then pays on the simulator's checkout page. Like the token, it must not contain a `$`. |
 | Secret | `SITE_PASSWORD` | Optional. The site then answers only with this password, under any user name, as a site under test should. It holds only letters, digits, `-` and `_`, or the run stops before it deploys, and it needs release `0.2.0` or later. The deployment's check then expects 401 without it and 200 with it. |
+| Secret | `SMTP_URL` | Optional, with `ALERT_TO`: the SMTP address with a login that opens no guest mail, as "Alerts to the host" below describes. Like the token, it must not contain a `$`. |
 | Variable | `DEPLOY_HOST` | The machine's address or name, as SSH reaches it. |
 | Variable | `DEPLOY_KNOWN_HOSTS` | The output of `ssh-keyscan` from step 5, for the same address or name as `DEPLOY_HOST`. |
 | Variable | `APP_DOMAIN` | The site's host name, the one `url` in the content's `site.json` names. |
 | Variable | `INDEXED` | `true` opens the site to search engines. Anything else, or no variable, keeps them out with an `X-Robots-Tag` header on every answer; `robots.txt` and the sitemap are served either way. |
+| Variable | `ALERT_TO` | Optional, with `SMTP_URL`: the address that failures the host must act on are mailed to. The run stops when only one of the two is set. |
 | Variable | `SIM_IMAGE` | Optional. A simulator image, of the release in `VERSION`, for example `ghcr.io/vik-koch/beds24-direct-booking-sim:0.8.0`: the site then runs against the simulator and needs no token, and the simulator's checkout page is served under `/simulated-checkout/` on the site's domain. The published image is built for x64. |
 
 ## What a deployment does
@@ -114,6 +116,55 @@ passes the content build's checks first, or the run fails without a pull request
 the site. A run that finds nothing new opens nothing, and closes a pull request still open. The
 branch belongs to the workflow: a commit added to it by hand is gone after the next run.
 
+## Alerts to the host
+
+Some failures leave the site up while booking stops, a page loses its weeks or prices, or a booking
+needs settling by hand. The server logs them, and with `SMTP_URL` and `ALERT_TO` set it also mails
+them to the host ([ADR 22](adr/0022-alerts-to-the-host-by-e-mail.md)). A mail names the room, the
+stay or the booking's ID, Stripe's payment ID and amount where a payment is concerned, and what to
+do, never guest data, and is in English.
+
+1. **Take an SMTP login that opens no guest mail:** a mailbox of its own for the alerts, for example
+   at the provider the business's mail is with, or a sending service's send-only key. Never the
+   login of a mailbox that guests write to.
+2. **Make sure the provider may send for the sender's domain.** The sender is the login where it is
+   an address, as a mailbox's is, and otherwise `alerts@` the host name of the site's `url`. A
+   mailbox at the business's provider usually needs nothing more; a sending service gives DNS
+   records, usually SPF, DKIM and DMARC. A name that already sends mail keeps one SPF record, with
+   the service added to it.
+3. **Set the secret `SMTP_URL`** to `smtps://<login>:<password>@<host>:465`, with a character such
+   as `@` or `/` in the login or password written percent-encoded (`%40`, `%2F`), and the variable
+   `ALERT_TO` to the host's address. Then deploy.
+4. **Check the site's privacy policy:** a booking's ID in a mail can be traced to its guest, so a
+   provider the policy does not name yet is named there as a processor.
+
+Closing booking before going live, as [setting up booking](setting-up-booking.md#going-live)
+describes, sends the first mail: the check that alerts arrive.
+
+**Every alert,** as the mail's subject begins. A failure the site can see end is mailed and logged
+when it begins, when its message changes and when it ends; the error at hand is in the mail's text.
+One the site cannot follow, as it reads no booking, is mailed and logged each time it happens. A
+restart tells a failure that still stands once more. A mail that cannot be sent is logged as such
+and not tried again. The timer tries a session for 23.5 hours and then hands it to the host; from
+then on neither the timer nor the guest's return writes for it, so that nothing crosses what the
+host does by hand.
+
+<!-- prettier-ignore -->
+| The mail begins | It ends with | What to do |
+|---|---|---|
+| Beds24 refuses the site's refresh token | Beds24 takes the site's refresh token again | Nothing can be booked: set a new `BEDS24_REFRESH_TOKEN` (see the table above) and deploy. |
+| Property 1: … booking closed, one line per cause | Property 1: booking open again | Change the Beds24 setting it names ([setting up booking](setting-up-booking.md)), or word the guest field in the site's texts. |
+| Beds24 has no room 2 for an apartment | Beds24 has room 2 for the apartment again | The site offers none of the apartment's weeks: correct `roomId` in the apartment's file, or the room in Beds24. |
+| The booking page multiplier of an apartment in Beds24 is unreadable | … is read again | Its page shows no prices: write it in Beds24 as `*` and a number, such as `*0.9`, or leave it empty. |
+| Booking 3 is paid in Stripe, payment `pi_…` of an amount, but the payment is not recorded in Beds24 | Booking 3's payment `pi_…` is recorded in Beds24 now | Wait: Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile, and the timer tries again. Where the room is on no page, record the payment in Beds24 by hand. When it is recorded, check that the invoice holds the payment once: a try whose answer was lost may have recorded it too, and the second is removed. |
+| Booking 3 is paid in Stripe, …, and the timer has stopped trying to settle it | — | To keep the stay: make sure in Beds24 that the booking is confirmed, holds this payment once on its invoice, and has had its confirmation sent. To give it up: refund the guest in Stripe and cancel the booking in Beds24. |
+| Booking 4 is not paid, and Beds24 has not cancelled it | Booking 4 is cancelled now, and its week free | Wait: the timer tries again. |
+| Booking 4 is not paid, and the timer has stopped trying to free it | — | Check in Beds24 that it is cancelled, and cancel it if not. |
+| Booking 5 is confirmed in Beds24, but its session in Stripe is not marked | Booking 5's session in Stripe is marked as recorded now; or: … has its mark after all, so its confirmation was not sent | Wait: the timer marks it and has Beds24 send the confirmation. Where the mail says the mark may have been saved, or it ends with "after all", send the confirmation from Beds24. |
+| The booking step for room 2 from a date: Beds24 did not answer … | — | If Beds24 has a new booking of that stay from the API, without a payment and over an hour old, cancel it; a younger one may be a guest who is paying. |
+| Booking 6 is held without a checkout | — | Cancel it in Beds24. |
+| Beds24 answered … to the confirmation of booking 7 | — | Send its confirmation from Beds24. |
+
 ## The machine afterwards
 
 - **The proxy** is `/srv/proxy/compose.yml` with the Let's Encrypt address in `/srv/proxy/.env`,
@@ -126,7 +177,7 @@ branch belongs to the workflow: a commit added to it by hand is gone after the n
 - **Updates:** Ubuntu's unattended upgrades cover the system and Docker, which is installed from
   Ubuntu's archive. A new kernel waits for a restart of the machine.
 - **Watching it:** nothing on the machine reports an outage. An external uptime check on the site's
-  address is the means meant for a site of this size.
+  address is the means meant for a site of this size; the alerts above cover what it cannot see.
 
 ## A second site on the same machine
 
