@@ -710,10 +710,10 @@
     }
   }
 
-  /* The headings of an apartment's page, its booking step and a page of one message, and a map's
+  /* The headings of an apartment's page, its booking step and a stay's summary, and a map's
      section after an apartment's or a content page's text: the map runs edge to edge, its heading
      stays in the column. */
-  :is(.apartment, .message, .map-section) {
+  :is(.apartment, .summary, .map-section) {
     --size-heading: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
 
     h2 {
@@ -755,6 +755,25 @@
     @media (min-width: 64rem) {
       grid-template-columns: minmax(0, 1fr) 20rem;
       column-gap: 4rem;
+    }
+  }
+
+  /* A stay's summary beside a page's content, the booking step's or the confirmation's, from 64rem,
+     with what follows the content below it; below, after the content. 1.25rem below the title, so
+     that it stands level with the apartment page's panel. */
+  .side-columns:has(> .summary) {
+    row-gap: 2.5rem;
+    margin-top: 1.25rem;
+
+    @media (min-width: 64rem) {
+      grid-template-rows: auto 1fr;
+      align-items: start;
+      row-gap: 0;
+
+      > .summary {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
     }
   }
 

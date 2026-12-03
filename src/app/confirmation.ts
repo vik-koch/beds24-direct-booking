@@ -7,36 +7,59 @@ import { Message } from './message';
 import { Summary } from './summary';
 import { address, fill, LANGUAGE, TEXTS } from './texts';
 
-// Where Stripe Checkout returns the guest: the booking paid, with its stay, once the server has
-// proven the payment; otherwise what can be said without details.
+// Where Stripe Checkout returns the guest: the booking paid, with its stay beside the text as on
+// the booking step, once the server has proven the payment; otherwise what can be said without
+// details, as a page of one message.
 @Component({
   selector: 'app-confirmation',
   imports: [Message, Summary],
   template: `
-    <app-message [icon]="shown.icon" [title]="shown.title" [text]="shown.text" [paid]="!!booked">
-      @if (booked) {
-        <app-summary
-          [slug]="booked.slug"
-          [arrival]="booked.arrival"
-          [adults]="booked.adults"
-          [ages]="booked.ages"
-          [asksChildren]="booked.listing?.asksChildren ?? true"
-          [listing]="booked.listing"
-          [currency]="booked.currency"
-          [lines]="[{ label: texts.confirmation.paid, amount: booked.amount }]"
-        >
-          <p class="booking-number">
-            {{ fill(texts.confirmation.number, { number: booked.booking }) }}
+    @if (booked) {
+      <div class="column pt-(--space-title)">
+        <h1 class="headline">{{ paid.title }}</h1>
+        <div class="side-columns">
+          <p class="paid-text">{{ paid.text }}</p>
+          <app-summary
+            [slug]="booked.slug"
+            [arrival]="booked.arrival"
+            [adults]="booked.adults"
+            [ages]="booked.ages"
+            [asksChildren]="booked.listing?.asksChildren ?? true"
+            [listing]="booked.listing"
+            [currency]="booked.currency"
+            [lines]="[{ label: texts.confirmation.paid, amount: booked.amount }]"
+          >
+            <p class="booking-number">
+              {{ fill(texts.confirmation.number, { number: booked.booking }) }}
+            </p>
+          </app-summary>
+          <p class="paid-ways">
+            <a class="button" [href]="choice.link(home)">{{ texts.confirmation.home }}</a>
           </p>
-        </app-summary>
-      }
-      <p class="message-ways">
-        <a class="button" [href]="choice.link(home)">{{ texts.confirmation.home }}</a>
-      </p>
-    </app-message>
+        </div>
+      </div>
+    } @else {
+      <app-message [icon]="failed.icon" [title]="failed.title" [text]="failed.text">
+        <p class="message-ways">
+          <a class="button" [href]="choice.link(home)">{{ texts.confirmation.home }}</a>
+        </p>
+      </app-message>
+    }
   `,
   styles: `
     @layer components {
+      .paid-text {
+        color: var(--color-ink-soft);
+        text-wrap: pretty;
+      }
+
+      /* Beside the summary, below the text. */
+      .paid-ways {
+        @media (min-width: 64rem) {
+          margin-top: 2rem;
+        }
+      }
+
       .booking-number {
         margin-top: 1rem;
         color: var(--color-ink-soft);
@@ -54,11 +77,11 @@ export class Confirmation {
     inject(ActivatedRoute).snapshot.data['booked'];
   protected readonly booked = typeof this.answer === 'object' ? this.answer : null;
   private readonly confirmation = this.texts.confirmation;
-  protected readonly shown = this.booked
-    ? this.booked.recorded
-      ? { icon: 'lucideCheck', ...this.confirmation.confirmed }
-      : { icon: 'lucideClock', ...this.confirmation.pending }
-    : this.answer === 'unknown'
+  protected readonly paid = this.booked?.recorded
+    ? this.confirmation.confirmed
+    : this.confirmation.pending;
+  protected readonly failed =
+    this.answer === 'unknown'
       ? { icon: 'lucideSearchX', ...this.confirmation.unknown }
       : { icon: 'lucideRefreshCw', ...this.confirmation.unreachable };
 

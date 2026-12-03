@@ -504,7 +504,6 @@ test('a page of one message centres its heading under an icon hidden from screen
       await expect(page.locator('main h1')).toHaveText(heading);
       const icon = page.locator('main .message-icon');
       await expect(icon.locator('ng-icon')).toHaveAttribute('aria-hidden', 'true');
-      await expect(icon).not.toHaveAttribute('data-paid');
       // The icon's and the heading's lines stand on the page's middle; nothing scrolls sideways.
       const offsets = await page.evaluate(() => {
         const range = document.createRange();
@@ -866,7 +865,15 @@ for (const [lang, path, heading, guests, paid] of [
       await page.waitForURL(/\?session=/);
       expect(new URL(page.url()).searchParams.get('session')).toBe(id);
       await expect(page.locator('main h1')).toHaveText(heading);
-      await expect(page.locator('main .message-icon')).toHaveAttribute('data-paid', '');
+      // Laid out as the booking step: the title where every page has it, the card beside it.
+      await expect(page.locator('main .message-icon')).toHaveCount(0);
+      const below = () =>
+        page.evaluate(
+          () =>
+            document.querySelector('main .summary')!.getBoundingClientRect().top -
+            document.querySelector('main h1')!.getBoundingClientRect().bottom,
+        );
+      expect(await below()).toBeCloseTo(20, 0);
       const card = page.locator('main .summary');
       await expect(card.locator('h2')).toHaveText('Lärche');
       await expect(card.locator('.guests dd')).toHaveText(guests);
@@ -1081,7 +1088,7 @@ test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers
     const answer = await page.goto(`http://localhost:4001/en/booking-confirmation?session=${id}`);
     expect(answer?.status()).toBe(200);
     await expect(page.locator('main h1')).toHaveText('Your payment has arrived');
-    await expect(page.locator('main .message-icon')).toHaveAttribute('data-paid', '');
+    await expect(page.locator('main .message-icon')).toHaveCount(0);
     // On a phone the card runs from one edge of the screen to the other.
     expect(
       await page.locator('main .summary').evaluate((card) => {
