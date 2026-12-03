@@ -437,7 +437,7 @@ test('the hero fills the first screen, and the jump to the weeks ends it behind 
   await expect(page).toHaveURL('/en#free-weeks');
   await expect(header).not.toHaveAttribute('data-over');
   expect(await faded()).toBe(true);
-  // The header covers the hero's last strip: the photo ends within it, its heading 16 px below.
+  // The header covers the hero's last strip: the photo ends within it, its heading below it.
   const behind = () =>
     page.evaluate(() => {
       const hero = document.querySelector('.hero')!.getBoundingClientRect().bottom;

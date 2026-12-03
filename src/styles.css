@@ -80,6 +80,10 @@
     @media (min-width: 48rem) {
       --space-section: 2.75rem;
     }
+
+    @media (min-width: 64rem) {
+      --space-title: 1.5rem;
+    }
   }
 
   body {

@@ -631,7 +631,7 @@ test('the header stays in place between a long page and a short one', async ({
   await browser.close();
 });
 
-test('every page’s title but a message’s, and a section’s heading reached by its anchor, stands 16 px below the header', async ({
+test('every page’s title but a message’s, and a section’s heading reached by its anchor, stands 16 px below the header, 24 px from 64rem', async ({
   page,
 }) => {
   const gap = (title: string) =>
@@ -652,7 +652,10 @@ test('every page’s title but a message’s, and a section’s heading reached 
     .locator('.week:not(.full) .week-cell')
     .first()
     .getAttribute('data-date');
-  for (const width of [1280, 320]) {
+  for (const [width, space] of [
+    [1280, 24],
+    [320, 16],
+  ]) {
     await page.setViewportSize({ width, height: 800 });
     for (const [path, title] of [
       ['/en/apartments/laerche', 'main h1'],
@@ -669,7 +672,7 @@ test('every page’s title but a message’s, and a section’s heading reached 
       await expect(page.locator('html')).toHaveAttribute('data-started', '');
       // A jump scrolls to a whole pixel, which WebKit's phone may round to the next.
       await expect
-        .poll(async () => Math.abs((await gap(title)) - 16) <= 1, {
+        .poll(async () => Math.abs((await gap(title)) - space) <= 1, {
           message: `${path} at ${width}`,
         })
         .toBe(true);
@@ -771,7 +774,7 @@ test('an address with an anchor opens at its section under a frosted header; smo
   expect(first.y).toBeGreaterThan(0);
   expect(first.over).toBe(false);
   // The section's heading where a page's title stands.
-  expect(Math.abs(first.gap - 16)).toBeLessThanOrEqual(1);
+  expect(Math.abs(first.gap - 24)).toBeLessThanOrEqual(1);
 
   // Smooth scrolling comes with the application, after that first jump, and not with reduced
   // motion. Whether a browser then animates is its own affair. The page stays where it is.
@@ -797,7 +800,7 @@ test('an address with an anchor opens at its section under a frosted header; smo
   );
   const again = (await reloaded.jsonValue()) as typeof first;
   expect(again.y).toBe(first.y);
-  expect(Math.abs(again.gap - 16)).toBeLessThanOrEqual(1);
+  expect(Math.abs(again.gap - 24)).toBeLessThanOrEqual(1);
   await expect.poll(behavior).toBe('smooth');
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => scrollY)).toBe(first.y);
@@ -815,7 +818,7 @@ test('an address with an anchor opens at its section under a frosted header; smo
   expect(page.url()).toMatch(/\/en#free-weeks$/);
   release();
   expect(translated.y).toBe(first.y);
-  expect(Math.abs(translated.gap - 16)).toBeLessThanOrEqual(1);
+  expect(Math.abs(translated.gap - 24)).toBeLessThanOrEqual(1);
 });
 
 test('on the home page the site name scrolls to its top without a load, and Back returns', async ({

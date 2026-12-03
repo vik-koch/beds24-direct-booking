@@ -274,13 +274,14 @@ amounts can be compared down a column.
   and 10rem from 48rem up, so on a tall screen the card stands clear of the bottom. It scrolls with
   the photo.
 - **Rhythm:** `--space-section` above every section and above the footer: 2rem on a phone, 2.75rem
-  from 48rem up. A page's title stands `--space-title`, 1rem, below the header, whatever kind of
-  page it is, so that a change of page moves neither the title nor a side card; nothing stands above
-  it. A page of one message is the exception: its icon stands above its title, centred lower. 1.5rem
-  between a heading and what follows (1rem above the free weeks' card on a phone). More space above
-  a section's heading than below it; a title has the header's own air above it. A jump to a section
-  places its heading where a page's title stands; after the hero the photo's last strip then shows
-  blurred in the header's upper part, as it does while the page scrolls past it.
+  from 48rem up. A page's title stands `--space-title`, 1rem and 1.5rem from 64rem, below the
+  header, whatever kind of page it is, so that a change of page moves neither the title nor a side
+  card; nothing stands above it. A page of one message is the exception: its icon stands above its
+  title, centred lower. 1.5rem between a heading and what follows (1rem above the free weeks' card
+  on a phone). More space above a section's heading than below it; a title has the header's own air
+  above it. A jump to a section places its heading where a page's title stands; after the hero the
+  photo's last strip then shows blurred in the header's upper part, as it does while the page
+  scrolls past it.
 - **Jumps:** a jump within the page scrolls smoothly, at once with reduced motion. An address with a
   section's anchor opens at that section, with no scroll to be seen. Without JavaScript, Chromium
   scrolls there from the top, and we leave it so: CSS cannot tell the browser's arrival at an anchor
