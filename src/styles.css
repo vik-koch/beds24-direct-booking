@@ -830,8 +830,9 @@
     }
   }
 
-  /* An apartment too small for the chosen guests: on its card, in its column and in its panel. */
-  .too-small {
+  /* A note beside the booking, in soft ink with an info icon: too small for the guests, no room for
+     a baby, not bookable online. */
+  .small-note {
     display: flex;
     gap: 0.5rem;
     color: var(--color-ink-soft);
@@ -1749,7 +1750,7 @@
     .features li,
     .entries h3,
     .sheet-nav h3,
-    .too-small,
+    .small-note,
     .ai-label,
     .ai-note,
     .language-current,

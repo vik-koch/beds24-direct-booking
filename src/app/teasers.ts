@@ -84,7 +84,7 @@ type SeasonWeeks = FreeWeeks['seasons'][number];
               </ul>
               <!-- Both seasons' lines in one place: a card keeps its height across a switch. -->
               @if (card.small) {
-                <p class="teaser-price too-small">
+                <p class="teaser-price small-note">
                   <ng-icon name="lucideInfo" aria-hidden="true" />{{ card.small }}
                 </p>
               } @else {

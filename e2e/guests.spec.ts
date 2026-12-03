@@ -86,7 +86,7 @@ for (const width of [1280, 320]) {
       for (const [index, small] of [true, true, false].entries()) {
         if (width < 768) await page.locator('.room-tabs label').nth(index).click();
         const cells = column(page, index);
-        await expect(headers.nth(index).locator('.too-small:not(.invisible)')).toHaveText(
+        await expect(headers.nth(index).locator('.small-note:not(.invisible)')).toHaveText(
           small ? ['Too small for 5 guests'] : [],
         );
         await expect(cells.first()).toHaveText(/^(booked|€[\d,.]+)$/);
@@ -135,7 +135,7 @@ test('the note says why an apartment is too small, and the header keeps its heig
   page,
 }) => {
   const headers = page.locator('.weeks-columns [role=columnheader]:not(:first-child)');
-  const notes = page.locator('.weeks-columns .too-small:not(.invisible)');
+  const notes = page.locator('.weeks-columns .small-note:not(.invisible)');
   const height = async () => (await page.locator('.weeks-columns').boundingBox())!.height;
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -161,7 +161,7 @@ test('the note says why an apartment is too small, and the header keeps its heig
     if (width < 768) await page.locator('.room-tabs label').nth(2).click();
     await expect(headers.nth(2)).toBeVisible();
     // The demo's other columns already hold the row's height, so the room kept is checked too.
-    await expect(headers.nth(2).locator('.too-small.invisible')).toContainText([
+    await expect(headers.nth(2).locator('.small-note.invisible')).toContainText([
       'Too small for 7 guests',
     ]);
     const ahorn = await height();
