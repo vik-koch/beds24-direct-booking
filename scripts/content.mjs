@@ -521,42 +521,27 @@ export function readContent(dir) {
         `${file}\n  pictures: ${listed.map((name, i) => `${counts[i]} in ${name}`).join(', ')}; each season needs as many`,
       );
   }
-  site.features.forEach(({ icon }, index) => {
-    if (!(lucideName(icon) in lucide))
-      throw new Error(
-        `${join(dir, 'site.json')}\n  features.${index}.icon: ${icon} is not a Lucide icon`,
-      );
-  });
-  const keys = site.features.map((f) => f.key);
-  for (const tag of site.languages)
-    for (const key of new Set([...keys, ...Object.keys(texts[prefix(tag)].hero.features)]))
-      if (!keys.includes(key) || !Object.hasOwn(texts[prefix(tag)].hero.features, key))
-        throw new Error(
-          `${join(dir, `texts.${tag}.json`)}\n  hero.features.${key}: ${keys.includes(key) ? 'missing' : 'a feature site.json does not list'}`,
-        );
-  for (const key of ['amenities', 'rooms'])
-    site[key].forEach(({ icon }, index) => {
+  // Each feature and area has its Lucide icon and its text in every language.
+  for (const key of ['features', 'amenities', 'rooms'])
+    site[key].forEach(({ icon, text, name }, index) => {
       if (!(lucideName(icon) in lucide))
         throw new Error(
           `${join(dir, 'site.json')}\n  ${key}.${index}.icon: ${icon} is not a Lucide icon`,
         );
+      if (text) inLanguages(join(dir, 'site.json'), `${key}.${index}.text`, text);
+      if (name) inLanguages(join(dir, 'site.json'), `${key}.${index}.name`, name);
     });
-  // Each area and room site.json lists is named, and each code it lists labelled, in every
-  // language; nothing else is named.
-  const areas = site.amenities.flatMap((entry) => entry.area ?? []);
+  // Each room site.json lists is named, and each code it lists labelled, in every language; no
+  // other room is named.
   const rooms = site.rooms.map((room) => room.code);
   const codes = site.amenities.flatMap((entry) => entry.codes ?? entry.code);
   for (const tag of site.languages) {
     const { amenities } = texts[prefix(tag)];
-    for (const [part, listed] of [
-      ['areas', areas],
-      ['rooms', rooms],
-    ])
-      for (const key of new Set([...listed, ...Object.keys(amenities[part])]))
-        if (!listed.includes(key) || !Object.hasOwn(amenities[part], key))
-          throw new Error(
-            `${join(dir, `texts.${tag}.json`)}\n  amenities.${part}.${key}: ${listed.includes(key) ? 'missing' : `${part === 'areas' ? 'an area' : 'a room'} site.json does not list`}`,
-          );
+    for (const key of new Set([...rooms, ...Object.keys(amenities.rooms)]))
+      if (!rooms.includes(key) || !Object.hasOwn(amenities.rooms, key))
+        throw new Error(
+          `${join(dir, `texts.${tag}.json`)}\n  amenities.rooms.${key}: ${rooms.includes(key) ? 'missing' : 'a room site.json does not list'}`,
+        );
     for (const code of codes)
       if (!Object.hasOwn(amenities.codes, code))
         throw new Error(`${join(dir, `texts.${tag}.json`)}\n  amenities.codes.${code}: missing`);
@@ -599,6 +584,18 @@ export function readContent(dir) {
     });
   }
   const map = site.map && { ...readMap(dir, site, apartments, maps), font: `/${font}` };
+  // The home page's sections have an anchor each.
+  for (const tag of site.languages) {
+    const sections = ['weeks', 'apartments', 'map'].filter((key) => texts[prefix(tag)][key]);
+    sections.forEach((key, index) => {
+      const anchor = texts[prefix(tag)][key].anchor;
+      const other = sections.find((one) => texts[prefix(tag)][one].anchor === anchor);
+      if (sections.indexOf(other) < index)
+        throw new Error(
+          `${join(dir, `texts.${tag}.json`)}\n  ${key}.anchor: ${anchor} is ${other}.anchor too`,
+        );
+    });
+  }
   for (const tag of site.languages)
     if (!site.map !== !texts[prefix(tag)].map)
       throw new Error(
@@ -1034,7 +1031,16 @@ export async function writeContent(dir, out, cache) {
   const { places = [], ...map } = site.map ?? {};
   writeFileSync(
     join(out, 'site.ts'),
-    module('Site', { ...site, seasons, apartments, ...(site.map && { map }) }),
+    module('Site', {
+      ...site,
+      features: site.features.map(({ text, ...feature }) => ({ ...feature, text: byPrefix(text) })),
+      amenities: site.amenities.map((entry) =>
+        entry.name ? { ...entry, name: byPrefix(entry.name) } : entry,
+      ),
+      seasons,
+      apartments,
+      ...(site.map && { map }),
+    }),
   );
   writeFileSync(
     join(out, 'places.ts'),

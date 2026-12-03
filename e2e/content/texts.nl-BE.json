@@ -17,11 +17,6 @@
   },
   "hero": {
     "lead": "Drie testappartementen.",
-    "features": {
-      "guests": "Tot 6 gasten",
-      "keys": "Sleutel klaar",
-      "mountains": "Dicht bij de bergen"
-    },
     "button": "Bekijk de vrije weken"
   },
   "credits": {
@@ -148,9 +143,6 @@
     "photos": "Foto's"
   },
   "amenities": {
-    "areas": {
-      "comfort": "Comfort"
-    },
     "codes": {
       "PETS_NOT_ALLOWED": "Geen huisdieren",
       "WIFI": "Wifi",

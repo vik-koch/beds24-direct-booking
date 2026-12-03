@@ -566,6 +566,16 @@ test('an anchor the pages already use is refused', () => {
     );
 });
 
+test("the home page's sections have an anchor each", () => {
+  const same = changed('texts.en-GB.json', (texts) => (texts.apartments.anchor = 'free-weeks'));
+  assert.throws(
+    () => readContent(same),
+    /texts\.en-GB\.json\n {2}apartments\.anchor: free-weeks is weeks\.anchor too/,
+  );
+  const map = changed('texts.de-AT.json', (texts) => (texts.map.anchor = 'wohnungen'));
+  assert.throws(() => readContent(map), /map\.anchor: wohnungen is apartments\.anchor too/);
+});
+
 test('two languages with one address prefix are refused', () => {
   const dir = changed('site.json', (site) => (site.languages[1] = 'de-DE'));
   assert.throws(() => readContent(dir), /one address prefix/);
@@ -679,40 +689,17 @@ test('two names of one icon import it once', async () => {
   assert.equal(icons.match(/lucideHeading1/g).length, 2);
 });
 
-test('the site lists up to five features, or none, each key once', () => {
-  const none = changed(
-    'site.json',
-    (site) => (site.features = []),
-    'texts.de-AT.json',
-    (texts) => (texts.hero.features = {}),
-    'texts.en-GB.json',
-    (texts) => (texts.hero.features = {}),
-  );
+test('the site lists up to five features, or none, each with its text in every language', () => {
+  const none = changed('site.json', (site) => (site.features = []));
   assert.deepEqual(readContent(none).site.features, []);
   const six = changed('site.json', (site) =>
-    site.features.push(...['a', 'b', 'c'].map((key) => ({ key, icon: 'tag' }))),
+    site.features.push(...site.features.map((feature) => ({ ...feature }))),
   );
   assert.throws(() => readContent(six), /site\.json\n {2}features: /);
-  const twice = changed('site.json', (site) => (site.features[1].key = site.features[0].key));
-  assert.throws(() => readContent(twice), /features: a feature key is listed twice/);
-});
-
-test('every language names exactly the features the site lists', () => {
-  const inherited = changed('site.json', (site) => (site.features[0].key = 'constructor'));
-  assert.throws(
-    () => readContent(inherited),
-    /texts\.de-AT\.json\n {2}hero\.features\.constructor: missing$/,
-  );
-  const missing = bothTexts((texts) => delete texts.hero.features.saturdays);
-  assert.throws(
-    () => readContent(missing),
-    /texts\.de-AT\.json\n {2}hero\.features\.saturdays: missing$/,
-  );
-  const other = bothTexts((texts) => (texts.hero.features.parking = 'Parking'));
-  assert.throws(
-    () => readContent(other),
-    /hero\.features\.parking: a feature site\.json does not list$/,
-  );
+  const missing = changed('site.json', (site) => delete site.features[1].text['en-GB']);
+  assert.throws(() => readContent(missing), /site\.json\n {2}features\.1\.text\.en-GB: missing/);
+  const extra = changed('site.json', (site) => (site.features[0].text.fr = 'Pour 2'));
+  assert.throws(() => readContent(extra), /features\.0\.text\.fr: a language site\.json/);
 });
 
 test('an amenity names a Lucide icon, and its icon is imported', async () => {
@@ -731,27 +718,16 @@ test('a code is listed once, in an area or alone', () => {
   assert.throws(() => readContent(dir), /site\.json\n {2}amenities: a code is listed twice/);
 });
 
-test('every language names exactly the areas the site lists, and labels each code', () => {
-  const missing = changed('texts.en-GB.json', (texts) => delete texts.amenities.areas.kitchen);
-  assert.throws(
-    () => readContent(missing),
-    /texts\.en-GB\.json\n {2}amenities\.areas\.kitchen: missing/,
-  );
-  const extra = bothTexts((texts) => (texts.amenities.areas.garden = 'x'));
-  assert.throws(
-    () => readContent(extra),
-    /texts\.de-AT\.json\n {2}amenities\.areas\.garden: an area site\.json does not list/,
-  );
+test('an area is named in every language, and every language labels each code', () => {
+  const missing = changed('site.json', (site) => delete site.amenities[3].name['de-AT']);
+  assert.throws(() => readContent(missing), /site\.json\n {2}amenities\.3\.name\.de-AT: missing/);
   const unlabelled = bothTexts((texts) => delete texts.amenities.codes.WIFI);
   assert.throws(
     () => readContent(unlabelled),
     /texts\.de-AT\.json\n {2}amenities\.codes\.WIFI: missing/,
   );
-  const none = changed('site.json', (site) => (site.amenities = []));
-  assert.throws(
-    () => readContent(none),
-    /amenities\.areas\.general: an area site\.json does not list/,
-  );
+  const named = changed('site.json', (site) => (site.amenities[2].area = 'general'));
+  assert.throws(() => readContent(named), /site\.json\n {2}amenities\.2/);
 });
 
 test('a room names a Lucide icon once, and every language names exactly the listed rooms', () => {

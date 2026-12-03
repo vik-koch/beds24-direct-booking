@@ -51,10 +51,10 @@ import { address, LANGUAGE, TEXTS } from './texts';
         <p class="lead">{{ texts.hero.lead }}</p>
         @if (features.length) {
           <ul class="features">
-            @for (feature of features; track feature.key) {
+            @for (feature of features; track $index) {
               <li>
                 <ng-icon [name]="lucideName(feature.icon)" aria-hidden="true" />{{
-                  texts.hero.features[feature.key]
+                  feature.text[language.code]
                 }}
               </li>
             }

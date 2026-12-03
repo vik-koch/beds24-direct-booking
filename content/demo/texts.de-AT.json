@@ -21,11 +21,6 @@
   },
   "hero": {
     "lead": "Drei Ferienwohnungen mitten im Ort, direkt bei den Gastgebern gebucht.",
-    "features": {
-      "guests": "Für 2, 4 oder 6 Gäste",
-      "saturdays": "Samstag bis Samstag",
-      "no-commission": "Ohne Portalprovision"
-    },
     "button": "Freie Wochen ansehen"
   },
   "credits": {
@@ -153,12 +148,6 @@
     "photos": "Fotos"
   },
   "amenities": {
-    "areas": {
-      "general": "Allgemein",
-      "kitchen": "Küche",
-      "sleeping": "Schlafen und Bad",
-      "house": "Haus und Lage"
-    },
     "codes": {
       "SMOKING_NOT_ALLOWED": "Nichtraucherwohnung",
       "PETS_NOT_ALLOWED": "Keine Haustiere",

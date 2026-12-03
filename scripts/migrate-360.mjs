@@ -1,7 +1,8 @@
 // Moves a content folder's page texts to where #360 put them: a content page's path and
 // description into its own file, the application's pages' into their texts, a link text that
 // differs from its page's title into site.json, the heroes' alternative texts beside the heroes,
-// and each home page section's heading and anchor into its own block, the location's the map's.
+// each home page section's heading and anchor into its own block, the location's the map's, and
+// the hero's features' texts and the amenity areas' names beside them in site.json.
 // Run once on a deployment's content: node scripts/migrate-360.mjs <dir>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -70,6 +71,12 @@ for (const [tag, { paths, descriptions, pages: names, ...rest }] of Object.entri
   rest.weeks = { title: nav.weeks, anchor: anchors.weeks, ...rest.weeks };
   const apartments = { title: nav.apartments, anchor: anchors.apartments };
   for (const key of ['location', 'weeks', 'apartments']) delete nav[key];
+  for (const feature of site.features)
+    feature.text = { ...feature.text, [tag]: hero.features[feature.key] };
+  for (const entry of site.amenities)
+    if (entry.area) entry.name = { ...entry.name, [tag]: rest.amenities.areas[entry.area] };
+  delete hero.features;
+  delete rest.amenities.areas;
   delete rest.anchors;
   for (const name of ['winter', 'summer']) {
     if (hero[name] === undefined) continue;
@@ -108,6 +115,10 @@ for (const [tag, { paths, descriptions, pages: names, ...rest }] of Object.entri
     ),
   );
 }
+site.features = site.features.map(({ icon, text }) => ({ icon, text }));
+site.amenities = site.amenities.map(({ area, name, ...entry }) =>
+  area ? { name, ...entry } : entry,
+);
 write('site.json', site, ['header', 'footer']);
 for (const [file, text] of files) writeFileSync(join(dir, file), text);
 console.log(`Migrated ${dir}; format it with prettier if the deployment uses it.`);

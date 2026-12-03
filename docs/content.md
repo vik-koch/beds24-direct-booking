@@ -31,8 +31,10 @@ content. The application has no wording, no colour and no typeface of its own. T
   keys in every deployment, such as the booking form's labels or the confirmation's title and
   address. A text about something the content defines sits beside that thing, one entry per
   language: a picture's alternative text, a place's name, a fold's title, a content page's title,
-  address and description, a link's own text. So a deployment that adds a page, a picture or a place
-  adds it in one place, and the texts files keep the same keys.
+  address and description, a link's own text, a hero feature's text, an amenity area's name. So a
+  deployment that adds a page, a picture or a place adds it in one place, and the texts files keep
+  the same keys. Beds24's own codes are the one exception: a texts file names the rooms and labels
+  the codes `site.json` picks, as the wording of Beds24's vocabulary.
 - **A language is a BCP 47 tag** in its canonical form, such as `de-AT` or `en-GB`. The page's
   `lang` and its `hreflang` links use the tag, so dates and numbers follow the region. The address
   prefix is the tag's language (`/de`, `/en`), so two tags with the same language are refused. The
@@ -49,9 +51,9 @@ content. The application has no wording, no colour and no typeface of its own. T
   their anchor under their own key: `weeks.title` and `weeks.anchor` for the free weeks,
   `apartments.title` and `apartments.anchor`, and with a map `map.title` and `map.anchor` for the
   location, which an apartment's page has too. A page is `{ title, path, description }`, a section
-  `{ title, anchor }`. No anchor is `top`, which is the page's top, nor an id the pages hold
-  (`content`, `booking`, `booking-title`, `booking-season`, `ages-missing`, `description`,
-  `amenities`, `map-more`, `month-…`, `child-<number>`).
+  `{ title, anchor }`. The sections' anchors differ, and none is `top`, which is the page's top, nor
+  an id the pages hold (`content`, `booking`, `booking-title`, `booking-season`, `ages-missing`,
+  `description`, `amenities`, `map-more`, `month-…`, `child-<number>`).
 - **A content page** is a page of text the deployment adds, such as the FAQ, the imprint or a guest
   guide: `site.json` lists its key in `pages`, and `pages/<key>.<tag>.md` holds it in each language.
   A key is not one of the application's own pages: `home`, `apartment`, `apartments`, `book`,
@@ -298,11 +300,11 @@ content. The application has no wording, no colour and no typeface of its own. T
   pictures' view; the plan takes the mosaic's top right cell.
 - **The amenities** (`amenities` in `site.json`) sort Beds24's feature codes into areas for the
   apartment page, in their order:
-  `{ "area": "kitchen", "icon": "cooking-pot", "codes": ["KITCHEN", "DISHWASHER"] }`, or a code
-  standing alone with its own icon: `{ "code": "PETS_NOT_ALLOWED", "icon": "paw-print" }`. A code is
-  listed once. The property's codes and the room's, a room's fittings included, are merged; a code
-  listed nowhere is not shown. A texts file names each area under `amenities.areas` and labels each
-  listed code under `amenities.codes`.
+  `{ "name": { "en-GB": "Kitchen" }, "icon": "cooking-pot", "codes": ["KITCHEN", "DISHWASHER"] }`,
+  with the area's name in every language by tag, or a code standing alone with its own icon:
+  `{ "code": "PETS_NOT_ALLOWED", "icon": "paw-print" }`. A code is listed once. The property's codes
+  and the room's, a room's fittings included, are merged; a code listed nowhere is not shown. A
+  texts file labels each listed code under `amenities.codes`.
 - **The rooms** (`rooms` in `site.json`) are the codes that open a Beds24 room group, such as
   `BEDROOM`, each with an icon: `{ "code": "BEDROOM", "icon": "bed-double" }`. The page lists each
   such group in Beds24's order, numbered where a room comes more than once. A texts file names each
@@ -362,10 +364,10 @@ content. The application has no wording, no colour and no typeface of its own. T
   features and its button in `hero`. How the page picks its season is
   [ADR 8](adr/0008-the-season-in-the-page.md).
 - **The hero's features** (`features` in `site.json`) are up to five, or none, in their order, each
-  a key and an icon: `{ "key": "no-commission", "icon": "tag" }`. The icon is any
+  an icon and its text in every language by tag:
+  `{ "icon": "tag", "text": { "en-GB": "No booking site commission" } }`. The icon is any
   [Lucide](https://lucide.dev/icons) icon by its name there, such as `calendar-days`; only the icons
-  `site.json` names go into the build. A texts file gives each key's text under `hero.features`,
-  such as `"no-commission": "No booking site commission"`, and no other key.
+  `site.json` names go into the build.
 - **The free weeks** (`weeks` in a texts file) are the list's wording. Its sentences take `{season}`
   (a dated season such as "Winter 2026/27"), `{count}` (the guests, with a `one` and an `other`
   form) and `{amount}` (the tourist tax as money). `note` says what the week's price includes, since

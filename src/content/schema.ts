@@ -258,20 +258,23 @@ export const siteSchema = z.strictObject({
     .max(4, 'at most four apartments')
     .refine((list) => unique(list, (slug) => slug), 'an apartment slug is listed twice'),
   seasons,
-  // The hero's features, in their order, each with a Lucide icon by its name on lucide.dev; the
-  // content script checks it exists. Each language's texts name them by their keys.
+  // The hero's features, in their order, each with a Lucide icon by its name on lucide.dev, which
+  // the content script checks exists, and its text in each of the site's languages by tag.
   features: z
-    .array(z.strictObject({ key: segment, icon: segment }))
-    .max(5, 'at most five features')
-    .refine((list) => unique(list, (f) => f.key), 'a feature key is listed twice'),
-  // The apartment page's features: Beds24's codes sorted into areas, each with a Lucide icon,
-  // in their order, or a code standing alone with its own. Each language's texts name the
-  // areas and the codes. A code listed nowhere is not shown.
+    .array(z.strictObject({ icon: segment, text: z.record(z.string(), text) }))
+    .max(5, 'at most five features'),
+  // The apartment page's features: Beds24's codes sorted into areas, each with its name in each of
+  // the site's languages by tag and a Lucide icon, in their order, or a code standing alone with
+  // its own icon. Each language's texts label the codes. A code listed nowhere is not shown.
   amenities: z
     .array(
       z.union([
         z.strictObject({ code: text, icon: segment }),
-        z.strictObject({ area: segment, icon: segment, codes: z.array(text).min(1) }),
+        z.strictObject({
+          name: z.record(z.string(), text),
+          icon: segment,
+          codes: z.array(text).min(1),
+        }),
       ]),
     )
     .refine(
@@ -423,8 +426,6 @@ export const textsSchema = z.strictObject({
   home: z.strictObject({ title: text, description }),
   hero: z.strictObject({
     lead: text,
-    // The text of each feature site.json lists, by its key; the content script checks the keys.
-    features: z.record(segment, text),
     button: text,
   }),
   credits: z.strictObject({
@@ -528,10 +529,9 @@ export const textsSchema = z.strictObject({
     plan: text,
     photos: text,
   }),
-  // The names of the areas and the rooms site.json lists, and the labels of Beds24's codes: the
-  // amenities' and the beds' and fittings' in a room.
+  // The wording of Beds24's own codes, which site.json picks: the names of the rooms it lists, and
+  // the labels of the amenities' codes and the beds' and fittings' in a room.
   amenities: z.strictObject({
-    areas: z.record(segment, text),
     codes: z.record(text, text),
     rooms: z.record(text, text),
   }),

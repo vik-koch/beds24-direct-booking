@@ -492,7 +492,7 @@ export class Apartment {
       const items = entry.codes
         .filter((code) => codes.has(code))
         .map((code) => this.labels.codes[code]);
-      return items.length ? [{ icon, name: this.labels.areas[entry.area], items }] : [];
+      return items.length ? [{ icon, name: entry.name[this.language.code], items }] : [];
     });
     return {
       entries,

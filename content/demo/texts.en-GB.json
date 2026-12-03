@@ -21,11 +21,6 @@
   },
   "hero": {
     "lead": "Three holiday apartments in the village centre, booked directly with the hosts.",
-    "features": {
-      "guests": "For 2, 4 or 6 guests",
-      "saturdays": "Saturday to Saturday",
-      "no-commission": "No booking site commission"
-    },
     "button": "See the free weeks"
   },
   "credits": {
@@ -153,12 +148,6 @@
     "photos": "Photos"
   },
   "amenities": {
-    "areas": {
-      "general": "General",
-      "kitchen": "Kitchen",
-      "sleeping": "Sleeping and bathing",
-      "house": "House and location"
-    },
     "codes": {
       "SMOKING_NOT_ALLOWED": "Non-smoking",
       "PETS_NOT_ALLOWED": "No pets",

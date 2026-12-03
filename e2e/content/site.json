@@ -17,16 +17,25 @@
   },
   "features": [
     {
-      "key": "guests",
-      "icon": "users"
+      "icon": "users",
+      "text": {
+        "it": "Fino a 6 ospiti",
+        "nl-BE": "Tot 6 gasten"
+      }
     },
     {
-      "key": "keys",
-      "icon": "key-round"
+      "icon": "key-round",
+      "text": {
+        "it": "Chiavi in mano",
+        "nl-BE": "Sleutel klaar"
+      }
     },
     {
-      "key": "mountains",
-      "icon": "mountain"
+      "icon": "mountain",
+      "text": {
+        "it": "Vicino ai monti",
+        "nl-BE": "Dicht bij de bergen"
+      }
     }
   ],
   "rooms": [
@@ -35,7 +44,14 @@
   ],
   "amenities": [
     { "code": "PETS_NOT_ALLOWED", "icon": "paw-print" },
-    { "area": "comfort", "icon": "sofa", "codes": ["WIFI", "HEATING", "KITCHEN", "DISHWASHER"] }
+    {
+      "name": {
+        "it": "Comfort",
+        "nl-BE": "Comfort"
+      },
+      "icon": "sofa",
+      "codes": ["WIFI", "HEATING", "KITCHEN", "DISHWASHER"]
+    }
   ],
   "contact": {
     "name": "Casa Prova",

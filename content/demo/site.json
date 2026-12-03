@@ -45,9 +45,27 @@
     }
   },
   "features": [
-    { "key": "guests", "icon": "house" },
-    { "key": "saturdays", "icon": "calendar-days" },
-    { "key": "no-commission", "icon": "tag" }
+    {
+      "icon": "house",
+      "text": {
+        "de-AT": "Für 2, 4 oder 6 Gäste",
+        "en-GB": "For 2, 4 or 6 guests"
+      }
+    },
+    {
+      "icon": "calendar-days",
+      "text": {
+        "de-AT": "Samstag bis Samstag",
+        "en-GB": "Saturday to Saturday"
+      }
+    },
+    {
+      "icon": "tag",
+      "text": {
+        "de-AT": "Ohne Portalprovision",
+        "en-GB": "No booking site commission"
+      }
+    }
   ],
   "rooms": [
     { "code": "BEDROOM", "icon": "bed-double" },
@@ -57,15 +75,35 @@
   "amenities": [
     { "code": "SMOKING_NOT_ALLOWED", "icon": "cigarette-off" },
     { "code": "PETS_NOT_ALLOWED", "icon": "paw-print" },
-    { "area": "general", "icon": "house", "codes": ["WIFI", "HEATING", "ELEVATOR", "WASHER"] },
     {
-      "area": "kitchen",
+      "name": {
+        "de-AT": "Allgemein",
+        "en-GB": "General"
+      },
+      "icon": "house",
+      "codes": ["WIFI", "HEATING", "ELEVATOR", "WASHER"]
+    },
+    {
+      "name": {
+        "de-AT": "Küche",
+        "en-GB": "Kitchen"
+      },
       "icon": "cooking-pot",
       "codes": ["KITCHEN", "DISHWASHER", "COFFEE_MAKER"]
     },
-    { "area": "sleeping", "icon": "bed-double", "codes": ["LINENS", "TOWELS"] },
     {
-      "area": "house",
+      "name": {
+        "de-AT": "Schlafen und Bad",
+        "en-GB": "Sleeping and bathing"
+      },
+      "icon": "bed-double",
+      "codes": ["LINENS", "TOWELS"]
+    },
+    {
+      "name": {
+        "de-AT": "Haus und Lage",
+        "en-GB": "House and location"
+      },
       "icon": "mountain",
       "codes": ["BALCONY", "MOUNTAIN_VIEW", "DOWNTOWN", "SKI_STORAGE", "BOOT_DRYER", "PARKING_PAID"]
     }
