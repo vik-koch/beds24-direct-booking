@@ -115,6 +115,15 @@ describe('offeredWeeks', () => {
     );
   });
 
+  it('tells nothing of a priced changeover day between partly priced weeks', () => {
+    const partly = calendar((_, i) => (i < 7 || i === 10 ? { price: null } : {}));
+    expect(offeredWeeks(room(), partly, '2027-01-01').map((week) => week.arrival)).toEqual([
+      '2027-01-16',
+      '2027-01-23',
+    ]);
+    expect(refusedWeeks(partly, '2027-01-01')).toBe('');
+  });
+
   it('follows a changeover day that moves between two periods', () => {
     const moved = calendar((_, i) => ({ changeover: i < 14 ? i % 7 === 0 : i % 7 === 1 }));
     expect(offeredWeeks(room(), moved, '2027-01-01').map((week) => week.arrival)).toEqual([

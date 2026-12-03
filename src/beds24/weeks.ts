@@ -84,17 +84,23 @@ export function offeredWeeks(room: Room, days: Day[], earliest: string): Week[] 
   });
 }
 
-// The arrivals of the priced weeks the site does not offer, and the priced changeover days no week
-// arrives or departs on, as where changeover days are five days apart; consecutive days as a range.
+// The arrivals of the priced weeks the site does not offer, and the priced changeover days with no
+// changeover a week before or after, as where they are five days apart, whatever the prices around;
+// consecutive days as a range.
 export function refusedWeeks(days: Day[], earliest: string): string {
-  const weeks = weeksOf(days, earliest);
-  const ends = new Set(weeks.flatMap((week) => [week.nights[0].date, week.departure]));
   const dates = [
-    ...weeks.filter((week) => week.refused).map((week) => week.nights[0].date),
-    ...days
-      .filter((day) => day.date >= earliest && day.changeover && day.price !== null)
-      .map((day) => day.date)
-      .filter((date) => !ends.has(date)),
+    ...weeksOf(days, earliest)
+      .filter((week) => week.refused)
+      .map((week) => week.nights[0].date),
+    ...days.flatMap((day, i) =>
+      day.date >= earliest &&
+      day.changeover &&
+      day.price !== null &&
+      !days[i - 7]?.changeover &&
+      !days[i + 7]?.changeover
+        ? [day.date]
+        : [],
+    ),
   ].sort();
   const runs: string[][] = [];
   for (const date of new Set(dates)) {
