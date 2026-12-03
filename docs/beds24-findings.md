@@ -422,6 +422,8 @@ cancelled at once.
 - **`paymentCollection`** on the property holds the booking page's deposits: `depositPayment1` and
   `depositPayment2`, each a `fixedAmount` and a `variableAmount` (`type: percentage`,
   `percentageValue`), and `depositNonPayment` (what happens to an unpaid booking, `cancel`).
+  `bookingRules.allowGuestCancellation` is `{ "type": "never" }` on the account (read on 3 December
+  2026).
 - **`bookingRules`** on the property holds how the booking page takes a booking: `bookingType`, one
   of `autoConfirmed`, `requestWithManualConfirmation`, `requestWithCreditCard`,
   `confirmedWithCreditCard`, `confirmedWithDepositCollection1`, `confirmedWithDepositCollection2`
@@ -502,6 +504,11 @@ talks to Stripe directly; Beds24 is told afterwards.
 - **Stripe in live mode:** live keys, wallets, and a real card's 3-D Secure.
 - **The time zone of the lead time's days,** near midnight.
 - **Whether the override reaches the channels** as closed to arrival and departure.
+- **Settings the site does not read** (seen in `properties` on 3 December 2026): a rate priced per
+  guest or a second rate, the room's `cleaningFee`, `securityDeposit`, `taxPerson` and
+  `taxPercentage` above 0, `restrictionStrategy` ("Stay Through"), `blockAfterCheckOutDays`, and
+  `depositNonPayment: cancel` for a booking made through the API. How `offers` and Beds24 treat each
+  is not checked; the setup guide requires the values the account has.
 - **A property with several rooms:** known from the API's structure only.
 - **The form of a title:** `Mr` was stored as sent; what Beds24's own booking page offers and writes
   is not checked.
