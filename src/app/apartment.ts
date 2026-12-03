@@ -29,6 +29,7 @@ import { lucideName } from '../content/names';
 import { BookingPanel } from './booking-panel';
 import { Choice } from './choice';
 import { Gallery } from './gallery';
+import { Html } from './html';
 import { LocationMap } from './location-map';
 import { handover } from './map-handover';
 import { address, fill, LANGUAGE, TEXTS } from './texts';
@@ -48,7 +49,7 @@ type Fold = ReturnType<typeof fold>;
 @Component({
   encapsulation: ViewEncapsulation.None,
   selector: 'app-apartment',
-  imports: [NgIcon, HlmAccordionImports, BookingPanel, Gallery, LocationMap],
+  imports: [NgIcon, HlmAccordionImports, BookingPanel, Gallery, Html, LocationMap],
   providers: [
     provideIcons({
       ...icons,
@@ -141,7 +142,7 @@ type Fold = ReturnType<typeof fold>;
                 [attr.data-long]="description.long() ? '' : null"
                 [style.--full.px]="description.full()"
               >
-                <div #prose id="description" class="prose" [innerHTML]="text.description"></div>
+                <div #prose id="description" class="prose" [appHtml]="text.description"></div>
               </div>
               <button
                 class="text-button"
@@ -250,7 +251,7 @@ type Fold = ReturnType<typeof fold>;
                     <ng-icon [name]="note.icon" aria-hidden="true" /><span>{{ note.title }}</span>
                   </hlm-accordion-trigger>
                   <hlm-accordion-content>
-                    <div class="prose" [innerHTML]="note.html"></div>
+                    <div class="prose" [appHtml]="note.html"></div>
                   </hlm-accordion-content>
                 </div>
               }

@@ -103,6 +103,26 @@ test('a question the address names is open, below the header, also when the addr
   await expect(arrival).not.toHaveAttribute('open');
 });
 
+test('a question opened before the app has started stays open, its text as the server sent it', async ({
+  page,
+}) => {
+  let start!: () => void;
+  const held = new Promise<void>((resolve) => (start = resolve));
+  await page.route(/\/main-[\w-]+\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/en/faq', { waitUntil: 'commit' });
+  const price = page.locator('details#price');
+  await price.locator('summary').click();
+  await expect(price).toHaveAttribute('open');
+  const sent = await price.elementHandle();
+  start();
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  await expect(price).toHaveAttribute('open');
+  expect(await sent!.evaluate((details) => details.isConnected)).toBe(true);
+});
+
 test("the company page's picture is converted, fits a phone, and is credited", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/en/about');
