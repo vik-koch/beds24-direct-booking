@@ -168,7 +168,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     ).catch((error: unknown) => {
       alert(
         `${what}: ${(error as Error).message}: ` +
-          'if Beds24 has a new booking of this stay without a payment, cancel it',
+          'if Beds24 has a new booking of this stay from the API, without a payment and over an ' +
+          'hour old, cancel it: a younger one may be a guest who is paying',
       );
       return null;
     });

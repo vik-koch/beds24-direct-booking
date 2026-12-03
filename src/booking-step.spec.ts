@@ -82,7 +82,8 @@ describe('the booking step when a call fails', () => {
     expect(mailed()).toContain(
       `The booking step for room ${apartment.roomId} from ${arrival}: ` +
         `Beds24 did not answer a booking of room ${apartment.roomId}: ` +
-        'if Beds24 has a new booking of this stay without a payment, cancel it',
+        'if Beds24 has a new booking of this stay from the API, without a payment and over an ' +
+        'hour old, cancel it: a younger one may be a guest who is paying',
     );
   });
 

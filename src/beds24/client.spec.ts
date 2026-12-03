@@ -415,14 +415,20 @@ describe('the token and the bookings', () => {
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'expired');
     await expect(load()).rejects.toThrow('Beds24 answered 401 to the token refresh');
     await expect(load()).rejects.toThrow('401');
-    // Beds24 failing says nothing of the token.
+    // Beds24 failing or limiting the site says nothing of the token, nor does an unreadable answer.
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
     await expect(load()).rejects.toThrow('503');
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 429 }));
+    await expect(load()).rejects.toThrow('429');
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('<html>', { status: 200 }));
+    await expect(load()).rejects.toThrow();
+    await new Promise((resolve) => setTimeout(resolve));
     expect(subjects()).toEqual([
       "Beds24 refuses the site's refresh token, answering 401: nothing can be booked until the site has a new one",
     ]);
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'simulator');
     await expect(load()).resolves.toBeDefined();
+    await new Promise((resolve) => setTimeout(resolve));
     expect(subjects()).toHaveLength(2);
     expect(subjects()[1]).toBe("Beds24 takes the site's refresh token again");
   });

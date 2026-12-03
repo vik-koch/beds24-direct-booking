@@ -154,8 +154,8 @@ describe('the timer that settles payments', () => {
     expect(await marks(unpaid.session)).not.toHaveProperty('released');
     // The newest session first.
     expect(told(paid.booking, unpaid.booking)).toEqual([
-      `Booking ${unpaid.booking} is not paid, and the timer cannot cancel it in Beds24 and free ` +
-        'its week: it tries again every five minutes for a day',
+      `Booking ${unpaid.booking} is not paid, and Beds24 has not cancelled it and freed its ` +
+        'week: the timer tries again every five minutes for a day',
       expect.stringMatching(
         `^Booking ${paid.booking} is paid in Stripe, payment pi_\\w+ of 1290 EUR, but the ` +
           'payment is not recorded in Beds24: Beds24 may be unreachable or refuse it, as for a ' +
@@ -172,27 +172,72 @@ describe('the timer that settles payments', () => {
     expect(saved(unpaid.booking).status).toBe('cancelled');
     expect(told(paid.booking, unpaid.booking).slice(2)).toEqual([
       `Booking ${unpaid.booking} is cancelled now, and its week free`,
-      `Booking ${paid.booking}'s payment is recorded in Beds24 now`,
+      expect.stringMatching(
+        `^Booking ${paid.booking}'s payment pi_\\w+ is recorded in Beds24 now: check that its ` +
+          'invoice holds it once, as a try whose answer was lost may have recorded it too$',
+      ),
     ]);
   });
 
-  it('tells the host in the last half hour of the day that it stops trying', async () => {
+  it('tells the host to check the invoice where Beds24 saved a payment whose answer was lost', async () => {
+    const { booking, session } = await checkout();
+    await pay(session);
+    later(42);
+    const real = globalThis.fetch;
+    const lost = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const answer = await real(url, init);
+      if (String(init?.body).includes('"type":"payment"')) throw new Error('lost');
+      return answer;
+    });
+    await settle();
+    lost.mockRestore();
+    await settle();
+    // What ADR 18's decision 6 hands to the host: the second payment item is removed by hand.
+    expect(saved(booking).invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(2);
+    expect(mailed(booking).at(-1)?.subject).toContain('check that its invoice holds it once');
+  });
+
+  it('hands a session to the host in its last half hour, and tries it no more', async () => {
     const paid = await checkout();
     await pay(paid.session);
     const unpaid = await checkout();
-    later(23 * 60 + 40);
+    later(42);
     vi.stubEnv('BEDS24_URL', 'http://localhost:9/v2');
     await settle();
+    later(23 * 60);
     await settle();
+    await settle();
+    expect(told(paid.booking, unpaid.booking).slice(2)).toEqual([
+      `Booking ${unpaid.booking} is not paid, and the timer has stopped trying to free it: check ` +
+        'in Beds24 that it is cancelled, and cancel it if not',
+      expect.stringMatching(
+        `^Booking ${paid.booking} is paid in Stripe, payment pi_\\w+ of 1290 EUR, and the timer ` +
+          'has stopped trying to settle it: check in Beds24 that the booking is confirmed with ' +
+          'this payment once and its confirmation sent; if not, record it there by hand, or ' +
+          'refund the guest in Stripe$',
+      ),
+    ]);
+    // So that no try of the timer's crosses what the host does.
+    vi.stubEnv('BEDS24_URL', `${origin()}/v2`);
+    await settle();
+    expect(saved(paid.booking).status).toBe('new');
+    expect(saved(unpaid.booking).status).toBe('new');
     expect(told(paid.booking, unpaid.booking)).toHaveLength(4);
-    expect(told(paid.booking)).toContain(
-      `Booking ${paid.booking}'s payment is still not recorded in Beds24, and the timer stops ` +
-        'trying within half an hour: record it in Beds24 by hand, or refund the guest in Stripe',
+  });
+
+  it('does not tell of a hold Beds24 cancelled while Stripe refuses its mark', async () => {
+    const { booking } = await checkout();
+    later(42);
+    const real = globalThis.fetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) =>
+      String(init?.body).includes('metadata%5Breleased%5D')
+        ? Promise.resolve(new Response(null, { status: 500 }))
+        : real(url, init),
     );
-    expect(told(unpaid.booking)).toContain(
-      `Booking ${unpaid.booking} is still held without a payment, and the timer stops trying ` +
-        'within half an hour: cancel it in Beds24',
-    );
+    await settle();
+    await settle();
+    expect(saved(booking).status).toBe('cancelled');
+    expect(told(booking)).toEqual([]);
   });
 
   it('records a payment once while its mark keeps failing, marks it later, and tells the host', async () => {
@@ -284,11 +329,14 @@ describe('the timer that settles payments', () => {
     await pay(session);
     later(42);
     const real = globalThis.fetch;
+    // Stripe saves the mark, and its answer and the next read of the session are lost.
     let marked = false;
-    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
-      marked ||= String(init?.body).includes('metadata%5Brecorded%5D');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const mark = String(init?.body).includes('metadata%5Brecorded%5D');
+      if (mark) await real(url, init);
+      marked ||= mark;
       return marked && String(url).endsWith(session)
-        ? Promise.resolve(new Response(null, { status: 500 }))
+        ? new Response(null, { status: 500 })
         : real(url, init);
     });
     await settle();
@@ -300,6 +348,13 @@ describe('the timer that settles payments', () => {
         'from Beds24; if not, the timer marks it and sends it',
     );
     expect(mailed(booking)[0].text).not.toMatch(/Anna|Muster|anna@|cs_/);
+    vi.mocked(globalThis.fetch).mockRestore();
+    await settle();
+    expect(told(booking)[1]).toBe(
+      `Booking ${booking}'s session in Stripe has its mark after all, so its confirmation was ` +
+        'not sent: send it from Beds24',
+    );
+    expect(saved(booking).notified).toBe(0);
   });
 
   it('fails a run where Stripe has no list of sessions', async () => {

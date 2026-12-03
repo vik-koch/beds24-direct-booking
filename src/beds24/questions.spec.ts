@@ -218,7 +218,7 @@ describe('readQuestions', () => {
     );
   });
 
-  it('tells the host when the booking closes, its causes change and it opens again', () => {
+  it('tells the host when the booking closes, its causes change and it opens again', async () => {
     vi.stubEnv('SMTP_URL', 'smtp://alerts:key@smtp.example.com:587');
     vi.stubEnv('ALERT_TO', 'host@example.com');
     vi.spyOn(Mail.prototype, 'sendMail').mockResolvedValue({} as never);
@@ -231,6 +231,7 @@ describe('readQuestions', () => {
     other({ bookingQuestions: { ...mobile, ...fax } });
     other({});
     other({});
+    await new Promise((resolve) => setTimeout(resolve));
     const sent = vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => mail);
     const unworded = "is not supported, as the site's texts do not word it in every language";
     expect(sent.map(({ subject }) => subject)).toEqual([

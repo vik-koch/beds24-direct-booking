@@ -1,4 +1,4 @@
-import { cached, reported } from './cache';
+import { cached, reported, told } from './cache';
 
 describe('cached', () => {
   let time = 0;
@@ -100,6 +100,21 @@ describe('cached', () => {
     expect(log).toHaveBeenCalledWith('Beds24 refresh failed: Beds24 answered 401 to /properties');
     expect(errors.every(reported)).toBe(true);
     expect(reported(new Error('elsewhere'))).toBe(false);
+  });
+
+  it('does not log a failure that was told otherwise, such as an alert to the host', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const get = cached(
+      async () => {
+        throw told(new Error('Beds24 answered 401 to the token refresh'));
+      },
+      100,
+      1000,
+      50,
+      now,
+    );
+    expect(reported(await get().catch((error: unknown) => error))).toBe(true);
+    expect(log).not.toHaveBeenCalled();
   });
 
   it('does not refresh a stale answer behind it during the pause', async () => {

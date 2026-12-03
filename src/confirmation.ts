@@ -7,22 +7,32 @@ import type { Language } from './content/schema';
 import { inventory, languages } from './inventory';
 import { holdOf, majorUnits, markSession, readSession, type Session } from './stripe';
 
-// A paid session's payment that Beds24 has not recorded, told the host by booking until it has.
-export const unrecorded = (
+// A paid session whose payment Beds24 may not have, told the host by booking until it has: `state`
+// goes on from "Booking 3 is paid in Stripe, payment pi_… of 1290 EUR, ".
+export const paymentAlert = (
   session: Session,
   booking: number,
-  why: string | null,
+  state: string | null,
   detail?: string,
 ) =>
   alertState(
     `payment ${booking}`,
-    why &&
+    state &&
       `Booking ${booking} is paid in Stripe, payment ${session.payment_intent} of ` +
         `${majorUnits(session.amount_total, session.currency)} ` +
-        `${session.currency.toUpperCase()}, ` +
-        `but the payment is not recorded in Beds24: ${why}`,
-    `Booking ${booking}'s payment is recorded in Beds24 now`,
+        `${session.currency.toUpperCase()}, ${state}`,
+    `Booking ${booking}'s payment ${session.payment_intent} is recorded in Beds24 now: check ` +
+      'that its invoice holds it once, as a try whose answer was lost may have recorded it too',
     detail,
+  );
+
+// A mark whose answer was lost, seen saved after all: no try sends the confirmation then.
+export const markSeen = (booking: number) =>
+  alertState(
+    `mark ${booking}`,
+    null,
+    `Booking ${booking}'s session in Stripe has its mark after all, so its confirmation was not ` +
+      'sent: send it from Beds24',
   );
 
 // The returns being answered, by session: a second one waits for the first, so that both read the
@@ -76,7 +86,10 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
       .then(({ rooms }) => listingOf(rooms, hold.roomId, languages))
       .catch(() => null),
   };
-  if (session.metadata['recorded']) return booked;
+  if (session.metadata['recorded']) {
+    markSeen(booking);
+    return booked;
+  }
 
   const texts = await loadTexts[language.code]();
   if (!unmarked.has(id)) {
@@ -87,16 +100,16 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
         session.payment_intent ?? '',
       );
     } catch (error) {
-      unrecorded(
+      paymentAlert(
         session,
         booking,
-        'Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile; ' +
-          'the timer tries again every five minutes for a day',
+        'but the payment is not recorded in Beds24: Beds24 may be unreachable or refuse it, as ' +
+          'for a booking deleted meanwhile; the timer tries again every five minutes for a day',
         (error as Error).message,
       );
       return { ...booked, recorded: false };
     }
-    unrecorded(session, booking, null);
+    paymentAlert(session, booking, null);
     unmarked.add(id);
   }
   const mark = `mark ${booking}`;

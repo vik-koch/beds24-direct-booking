@@ -1,8 +1,10 @@
 // Shared by Express's bundle and Angular's, as the inventory's cache is (inventory.ts).
 const shared = globalThis as Record<symbol, WeakSet<object> | undefined>;
 const logged = (shared[Symbol.for('logged')] ??= new WeakSet<object>());
-// An error the cache has logged already, once for every page that is answered without Beds24.
+// An error the cache has logged already, once for every page that is answered without Beds24, or
+// that was told otherwise, such as an alert to the host: logged by neither again.
 export const reported = (error: unknown) => error instanceof Object && logged.has(error);
+export const told = <T extends object>(error: T) => (logged.add(error), error);
 
 // Keeps the last good answer. Within `fresh` it is served as it is; after that it is still
 // served while a refresh runs behind it, until it is `keep` old and a page has to wait for
@@ -28,8 +30,11 @@ export function cached<T>(
         },
         (error: unknown) => {
           failed = { error, at: now() };
-          console.error(`Beds24 refresh failed: ${error instanceof Error ? error.message : error}`);
-          if (error instanceof Object) logged.add(error);
+          if (!reported(error))
+            console.error(
+              `Beds24 refresh failed: ${error instanceof Error ? error.message : error}`,
+            );
+          if (error instanceof Object) told(error);
           throw error;
         },
       )

@@ -205,7 +205,11 @@ describe('freeWeeks', () => {
   });
 
   describe('telling the host', () => {
-    const told = () => vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => mail.subject);
+    // A mail is sent a moment after its log.
+    const told = async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      return vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => mail.subject);
+    };
     beforeEach(() => {
       vi.stubEnv('SMTP_URL', 'smtps://alerts%40example.com:key@smtp.example.com:465');
       vi.stubEnv('ALERT_TO', 'host@example.com');
@@ -218,7 +222,7 @@ describe('freeWeeks', () => {
       vi.unstubAllEnvs();
     });
 
-    it('leaves out an apartment Beds24 does not know, once told, and fails without any', () => {
+    it('leaves out an apartment Beds24 does not know, once told, and fails without any', async () => {
       const unknown = [...apartments, { slug: 'three', roomId: 99, name: 'Three' }];
       expect(
         freeWeeks(inventory(), unknown, [january], '2026-12-01', ['de']).apartments,
@@ -229,14 +233,14 @@ describe('freeWeeks', () => {
       );
       const known = { ...inventory(), rooms: [...inventory().rooms, room({ id: 99 })] };
       freeWeeks(known, unknown, [january], '2026-12-01', ['de']);
-      expect(told()).toEqual([
+      expect(await told()).toEqual([
         'Beds24 has no room 99 for three: the site offers none of its weeks',
         'Beds24 has room 99 for three again',
       ]);
       expect(console.error).toHaveBeenCalledOnce();
     });
 
-    it("tells of an apartment's unreadable multiplier once, and when it is read again", () => {
+    it("tells of an apartment's unreadable multiplier once, and when it is read again", async () => {
       freeWeeks(inventory(calendar(), { multiplier: null }), apartments, [january], '2026-12-01', [
         'de',
       ]);
@@ -244,7 +248,7 @@ describe('freeWeeks', () => {
         'de',
       ]);
       freeWeeks(inventory(), apartments, [january], '2026-12-01', ['de']);
-      expect(told()).toEqual([
+      expect(await told()).toEqual([
         'The booking page multiplier of two in Beds24 is unreadable: its page shows no prices',
         'The booking page multiplier of two in Beds24 is read again',
       ]);

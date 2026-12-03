@@ -1,4 +1,5 @@
 import { alertState } from '../alerts';
+import { told } from './cache';
 import { readQuestions, type BookingSetup, type GuestField, type Question } from './questions';
 import { richText } from './rich-text';
 
@@ -128,20 +129,20 @@ const token = async () => {
     signal: AbortSignal.timeout(5000),
   })
     .then(async (response) => {
-      // Beds24 failing is no news of the refresh token.
-      if (response.status < 500)
-        alertState(
-          'token',
-          response.ok
-            ? null
-            : `Beds24 refuses the site's refresh token, answering ${response.status}: ` +
-                'nothing can be booked until the site has a new one',
-          "Beds24 takes the site's refresh token again",
-        );
+      const refused =
+        "Beds24 refuses the site's refresh token, answering 401: nothing can be booked " +
+        'until the site has a new one';
+      const renewed = "Beds24 takes the site's refresh token again";
+      // Only a wrong refresh token answers 401; another failure is no news of it.
+      if (response.status === 401) {
+        alertState('token', refused, renewed);
+        throw told(new Error('Beds24 answered 401 to the token refresh'));
+      }
       if (!response.ok) throw new Error(`Beds24 answered ${response.status} to the token refresh`);
-      const { token, expiresIn } = (await response.json()) as { token: string; expiresIn: number };
-      access = { token, until: Date.now() + expiresIn * 1000 };
-      return token;
+      const answer = (await response.json()) as { token: string; expiresIn: number };
+      access = { token: answer.token, until: Date.now() + answer.expiresIn * 1000 };
+      alertState('token', null, renewed);
+      return answer.token;
     })
     .finally(() => (renewing = undefined)));
 };
