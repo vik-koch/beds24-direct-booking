@@ -489,7 +489,8 @@ content. The application has no wording, no colour and no typeface of its own. T
   (`--color-edge`) on the ground and on white, and by the focus ring, in the accent, on oak. Each of
   these colours is written as `#rgb` or `#rrggbb`, so the build can measure it.
 - **Where a theme sets its properties:** in `:root` and `[data-season='…']` rules of their own, not
-  inside `@media` or another rule, so the build reads them in the file's order as the browser does.
+  inside `@media` or another rule, and without `!important`, so the build reads them in the file's
+  order as the browser does.
 
 ## Its boundaries
 

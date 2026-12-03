@@ -561,8 +561,8 @@ export function readContent(dir) {
   );
   if (site.map && !(font && existsSync(join(dir, font))))
     throw new Error(`${file}\n  @font-face: a map needs a .woff2 file in fonts/`);
-  // The theme's properties lie on :root or a season's rule alone, so that the build reads them as
-  // the browser does: in the file's order, the later winning.
+  // The theme's properties lie on :root or a season's rule alone, without !important, so that the
+  // build reads them as the browser does: in the file's order, the later winning.
   const selector = (rule) => rule.selector?.replace(/[\s'"]/g, '');
   const selectors = [':root', ...seasonNames.map((name) => `[data-season=${name}]`)];
   theme.walkDecls(/^--/, (decl) => {
@@ -570,6 +570,7 @@ export function readContent(dir) {
       throw new Error(
         `${file}\n  ${decl.prop}: declared in ${decl.parent.parent === theme ? (decl.parent.selector ?? `@${decl.parent.name}`) : `@${decl.parent.parent.name}`}; only :root and [data-season='…'] may declare it`,
       );
+    if (decl.important) throw new Error(`${file}\n  ${decl.prop}: !important is not allowed`);
   });
   const declared = (season) =>
     Object.fromEntries(

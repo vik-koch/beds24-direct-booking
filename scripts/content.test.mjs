@@ -1160,9 +1160,12 @@ test("the build reads a theme's colours as the browser does", () => {
   assert.doesNotThrow(() => readContent(dir));
   // A later rule wins over an earlier one of the same weight.
   write(
-    `${theme.replace(/(\[data-season='summer'\] \{)/, '$1 --color-accent: #fff;')}\n:root { --color-accent: #3b587c; }`,
+    `${theme.replace(/(\[data-season='summer'\] \{\s*)--color-accent:[^;]+;/, '$1--color-accent: #fff;')}\n:root { --color-accent: #3b587c; }`,
   );
   assert.doesNotThrow(() => readContent(dir));
+  // !important would win over a later rule, so it is refused.
+  write(`:root { --color-ink: #fff !important; }\n${theme}`);
+  assert.throws(() => readContent(dir), /--color-ink: !important is not allowed/);
   // A property anywhere else is refused, since the build could not tell where it applies.
   write(`${theme}\nhtml[data-season='summer'] { --color-ink: #fff; }`);
   assert.throws(
