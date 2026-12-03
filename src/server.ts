@@ -85,20 +85,16 @@ app.get('/sitemap.xml', (_req, res) => {
     );
 });
 
-// A page's path in another language, under a language's prefix, leads to the page in that
-// language; a path two other languages give to different pages leads nowhere.
+// A page's path in the other language, under a language's prefix, leads to the page in that one.
 const own = new Set(
   site.languages.flatMap((one) => everyPage.map((page) => address(one, ...page))),
 );
-const elsewhere = new Map<string, string | null>();
+const elsewhere = new Map<string, string>();
 for (const language of site.languages)
   for (const page of everyPage)
     for (const other of site.languages) {
       const from = `/${language.code}${address(other, ...page).slice(other.code.length + 1)}`;
-      const to = address(language, ...page);
-      if (own.has(from)) continue;
-      const found = elsewhere.get(from);
-      elsewhere.set(from, found === undefined || found === to ? to : null);
+      if (!own.has(from)) elsewhere.set(from, address(language, ...page));
     }
 app.use((req, res, next) => {
   const to = elsewhere.get(req.path);
