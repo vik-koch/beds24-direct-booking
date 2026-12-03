@@ -143,9 +143,10 @@ describes, sends the first mail: the check that alerts arrive.
 
 **Every alert,** as the mail's subject begins. A failure the site can see end is mailed and logged
 when it begins, when its message changes and when it ends; the error at hand is in the mail's text.
-One the site cannot follow, as it reads no booking, is mailed and logged once. A restart tells a
-failure that still stands once more. A mail that cannot be sent is logged as such and not tried
-again.
+One the site cannot follow, as it reads no booking, is mailed and logged each time it happens. A
+restart tells a failure that still stands once more. A mail that cannot be sent is logged as such
+and not tried again. The timer tries a session for 23.5 hours and then hands it to the host, so that
+its tries cross nothing the host does by hand.
 
 <!-- prettier-ignore -->
 | The mail begins | It ends with | What to do |
@@ -154,12 +155,12 @@ again.
 | Property 1: … booking closed, one line per cause | Property 1: booking open again | Change the Beds24 setting it names ([setting up booking](setting-up-booking.md)), or word the guest field in the site's texts. |
 | Beds24 has no room 2 for an apartment | Beds24 has room 2 for the apartment again | The site offers none of the apartment's weeks: correct `roomId` in the apartment's file, or the room in Beds24. |
 | The booking page multiplier of an apartment in Beds24 is unreadable | … is read again | Its page shows no prices: write it in Beds24 as `*` and a number, such as `*0.9`, or leave it empty. |
-| Booking 3 is paid in Stripe, payment `pi_…`, but the payment is not recorded in Beds24 | Booking 3's payment is recorded in Beds24 now | Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile; the timer tries every five minutes for a day. Where the room is on no page, record the payment in Beds24 by hand. |
-| Booking 3's payment is still not recorded in Beds24, and the timer stops trying | — | Record the payment in Beds24 by hand, or refund the guest in Stripe. |
-| Booking 4 is not paid, and the timer cannot cancel it in Beds24 | Booking 4 is cancelled now, and its week free | The timer tries every five minutes for a day. |
-| Booking 4 is still held without a payment, and the timer stops trying | — | Cancel it in Beds24. |
-| Booking 5 is confirmed in Beds24, but its session in Stripe is not marked | Booking 5's session in Stripe is marked as recorded now | The timer marks it and has Beds24 send the confirmation. Where the mail says its mark may be lost: if the session has the metadata `recorded`, send the confirmation from Beds24. |
-| The booking step for room 2 from a date: Beds24 did not answer … | — | If Beds24 has a new booking of that stay without a payment, cancel it. |
+| Booking 3 is paid in Stripe, payment `pi_…` of an amount, but the payment is not recorded in Beds24 | Booking 3's payment `pi_…` is recorded in Beds24 now | Wait: Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile, and the timer tries again. Where the room is on no page, record the payment in Beds24 by hand. When it is recorded, check that the invoice holds the payment once: a try whose answer was lost may have recorded it too, and the second is removed. |
+| Booking 3 is paid in Stripe, …, and the timer has stopped trying to settle it | — | Check in Beds24 that the booking is confirmed with this payment once and its confirmation sent; if not, record it there by hand, or refund the guest in Stripe. |
+| Booking 4 is not paid, and Beds24 has not cancelled it | Booking 4 is cancelled now, and its week free | Wait: the timer tries again. |
+| Booking 4 is not paid, and the timer has stopped trying to free it | — | Check in Beds24 that it is cancelled, and cancel it if not. |
+| Booking 5 is confirmed in Beds24, but its session in Stripe is not marked | Booking 5's session in Stripe is marked as recorded now; or: … has its mark after all, so its confirmation was not sent | Wait: the timer marks it and has Beds24 send the confirmation. Where the mail says the mark may have been saved, or it ends with "after all", send the confirmation from Beds24. |
+| The booking step for room 2 from a date: Beds24 did not answer … | — | If Beds24 has a new booking of that stay from the API, without a payment and over an hour old, cancel it; a younger one may be a guest who is paying. |
 | Booking 6 is held without a checkout | — | Cancel it in Beds24. |
 | Beds24 answered … to the confirmation of booking 7 | — | Send its confirmation from Beds24. |
 
