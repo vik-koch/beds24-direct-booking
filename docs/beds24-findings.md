@@ -106,6 +106,7 @@ on a week in December and asking `offers` for the Saturday week and shorter stay
 | Exceptional type "blackout" over the week's seven nights | nothing | none |
 | Exceptional type "blackout" over two nights in the middle of a week | nothing | none: one night closes the week |
 | A minimum stay of 5 under Saturday changeovers | `minStay` 5 | the Saturday week, as before |
+| The calendar's override "Blackout" on a Wednesday | that day `numAvail` 0, `override: blackout` | none for its week; the next week as before |
 
 So the stay limits are in `calendar` (`includeMinStay`, `includeMaxStay`), but the rate's
 `minimumStay` and `maximumStay` count too and are only in `properties`, as are the blackouts of the
