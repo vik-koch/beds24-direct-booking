@@ -302,7 +302,7 @@ const shownMonths = new InjectionToken('booking panel months', {
               <h3>{{ texts.panel.guests }}</h3>
               <app-guest-counts [asked]="asked()" />
               <!-- Beside the counts that would make the apartment fit. -->
-              <p class="too-small" role="status">
+              <p class="small-note" role="status">
                 @if (small(); as small) {
                   <ng-icon name="lucideInfo" aria-hidden="true" />{{ small }}
                 }
@@ -368,7 +368,7 @@ const shownMonths = new InjectionToken('booking panel months', {
                     }
                   }
                   @if (!bookable) {
-                    <p class="too-small closed">
+                    <p class="small-note closed">
                       <ng-icon name="lucideInfo" aria-hidden="true" />{{
                         texts.book.unavailable.text
                       }}
@@ -710,7 +710,7 @@ const shownMonths = new InjectionToken('booking panel months', {
         margin-bottom: 0.5rem;
       }
 
-      .too-small:not(:empty) {
+      .small-note:not(:empty) {
         margin-top: 0.75rem;
       }
 

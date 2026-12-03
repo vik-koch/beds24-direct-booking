@@ -149,7 +149,7 @@ const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: 
                     </span>
                     @for (reason of [small].concat(reasons()[$index]); track $index) {
                       @if (reason) {
-                        <span class="too-small" [class.invisible]="!$first">
+                        <span class="small-note" [class.invisible]="!$first">
                           <ng-icon name="lucideInfo" aria-hidden="true" />{{ reason }}
                         </span>
                       }
