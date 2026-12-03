@@ -107,6 +107,14 @@ describe('offeredWeeks', () => {
     expect(refusedWeeks(calendar(), '2027-01-01')).toBe('');
   });
 
+  it('tells of changeover days five days apart, which make no week at all', () => {
+    const fives = calendar((_, i) => ({ changeover: i % 5 === 0 }));
+    expect(offeredWeeks(room(), fives, '2027-01-01')).toEqual([]);
+    expect(refusedWeeks(fives, '2027-01-01')).toBe(
+      '2027-01-02, 2027-01-07, 2027-01-12, 2027-01-17, 2027-01-22, 2027-01-27',
+    );
+  });
+
   it('follows a changeover day that moves between two periods', () => {
     const moved = calendar((_, i) => ({ changeover: i < 14 ? i % 7 === 0 : i % 7 === 1 }));
     expect(offeredWeeks(room(), moved, '2027-01-01').map((week) => week.arrival)).toEqual([

@@ -84,13 +84,23 @@ export function offeredWeeks(room: Room, days: Day[], earliest: string): Week[] 
   });
 }
 
-// The arrivals of the priced weeks the site does not offer, consecutive days as a range.
+// The arrivals of the priced weeks the site does not offer, and the priced changeover days no week
+// arrives or departs on, as where changeover days are five days apart; consecutive days as a range.
 export function refusedWeeks(days: Day[], earliest: string): string {
+  const weeks = weeksOf(days, earliest);
+  const ends = new Set(weeks.flatMap((week) => [week.nights[0].date, week.departure]));
+  const dates = [
+    ...weeks.filter((week) => week.refused).map((week) => week.nights[0].date),
+    ...days
+      .filter((day) => day.date >= earliest && day.changeover && day.price !== null)
+      .map((day) => day.date)
+      .filter((date) => !ends.has(date)),
+  ].sort();
   const runs: string[][] = [];
-  for (const { nights } of weeksOf(days, earliest).filter((week) => week.refused)) {
+  for (const date of new Set(dates)) {
     const run = runs.at(-1);
-    if (run && addDays(run.at(-1)!, 1) === nights[0].date) run.push(nights[0].date);
-    else runs.push([nights[0].date]);
+    if (run && addDays(run.at(-1)!, 1) === date) run.push(date);
+    else runs.push([date]);
   }
   return runs.map((run) => (run.length > 1 ? `${run[0]} to ${run.at(-1)}` : run[0])).join(', ');
 }
