@@ -76,7 +76,7 @@ Within the chosen option, for Beds24's booking rules and deposits:
 |---|---|---|---|
 | Ignore them, and write the limit down | No code. | Beds24 can say "request only" or "10 % deposit" while the site takes the full price; nothing tells the host. | Rejected. |
 | Follow them | The host's every choice holds. | Requests, card guarantees and part payments are each a booking step of their own. | Rejected. |
-| Accept only the one setting that matches, close the booking otherwise | Beds24 and the site always agree; a mismatch is found, not guessed. | A property set up otherwise takes no booking until the host changes it; a blackout period closes its booking as a whole. | Chosen. |
+| Accept only the one setting that matches, close the booking otherwise | Beds24 and the site always agree; a mismatch is found, not guessed. | A property set up otherwise takes no booking until the host changes it; a blackout period closed its booking as a whole, until #368 made it close only its weeks (decision 6). | Chosen. |
 
 Within the chosen option, for a question the site does not support:
 

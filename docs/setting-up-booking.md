@@ -218,7 +218,7 @@ says. The findings say how each behaves on the wire.
 | Setting in Beds24 | The site | How it behaves |
 |---|---|---|
 | One unit per room type | Required. Several units of one type are not supported | [Listing data](beds24-findings.md#listing-data) |
-| The booking type "confirmed with deposit collection 1", deposit 1 at 100 %, deposit 2 at nothing, near-term and exceptional types off, past or the same | Required. Otherwise the property's booking is closed and the reason logged | [Booking questions](beds24-findings.md#booking-questions) |
+| The booking type "confirmed with deposit collection 1", deposit 1 at 100 %, deposit 2 at nothing, near-term and exceptional types off, past, the same or a blackout | Required. Otherwise the property's booking is closed and the reason logged | [Booking questions](beds24-findings.md#booking-questions) |
 | A near-term or exceptional type "Blackout period" | Followed: the weeks it touches are not offered, the property's other weeks are | [Bookable weeks](beds24-findings.md#bookable-weeks) |
 | The token's five scopes and the IP whitelist | Required. Without a scope a call answers 401 | [Access and limits](beds24-findings.md#access-and-limits) |
 | Daily prices, availability and the override that opens the arrival day | Required. A week is bookable when both its ends allow arrival and departure and its seven nights are free and priced | [Bookable weeks](beds24-findings.md#bookable-weeks) |
