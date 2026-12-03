@@ -59,9 +59,14 @@ describe('the timer that settles payments', () => {
   const saved = (booking: number) => server.bookings.get(booking)!;
   const marks = async (session: string) => (await readSession(session))!.metadata;
   const later = (minutes: number) => vi.advanceTimersByTime(minutes * minute);
-  const mailed = () =>
-    vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => `${mail.subject}\n${mail.text}`);
-
+  // The mails about the given bookings: the simulator keeps earlier tests' sessions, which a run
+  // settles too.
+  const mailed = (...bookings: number[]) =>
+    vi
+      .mocked(Mail.prototype.sendMail)
+      .mock.calls.map(([mail]) => ({ subject: String(mail.subject), text: String(mail.text) }))
+      .filter(({ subject }) => bookings.some((booking) => subject.includes(String(booking))));
+  const told = (...bookings: number[]) => mailed(...bookings).map(({ subject }) => subject);
   beforeEach(() => {
     vi.stubEnv('BEDS24_URL', `${origin()}/v2`);
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'simulator');
@@ -135,30 +140,62 @@ describe('the timer that settles payments', () => {
     expect(saved(unpaid.booking).status).toBe('cancelled');
   });
 
-  it('logs what Beds24 failed without guest data, and tries again on the next run', async () => {
+  it('tells the host once what Beds24 failed, without guest data, and when the timer settled it', async () => {
     const paid = await checkout();
     await pay(paid.session);
     const unpaid = await checkout();
     later(42);
     vi.stubEnv('BEDS24_URL', 'http://localhost:9/v2');
     await settle();
+    await settle();
     expect(saved(paid.booking).status).toBe('new');
     expect(saved(unpaid.booking).status).toBe('new');
     expect(await marks(paid.session)).not.toHaveProperty('recorded');
     expect(await marks(unpaid.session)).not.toHaveProperty('released');
-    const logged = vi.mocked(console.error).mock.calls.join('\n');
-    expect(logged).toContain(`booking ${paid.booking}`);
-    expect(logged).toContain(`booking ${unpaid.booking}`);
-    expect(logged).not.toMatch(/Anna|Muster|example\.com|cs_/);
-    // The timer settles both later.
-    expect(mailed()).toEqual([]);
+    // The newest session first.
+    expect(told(paid.booking, unpaid.booking)).toEqual([
+      `Booking ${unpaid.booking} is not paid, and the timer cannot cancel it in Beds24 and free ` +
+        'its week: it tries again every five minutes for a day',
+      expect.stringMatching(
+        `^Booking ${paid.booking} is paid in Stripe, payment pi_\\w+ of 1290 EUR, but the ` +
+          'payment is not recorded in Beds24: Beds24 may be unreachable or refuse it, as for a ' +
+          'booking deleted meanwhile; the timer tries again every five minutes for a day$',
+      ),
+    ]);
+    const all = mailed(paid.booking, unpaid.booking).map(({ text }) => text);
+    expect([...vi.mocked(console.error).mock.calls, ...all].join('\n')).not.toMatch(
+      /Anna|Muster|anna@|cs_/,
+    );
     vi.stubEnv('BEDS24_URL', `${origin()}/v2`);
     await settle();
     expect(saved(paid.booking).status).toBe('confirmed');
     expect(saved(unpaid.booking).status).toBe('cancelled');
+    expect(told(paid.booking, unpaid.booking).slice(2)).toEqual([
+      `Booking ${unpaid.booking} is cancelled now, and its week free`,
+      `Booking ${paid.booking}'s payment is recorded in Beds24 now`,
+    ]);
   });
 
-  it('records a payment once while its mark keeps failing, and marks it later', async () => {
+  it('tells the host in the last half hour of the day that it stops trying', async () => {
+    const paid = await checkout();
+    await pay(paid.session);
+    const unpaid = await checkout();
+    later(23 * 60 + 40);
+    vi.stubEnv('BEDS24_URL', 'http://localhost:9/v2');
+    await settle();
+    await settle();
+    expect(told(paid.booking, unpaid.booking)).toHaveLength(4);
+    expect(told(paid.booking)).toContain(
+      `Booking ${paid.booking}'s payment is still not recorded in Beds24, and the timer stops ` +
+        'trying within half an hour: record it in Beds24 by hand, or refund the guest in Stripe',
+    );
+    expect(told(unpaid.booking)).toContain(
+      `Booking ${unpaid.booking} is still held without a payment, and the timer stops trying ` +
+        'within half an hour: cancel it in Beds24',
+    );
+  });
+
+  it('records a payment once while its mark keeps failing, marks it later, and tells the host', async () => {
     const { booking, session } = await checkout();
     await pay(session);
     later(42);
@@ -173,13 +210,19 @@ describe('the timer that settles payments', () => {
     await settle();
     await settle();
     refused.mockRestore();
-    expect(mailed()).toEqual([]);
+    expect(told(booking)).toEqual([
+      `Booking ${booking} is confirmed in Beds24, but its session in Stripe is not marked: ` +
+        'the timer marks it and has Beds24 send its confirmation',
+    ]);
     expect(saved(booking).notified).toBe(0);
     expect(await marks(session)).not.toHaveProperty('recorded');
     await settle();
     expect(saved(booking).invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
     expect(saved(booking).notified).toBe(1);
     expect(await marks(session)).toHaveProperty('recorded', '1');
+    expect(told(booking)[1]).toBe(
+      `Booking ${booking}'s session in Stripe is marked as recorded now`,
+    );
   });
 
   it('sends the confirmation of a mark Stripe saved but whose answer was lost', async () => {
@@ -197,19 +240,25 @@ describe('the timer that settles payments', () => {
     await settle();
     expect(saved(booking).invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
     expect(saved(booking).notified).toBe(1);
+    expect(told(booking)).toEqual([]);
   });
 
-  it('tells the host once of a paid booking whose room has no page, and logs it each run', async () => {
+  it('tells the host once of a paid booking whose room has no page', async () => {
     const { booking, session } = await checkout(1);
     await pay(session);
     later(42);
     await settle();
     await settle();
     expect(saved(booking).status).toBe('new');
-    const message =
-      `Settling booking ${booking}: room 1 is on no page: ` + 'record its payment in Beds24';
-    expect(vi.mocked(console.error).mock.calls.filter(([one]) => one === message)).toHaveLength(2);
-    expect(mailed()).toEqual([expect.stringMatching(`^${message}\n`)]);
+    expect(told(booking)).toEqual([
+      expect.stringMatching(
+        `^Booking ${booking} is paid in Stripe, payment pi_\\w+ of 1290 EUR, but the payment ` +
+          'is not recorded in Beds24: room 1 is on no page: record the payment in Beds24 by hand$',
+      ),
+    ]);
+    expect(
+      vi.mocked(console.error).mock.calls.filter(([one]) => String(one).includes(String(booking))),
+    ).toHaveLength(1);
   });
 
   it('tells the host of a confirmation Beds24 did not send', async () => {
@@ -224,11 +273,9 @@ describe('the timer that settles payments', () => {
     );
     await settle();
     expect(saved(booking).status).toBe('confirmed');
-    expect(mailed()).toEqual([
-      expect.stringMatching(
-        `^Beds24 answered 500 to the confirmation of booking ${booking}: ` +
-          `booking ${booking} is confirmed: send its confirmation from Beds24\n`,
-      ),
+    expect(told(booking)).toEqual([
+      `Beds24 answered 500 to the confirmation of booking ${booking}: ` +
+        `booking ${booking} is confirmed: send its confirmation from Beds24`,
     ]);
   });
 
@@ -246,12 +293,13 @@ describe('the timer that settles payments', () => {
     });
     await settle();
     expect(saved(booking).notified).toBe(0);
-    expect(mailed()).toHaveLength(1);
-    expect(mailed()[0]).toContain(
-      `booking ${booking} is confirmed: if its session in Stripe has the metadata \`recorded\`, ` +
-        'send its confirmation from Beds24',
+    expect(told(booking)).toHaveLength(1);
+    expect(mailed(booking)[0].text).toContain(
+      `Booking ${booking} is confirmed in Beds24, but its session in Stripe is not marked, or ` +
+        'its mark was lost: if the session has the metadata `recorded`, send its confirmation ' +
+        'from Beds24; if not, the timer marks it and sends it',
     );
-    expect(mailed()[0]).not.toMatch(/Anna|Muster|example\.com|cs_/);
+    expect(mailed(booking)[0].text).not.toMatch(/Anna|Muster|anna@|cs_/);
   });
 
   it('fails a run where Stripe has no list of sessions', async () => {

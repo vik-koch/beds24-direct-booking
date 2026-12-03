@@ -110,8 +110,8 @@ function custom(key: string, type: string, property: BookingSetup, languages: st
 
 // Its questions in Beds24's order, or null where the property takes no booking on the site: its
 // booking rules differ from the site's, or a question it must ask cannot be, such as a guest field
-// the site's texts do not word in every language. Logged each time, and mailed to the host when
-// the booking closes, its causes change and it opens again.
+// the site's texts do not word in every language. Told the host when the booking closes, its
+// causes change and it opens again; an optional question left out is logged each time.
 export function readQuestions(
   property: BookingSetup,
   languages: string[],
@@ -120,10 +120,7 @@ export function readQuestions(
 ): Question[] | null {
   const owner = `Property ${property.id}`;
   const causes: string[] = [];
-  const close = (cause: string) => {
-    causes.push(`${owner}: ${cause}: booking closed`);
-    console.error(causes.at(-1));
-  };
+  const close = (cause: string) => causes.push(`${owner}: ${cause}: booking closed`);
   const report = () => alertState(owner, causes.join('\n') || null, `${owner}: booking open again`);
   if (!paidInFull(property, today)) {
     close("Beds24's booking rules ask for other than the full price");

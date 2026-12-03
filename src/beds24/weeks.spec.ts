@@ -1,3 +1,4 @@
+import Mail from 'nodemailer/lib/mailer';
 import type { Day, Inventory, Room } from './client';
 import { freeWeeks, offeredWeeks, type Period } from './weeks';
 
@@ -203,14 +204,50 @@ describe('freeWeeks', () => {
     expect(list.tax).toBeNull();
   });
 
-  it('leaves out an apartment Beds24 does not know, and fails without any', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const unknown = [...apartments, { slug: 'three', roomId: 99, name: 'Three' }];
-    expect(
-      freeWeeks(inventory(), unknown, [january], '2026-12-01', ['de']).apartments,
-    ).toHaveLength(2);
-    expect(() => freeWeeks(inventory(), [unknown[2]], [january], '2026-12-01', ['de'])).toThrow(
-      'none of the rooms',
-    );
+  describe('telling the host', () => {
+    const told = () => vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => mail.subject);
+    beforeEach(() => {
+      vi.stubEnv('SMTP_URL', 'smtps://alerts%40example.com:key@smtp.example.com:465');
+      vi.stubEnv('ALERT_TO', 'host@example.com');
+      vi.spyOn(Mail.prototype, 'sendMail').mockResolvedValue({} as never);
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+    });
+
+    it('leaves out an apartment Beds24 does not know, once told, and fails without any', () => {
+      const unknown = [...apartments, { slug: 'three', roomId: 99, name: 'Three' }];
+      expect(
+        freeWeeks(inventory(), unknown, [january], '2026-12-01', ['de']).apartments,
+      ).toHaveLength(2);
+      freeWeeks(inventory(), unknown, [january], '2026-12-01', ['de']);
+      expect(() => freeWeeks(inventory(), [unknown[2]], [january], '2026-12-01', ['de'])).toThrow(
+        'none of the rooms',
+      );
+      const known = { ...inventory(), rooms: [...inventory().rooms, room({ id: 99 })] };
+      freeWeeks(known, unknown, [january], '2026-12-01', ['de']);
+      expect(told()).toEqual([
+        'Beds24 has no room 99 for three: the site offers none of its weeks',
+        'Beds24 has room 99 for three again',
+      ]);
+      expect(console.error).toHaveBeenCalledOnce();
+    });
+
+    it("tells of an apartment's unreadable multiplier once, and when it is read again", () => {
+      freeWeeks(inventory(calendar(), { multiplier: null }), apartments, [january], '2026-12-01', [
+        'de',
+      ]);
+      freeWeeks(inventory(calendar(), { multiplier: null }), apartments, [january], '2026-12-01', [
+        'de',
+      ]);
+      freeWeeks(inventory(), apartments, [january], '2026-12-01', ['de']);
+      expect(told()).toEqual([
+        'The booking page multiplier of two in Beds24 is unreadable: its page shows no prices',
+        'The booking page multiplier of two in Beds24 is read again',
+      ]);
+    });
   });
 });

@@ -1,13 +1,30 @@
-import { alert } from './alerts';
+import { alert, alertState } from './alerts';
 import type { Booked } from './app/booked';
 import { listingOf, recordPayment, sendConfirmation } from './beds24/client';
 import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import type { Language } from './content/schema';
 import { inventory, languages } from './inventory';
-import { holdOf, majorUnits, markSession, readSession } from './stripe';
+import { holdOf, majorUnits, markSession, readSession, type Session } from './stripe';
 
-const failed = (error: unknown, then: string) => `${(error as Error).message}: ${then}`;
+// A paid session's payment that Beds24 has not recorded, told the host by booking until it has.
+export const unrecorded = (
+  session: Session,
+  booking: number,
+  why: string | null,
+  detail?: string,
+) =>
+  alertState(
+    `payment ${booking}`,
+    why &&
+      `Booking ${booking} is paid in Stripe, payment ${session.payment_intent} of ` +
+        `${majorUnits(session.amount_total, session.currency)} ` +
+        `${session.currency.toUpperCase()}, ` +
+        `but the payment is not recorded in Beds24: ${why}`,
+    `Booking ${booking}'s payment is recorded in Beds24 now`,
+    detail,
+  );
+
 // The returns being answered, by session: a second one waits for the first, so that both read the
 // session after the first has marked it. And the sessions whose payment Beds24 has but whose mark
 // failed. One process serves the site, and Express's bundle and Angular's take the one state the
@@ -70,33 +87,47 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
         session.payment_intent ?? '',
       );
     } catch (error) {
-      console.error(failed(error, `booking ${booking} is paid; the timer tries again`));
+      unrecorded(
+        session,
+        booking,
+        'Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile; ' +
+          'the timer tries again every five minutes for a day',
+        (error as Error).message,
+      );
       return { ...booked, recorded: false };
     }
+    unrecorded(session, booking, null);
     unmarked.add(id);
   }
+  const mark = `mark ${booking}`;
+  const marked = `Booking ${booking}'s session in Stripe is marked as recorded now`;
   try {
     await markSession(id, 'recorded', booking);
   } catch (error) {
     // Stripe may have saved a mark whose answer was lost: no later try sends a marked one's e-mail.
     const read = await readSession(id).catch(() => null);
     if (!read?.metadata['recorded']) {
-      // Only the host can tell whether the mark was saved.
-      (read ? console.error : alert)(
-        failed(
-          error,
-          read
-            ? `booking ${booking} is confirmed; the timer marks it and sends its confirmation`
-            : `booking ${booking} is confirmed: if its session in Stripe has the metadata ` +
-                '`recorded`, send its confirmation from Beds24',
-        ),
+      const confirmed =
+        `Booking ${booking} is confirmed in Beds24, ` + 'but its session in Stripe is not marked';
+      alertState(
+        mark,
+        read
+          ? `${confirmed}: the timer marks it and has Beds24 send its confirmation`
+          : `${confirmed}, or its mark was lost: if the session has the metadata \`recorded\`, ` +
+              'send its confirmation from Beds24; if not, the timer marks it and sends it',
+        marked,
+        (error as Error).message,
       );
       return booked;
     }
   }
+  alertState(mark, null, marked);
   unmarked.delete(id);
   await sendConfirmation(booking).catch((error: unknown) =>
-    alert(failed(error, `booking ${booking} is confirmed: send its confirmation from Beds24`)),
+    alert(
+      `${(error as Error).message}: booking ${booking} is confirmed: ` +
+        'send its confirmation from Beds24',
+    ),
   );
   return booked;
 }

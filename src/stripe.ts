@@ -37,6 +37,7 @@ export interface Session {
   status: 'open' | 'complete' | 'expired';
   payment_status: 'paid' | 'unpaid' | 'no_payment_required';
   amount_total: number;
+  created: number;
   currency: string;
   payment_intent: string | null;
   expires_at: number;
