@@ -65,6 +65,27 @@ test(
 );
 
 test(
+  "another language's path under a prefix redirects to the prefix's page, with its query",
+  { tag: '@any-engine' },
+  async ({ request }) => {
+    const to = async (path: string) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      return [response.status(), response.headers()['location']];
+    };
+    expect(await to('/de/apartments/zirbe?adults=3')).toEqual([
+      301,
+      '/de/wohnungen/zirbe?adults=3',
+    ]);
+    expect(await to('/en/haeufige-fragen')).toEqual([301, '/en/faq']);
+    expect(await to('/de/apartments/zirbe/getting-here')).toEqual([
+      301,
+      '/de/wohnungen/zirbe/anfahrt',
+    ]);
+    expect(await to('/de/apartments/nothing')).toEqual([404, undefined]);
+  },
+);
+
+test(
   'an unknown address and an unknown apartment answer 404',
   { tag: '@any-engine' },
   async ({ request }) => {
