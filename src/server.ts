@@ -52,14 +52,17 @@ app.get('/', (req, res) => {
 app.get('/robots.txt', (_req, res) => {
   res.type('text/plain').send(`User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
 });
+// Every page of every language by its key, an apartment's by its slug too.
+const everyPage: [string, string?][] = [
+  ...['home', 'confirmation', 'credits', ...site.pages].map((page): [string] => [page]),
+  ...site.apartments.flatMap(({ slug, pages = [] }) =>
+    ['apartment', 'book', ...pages].map((page): [string, string] => [page, slug]),
+  ),
+];
+
 // Every indexed page in every language, each with its alternates.
 app.get('/sitemap.xml', (_req, res) => {
-  const pages: [string, string?][] = [
-    ...['home', 'credits', ...site.pages].map((page): [string] => [page]),
-    ...site.apartments.flatMap(({ slug, pages = [] }) =>
-      ['apartment', ...pages].map((page): [string, string] => [page, slug]),
-    ),
-  ].filter(([page, slug]) => indexed(page, slug));
+  const pages = everyPage.filter(([page, slug]) => indexed(page, slug));
   const urls = pages.flatMap(([page, slug]) => {
     const alternates = [
       ...site.languages.map((language) => [
