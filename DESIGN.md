@@ -259,7 +259,9 @@ amounts can be compared down a column.
   height on the two pages. The season is named by the header's switch, the month and the button to
   the other season, which shares the card's first line with the view's toggle. Where the panel spans
   the page, from 48rem to 64rem, it holds the weeks on the left and the guests and the total on the
-  right, with the button at the card's foot.
+  right, with the button at the card's foot. A summary that spans the page, from 40rem to 64rem,
+  holds the picture and the stay on the left and the amounts on the right, with what follows them,
+  such as the button, at the card's foot.
 - **Cards on a phone:** below 22.5rem (360 px), the narrowest phones, the cards on the page's ground
   (the free weeks' sheet, the booking panel, a summary) and the map's panel run from one edge of the
   screen to the other, without corners or shadow, the map's panel joined to the map's foot. Their
@@ -310,7 +312,7 @@ narrowest is in px (see Width).
 | 300 px       | The narrowest layout; narrower, the page scrolls sideways. From 320 px the page keeps a scrollbar's gutter.                                                                                                                                                                                                                                   |
 | 22.5rem      | Below it the week lists, the booking panel's weeks and the booking bar take 1rem instead of body size, the button to the other season a smaller label, and the free weeks leave out the weekday. Cards on the page's ground and the map's panel are cards in the column; below, they run edge to edge. A side card 1.5rem inside, 1rem below. |
 | 24rem        | The season switch names the chosen season; below, both show their icon only.                                                                                                                                                                                                                                                                  |
-| 40rem        | The booking step's short fields (names, phone, country, a place, a date or a time) take half a row, two to a row in Beds24's order; the guests' pills above the free weeks are as wide as their words; two or four teasers stand in two columns, one or three with the picture beside the text.                                               |
+| 40rem        | The booking step's short fields (names, phone, country, a place, a date or a time) take half a row, two to a row in Beds24's order; the guests' pills above the free weeks are as wide as their words; two or four teasers stand in two columns, one or three with the picture beside the text. A summary in two columns.                     |
 | 48rem        | The column's gutter 2rem; sections further apart; the hero's card beside the column's edge; the free weeks one column per apartment, without tabs; the gallery's grid and its viewer's thumbnails; the map's panel over the map; the booking panel's weeks beside its guests and total; the footer in two columns.                            |
 | 48rem–56rem  | Four apartments' columns in the free weeks take the narrow text step.                                                                                                                                                                                                                                                                         |
 | 64rem        | The side column beside the content, the panel staying in view; three teasers in three columns.                                                                                                                                                                                                                                                |
