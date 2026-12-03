@@ -314,7 +314,8 @@
 .spartan-control {
   position: relative;
   display: grid;
-  /* Safari on an iPhone sizes a time or a date by the column it would fill, plus its padding. */
+  /* The wrapper's width, whatever its input asks for: an auto column let a time run past the form
+     in Safari on an iPhone. */
   grid-template-columns: minmax(0, 1fr);
 
   > .spartan-input {
