@@ -827,6 +827,27 @@ test('a fragment cleared while the page loads leaves it shown', async ({ page })
   await expect(page.locator('body')).toBeVisible();
 });
 
+test("a section's anchor in the other language leads to the section where its own does", async ({
+  page,
+}) => {
+  // From elsewhere: a change of the fragment alone would not load the page.
+  const landing = async (path: string) => {
+    await page.goto('about:blank');
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('data-started');
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    return page.evaluate(() => scrollY);
+  };
+  for (const [own, other] of [
+    ['/de#freie-wochen', '/de#free-weeks'],
+    ['/en/apartments/zirbe#location', '/en/apartments/zirbe#lage'],
+  ]) {
+    const y = await landing(own);
+    expect(await landing(other), other).toBe(y);
+    await expect(page).toHaveURL(own);
+  }
+});
+
 test('an anchor that cannot be decoded opens the page at its top', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', (error) => errors.push(error));

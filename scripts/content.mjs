@@ -584,17 +584,20 @@ export function readContent(dir) {
     });
   }
   const map = site.map && { ...readMap(dir, site, apartments, maps), font: `/${font}` };
-  // The home page's sections have an anchor each.
+  // The home page's sections have an anchor each, by the section's key.
+  const anchors = {};
   for (const tag of site.languages) {
-    const sections = ['weeks', 'apartments', 'map'].filter((key) => texts[prefix(tag)][key]);
-    sections.forEach((key, index) => {
-      const anchor = texts[prefix(tag)][key].anchor;
-      const other = sections.find((one) => texts[prefix(tag)][one].anchor === anchor);
-      if (sections.indexOf(other) < index)
+    const code = prefix(tag);
+    anchors[code] = {};
+    for (const key of ['weeks', 'apartments', 'map'].filter((one) => texts[code][one])) {
+      const anchor = texts[code][key].anchor;
+      const other = Object.keys(anchors[code]).find((one) => anchors[code][one] === anchor);
+      if (other)
         throw new Error(
           `${join(dir, `texts.${tag}.json`)}\n  ${key}.anchor: ${anchor} is ${other}.anchor too`,
         );
-    });
+      anchors[code][key] = anchor;
+    }
   }
   for (const tag of site.languages)
     if (!site.map !== !texts[prefix(tag)].map)
@@ -793,7 +796,14 @@ export function readContent(dir) {
     const code = prefix(tag);
     const name = new Intl.DisplayNames([tag], { type: 'language' }).of(code);
     const capitalized = name[0].toLocaleUpperCase(tag) + name.slice(1);
-    return { tag, code, name: capitalized, paths: addresses[code], links: links[code] };
+    return {
+      tag,
+      code,
+      name: capitalized,
+      paths: addresses[code],
+      anchors: anchors[code],
+      links: links[code],
+    };
   });
   return {
     site: {
