@@ -169,6 +169,7 @@ function readHead(fail, markdown) {
   let key;
   for (const line of block.split(/\r?\n/)) {
     const [, name, value = ''] = line.match(/^([a-z]+):(?: +(.*))?$/) ?? [];
+    if (name && Object.hasOwn(head, name)) throw fail(`${name}: given twice`);
     if (name) head[(key = name)] = value;
     else if (key && /^\s+\S/.test(line)) head[key] += ` ${line.trim()}`;
     else if (line.trim()) throw fail(`has "${line}" between its --- lines: give key: value`);
@@ -184,7 +185,8 @@ function readHead(fail, markdown) {
       } catch {
         throw fail(`${name}: not a text in double quotes`);
       }
-    else if (/: | #/.test(text)) throw fail(`${name}: put it in quotes, as YAML needs`);
+    else if (/: | #|^([>|&*!%@`{[]|[-?](\s|$))/.test(text))
+      throw fail(`${name}: put it in quotes, as YAML needs`);
     else head[name] = text;
   }
   const result = pageHeadSchema.safeParse(head);
@@ -640,9 +642,10 @@ export function readContent(dir) {
     };
     // No two pages at one level share an address: the site's, and each apartment's below it.
     const texted = (key) => [join(dir, `texts.${tag}.json`), `${key}.path`];
-    const levels = {};
-    const claim = (slug, path, [file, at]) => {
-      const level = (levels[slug ?? ''] ??= new Map(slug ? [[book.path, texted('book')]] : []));
+    const levels = new Map();
+    const claim = (slug = '', path, [file, at]) => {
+      if (!levels.has(slug)) levels.set(slug, new Map(slug ? [[book.path, texted('book')]] : []));
+      const level = levels.get(slug);
       const other = level.get(path);
       if (other)
         throw new Error(`${file}\n  ${at}: ${path} is the address of ${other.join(' ')} too`);
@@ -745,10 +748,16 @@ export function readContent(dir) {
         `${join(dir, `texts.${tag}.json`)}\n  ${path.join('.')}: ${missing ? `missing, as texts.${first}.json has it` : `not in texts.${first}.json`}`,
       );
   }
-  // Every content page the header, the footer or a fold links to has a description; the home page
-  // and the picture credits always have one, an apartment's is the headline Beds24 holds.
+  // Every page the header, the footer or a fold links to has a description; the home page always
+  // has one, an apartment's is the headline Beds24 holds.
+  const linked = [...site.header, ...site.footer].map(keyOf);
+  for (const tag of site.languages)
+    if (linked.includes('credits') && !texts[prefix(tag)].credits.description)
+      throw new Error(
+        `${join(dir, `texts.${tag}.json`)}\n  credits.description: missing; the footer links to the page`,
+      );
   const indexed = [
-    ...[...site.header, ...site.footer].map(keyOf).filter((key) => key !== 'credits'),
+    ...linked.filter((key) => key !== 'credits'),
     ...apartments.flatMap(({ slug, public: keys }) => keys.map((key) => `${slug}/${key}`)),
   ];
   for (const tag of site.languages)

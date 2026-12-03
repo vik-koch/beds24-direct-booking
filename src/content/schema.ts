@@ -430,7 +430,8 @@ export const textsSchema = z.strictObject({
   credits: z.strictObject({
     title: text,
     path: segment,
-    description,
+    // Where the footer links to the page.
+    description: description.optional(),
     lead: text,
     author: text,
     licence: text,

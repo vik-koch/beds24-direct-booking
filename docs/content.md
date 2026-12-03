@@ -199,12 +199,12 @@ content. The application has no wording, no colour and no typeface of its own. T
   canonical link, its link preview's address and picture and the sitemap name it, also on a test
   deployment at another host, which so points search engines to the real site.
 - **A page's description** (`description` at the top of a content page's file, and under `home` and
-  `credits` in a texts file) is what a search result and a link's preview say of it, up to 160
-  characters, the site's own limit: a search result cuts its text by the screen's width. Every
-  public page has one; an unlisted page may. An apartment's page takes its headline from Beds24
-  instead, and has none in a language its room has no headline in. The same text goes into the
-  page's `description` and `og:description`, so write it for both: what the page holds, in a
-  sentence. Search engines may show a text of their own instead.
+  `credits` in a texts file, which the credits need only where the footer links to them) is what a
+  search result and a link's preview say of it, up to 160 characters, the site's own limit: a search
+  result cuts its text by the screen's width. Every public page has one; an unlisted page may. An
+  apartment's page takes its headline from Beds24 instead, and has none in a language its room has
+  no headline in. The same text goes into the page's `description` and `og:description`, so write it
+  for both: what the page holds, in a sentence. Search engines may show a text of their own instead.
 - **A link's preview picture** is the season's hero, or on an apartment's pages the first picture of
   its gallery in that season, cut from the middle to 1,200 × 630 and served as a JPEG at
   `/pictures/previews/`. A prerendered page names the season of the day it was built.

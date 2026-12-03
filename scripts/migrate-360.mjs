@@ -5,6 +5,7 @@
 // Run once on a deployment's content: node scripts/migrate-360.mjs <dir>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { readPage } from './content.mjs';
 
 const dir = resolve(process.argv[2] ?? '');
 const raw = (file) => readFileSync(join(dir, file), 'utf8');
@@ -31,14 +32,16 @@ const format = (value, before, fresh, indent = '', lead = 0) => {
   });
   return `${list ? '[' : '{'}\n${items.join(',\n')}\n${indent}${list ? ']' : '}'}`;
 };
-// Every file is written at the end, so that a failure leaves the folder as it was. The keys given
-// are new, with all they hold.
+// Every file is written at the end, so that a failure while reading leaves the folder as it was;
+// one while writing needs the folder restored, such as with git checkout, before a retry. The keys
+// given are new, with all they hold.
 const files = [];
 const write = (file, value, fresh = []) =>
   files.push([file, `${format(value, raw(file), fresh)}\n`]);
-// In double quotes where YAML would read the text otherwise, as GitHub and prettier do.
+// In double quotes where YAML would read the text otherwise, as GitHub and prettier do, and
+// where it holds a line break, which the quotes keep.
 const yaml = (text) =>
-  /: | #|:$|^[-?:,[\]{}#&*!|>'"%@`]/.test(text) ? JSON.stringify(text) : text;
+  /: | #|:$|\n|^[-?:,[\]{}#&*!|>'"%@`]/.test(text) ? JSON.stringify(text) : text;
 
 const site = json('site.json');
 const texts = Object.fromEntries(site.languages.map((tag) => [tag, json(`texts.${tag}.json`)]));
@@ -79,7 +82,9 @@ for (const [tag, { paths, descriptions, pages: names, ...rest }] of Object.entri
   for (const { key, id, file } of pages) {
     const name = `${file}.${tag}.md`;
     const markdown = readFileSync(join(dir, name), 'utf8');
-    titles[id] = markdown.match(/^# (.+)$/m)[1].trim();
+    if (markdown.startsWith('---')) throw new Error(`${name} has its lines at the top already`);
+    // The title as the build reads it, which a link without its own text shows.
+    titles[id] = readPage(name, `---\npath: ${paths[key]}\n---\n${markdown}`, '').title;
     const head = [
       `path: ${paths[key]}`,
       ...(descriptions[id] ? [`description: ${yaml(descriptions[id])}`] : []),

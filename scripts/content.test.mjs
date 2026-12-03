@@ -824,6 +824,17 @@ test('every page a link of the header, the footer or a fold leads to has a descr
       () => readContent(changed('texts.en-GB.json', (texts) => delete texts[key].description)),
       new RegExp(`texts\\.en-GB\\.json\n {2}${key}\\.description`),
     );
+  // The credits without a link in the footer need none.
+  const undescribed = (texts) => delete texts.credits.description;
+  const unlinked = changed(
+    'site.json',
+    (site) => site.footer.pop(),
+    'texts.de-AT.json',
+    undescribed,
+    'texts.en-GB.json',
+    undescribed,
+  );
+  assert.equal(readContent(unlinked).texts.en.credits.description, undefined);
   const long = changed('texts.en-GB.json', (texts) => (texts.home.description = 'x'.repeat(161)));
   assert.throws(() => readContent(long), /home\.description: at most 160 characters/);
 });
@@ -1258,6 +1269,9 @@ test("a page's file opens with its path and description, in the YAML that pretti
     ['---\npath: faq\ndescription: "Answers\n---\n', /description: not a text in double quotes/],
     ['---\npath: faq\nAnswers\n---\n', /has "Answers" between its --- lines/],
     ['---\npath: faq\ntitle: FAQ\n---\n', /Unrecognized key: "title"/],
+    ['---\npath: faq\npath: questions\n---\n', /path: given twice/],
+    ['---\npath: faq\ndescription: >\n  Answers\n---\n', /description: put it in quotes/],
+    ['---\npath: faq\ndescription: - Answers\n---\n', /description: put it in quotes/],
     ['---\npath: Faq\n---\n', /path: Invalid string/],
   ];
   for (const [lines, message] of refused)
@@ -1373,6 +1387,27 @@ test('the header and the footer link only to pages, and a page key is not one of
     const fixed = changed('site.json', (site) => site.pages.push(key));
     assert.throws(() => readContent(fixed), /site\.json\n {2}pages\.6: taken by a page/, key);
   }
+});
+
+test('an apartment may have any slug, also one an object has, such as constructor', () => {
+  const dir = changed('site.json', () => undefined);
+  const rename = (path) => {
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      const file = join(path, entry.name);
+      if (entry.isDirectory()) rename(file);
+      else if (/\.(json|md)$/.test(file))
+        writeFileSync(
+          file,
+          readFileSync(file, 'utf8').replace(/(["/])zirbe(?=["/])/g, '$1constructor'),
+        );
+    }
+  };
+  rename(dir);
+  cpSync(join(dir, 'apartments', 'zirbe.json'), join(dir, 'apartments', 'constructor.json'));
+  rmSync(join(dir, 'apartments', 'zirbe.json'));
+  cpSync(join(dir, 'pages', 'zirbe'), join(dir, 'pages', 'constructor'), { recursive: true });
+  rmSync(join(dir, 'pages', 'zirbe'), { recursive: true });
+  assert.equal(readContent(dir).site.languages[1].paths['constructor/guide'], 'guide');
 });
 
 test('two pages may not share an address', () => {

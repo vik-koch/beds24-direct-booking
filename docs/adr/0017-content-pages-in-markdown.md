@@ -25,6 +25,11 @@ the choice:
 1. **One Markdown file per page and language,** `pages/<key>.<tag>.md`. `site.json` lists the keys
    in `pages`, and the footer's links in `footer`; each texts file gives each page its address in
    `paths` and its link text in `pages`. The page's title is the `#` heading the file opens with.
+   Amended on 2026-12-03 (#360): a texts file holds only the wording of what the application
+   defines, so the page's file opens with its address part and its description as YAML lines between
+   `---`, which the content build reads itself (`key: value`, wrapped and quoted as prettier writes
+   them) rather than through a YAML library; a link says the page's title, unless the header's or
+   the footer's entry in `site.json` gives its own text.
 2. **The content build turns each file into HTML** with [marked](https://marked.js.org/) (MIT, no
    dependencies of its own), a dev dependency, and writes one module per page and language. A page's
    route loads its own module, as the texts are loaded, so neither the parser nor another page's
@@ -84,11 +89,13 @@ the choice:
 
 ## Consequences
 
-- **A page a deployment adds** is a key in `site.json`, its address and link text in each texts
-  file, and its files; the routes, the prerendering and the language switch follow from them.
+- **A page a deployment adds** is a key in `site.json` and its files, which hold its address and its
+  description; the routes, the prerendering and the language switch follow from them (since #360;
+  before, its address and link text were in each texts file).
 - **Markdown inside an HTML block needs a blank line before it,** as CommonMark has it. The build
   names text that stays bare, such as an answer written right after `<summary>`.
-- **An apartment's page** shares its address part and link text with every apartment that lists the
-  same key, and a key is a site page's or the apartments', not both.
+- **An apartment's page** has its own address part, which two apartments may give differently (since
+  #360; before, every apartment that listed the key shared it), and a key is a site page's or the
+  apartments', not both.
 - **A page's address is fixed once a QR code prints it.**
 - **A new element** is added to the list in `scripts/content.mjs` together with its style.
