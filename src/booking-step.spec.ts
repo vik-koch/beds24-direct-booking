@@ -2,9 +2,11 @@ import type { AddressInfo } from 'node:net';
 import type { Request, Response } from 'express';
 import Mail from 'nodemailer/lib/mailer';
 import { sim } from '../sim/server.ts';
-import { bookingStep } from './booking-step';
+import { addDays } from './app/texts';
+import { bookingStep, returning } from './booking-step';
 import site from './content/generated/site';
 import { inventory } from './inventory';
+import { counted } from './limit';
 
 // The form's post against the simulator, where Beds24 or Stripe fail on the way.
 describe('the booking step when a call fails', () => {
@@ -16,7 +18,7 @@ describe('the booking step when a call fails', () => {
   let client = 0;
 
   // A free week of the apartment, booked by a guest who answers what is required.
-  const post = async () => {
+  const post = async (week = (arrival: string) => arrival) => {
     const { rooms, days } = await inventory();
     const list = days[apartment.roomId];
     const index = list.findIndex(
@@ -40,7 +42,7 @@ describe('the booking step when a call fails', () => {
     await bookingStep(language)(
       {
         params: { slug: apartment.slug },
-        originalUrl: `/book?arrival=${list[index].date}&adults=2`,
+        originalUrl: `/book?arrival=${week(list[index].date)}&adults=2`,
         body: { ...body, attempt: 'a1b2c3d4e5' },
         get: () => 'localhost',
         protocol: 'http',
@@ -97,6 +99,41 @@ describe('the booking step when a call fails', () => {
     expect(to).toContain('problem=busy');
     expect(mailed()).toContainEqual(
       expect.stringMatching(/^Booking \d+ is held without a checkout: cancel it in Beds24$/),
+    );
+  });
+
+  it('books no week the calendar does not offer, as one arriving midweek', async () => {
+    const fetched = vi.spyOn(globalThis, 'fetch');
+    const { to } = await post((arrival) => addDays(arrival, 3));
+    expect(to).not.toContain('problem=');
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it('lets a client return from Stripe Checkout 30 times an hour', () => {
+    const next = vi.fn();
+    const sendStatus = vi.fn();
+    const back = (query: object) =>
+      returning(
+        { query, ip: '2001:db8:1:2::7' } as unknown as Request,
+        { sendStatus } as unknown as Response,
+        next,
+      );
+    for (let i = 0; i < 30; i++) back({ session: 'cs_test_1' });
+    back({ cancelled: 'a1b2c3d4e5' });
+    expect(sendStatus).toHaveBeenCalledExactlyOnceWith(429);
+    back({});
+    expect(next).toHaveBeenCalledTimes(31);
+  });
+
+  // Last, as it spends the property's budget for the hour.
+  it('holds at most a quarter of the free weeks in an hour, and tells the host', async () => {
+    while (counted('holds', '', 1e4));
+    const { to } = await post();
+    expect(to).toContain('problem=busy');
+    expect(mailed()).toContain(
+      'Bookings are being started for a quarter of the free weeks within an hour, and the ' +
+        'booking step takes no more: if the starts do not come from guests, ask the developer ' +
+        'for a check that they are people',
     );
   });
 });

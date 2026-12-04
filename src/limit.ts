@@ -1,0 +1,33 @@
+import { isIPv6 } from 'node:net';
+
+const hour = 36e5;
+// The times of each budget's counted requests per client. Kept in memory, and forgotten after the
+// hour.
+const counts = new Map<string, number[]>();
+const forget = () => {
+  for (const [key, times] of counts)
+    if (times.every((time) => Date.now() - time >= hour)) counts.delete(key);
+};
+
+// A client by its address; by its /64 for IPv6, as one connection is given a whole /64. One that
+// carries an IPv4 address, as ::ffff:192.0.2.1 does, is that address's alone.
+export const clientOf = (ip = '') => {
+  if (!isIPv6(ip) || ip.includes('.')) return ip;
+  const [head, tail] = ip.split('::').map((part) => (part ? part.split(':') : []));
+  const groups = tail
+    ? [...head, ...Array(8 - head.length - tail.length).fill('0'), ...tail]
+    : head;
+  return `${groups.slice(0, 4).join(':')}::/64`;
+};
+
+// Counts a request against the client's `limit` an hour of the budget; false when it is spent.
+export const counted = (budget: string, client: string, limit: number) => {
+  forget();
+  const key = `${budget} ${client}`;
+  const recent = counts.get(key)?.filter((time) => Date.now() - time < hour) ?? [];
+  if (recent.length >= limit) return false;
+  counts.set(key, [...recent, Date.now()]);
+  // A client is forgotten an hour after its last request, also where none comes after it.
+  setTimeout(forget, hour + 1000).unref();
+  return true;
+};

@@ -9,7 +9,7 @@ import {
 import express from 'express';
 import { seasonState, starts } from './app/season';
 import { address, fallback, indexed } from './app/texts';
-import { bookingStep, cancelled } from './booking-step';
+import { bookingStep, cancelled, returning } from './booking-step';
 import site from './content/generated/site';
 import { languages } from './inventory';
 import { startSettling } from './settle';
@@ -111,7 +111,8 @@ for (const language of site.languages) {
   const { code, paths } = language;
   const step = `/${code}/${paths.apartments}/:slug/${paths.book}`;
   app.post(step, express.urlencoded({ extended: false }), bookingStep(language));
-  app.get(step, cancelled);
+  app.get(step, returning, cancelled);
+  app.get(address(language, 'confirmation'), returning);
 }
 
 app.use(
