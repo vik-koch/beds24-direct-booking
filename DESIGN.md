@@ -380,112 +380,66 @@ season is an accent-filled pill inside it with its icon and its name; the other 
 icon only and keeps its name for screen readers. The list does not repeat this switch: it has the
 text button.
 
-- **One width:** both names share one hidden cell, so the pill is as wide as the longer name in the
-  page's language and does not change when the season does. The accent part is as wide as the chosen
-  season's icon and name, so beside the shorter name the white part grows.
-- **Icons only where room is short:** below 22.5rem, on the narrowest phones, and from 64rem to
-  72rem, beside the header's links and the language's code, both seasons show their icon alone, each
-  in a round slot, so the wordmark keeps more of its size beside it. The names stay the radios'
-  names for screen readers. Elsewhere the chosen season's name says what the icon only suggests. At
-  22.5rem the wordmark has the least room of any width, which sets the name's limit (content.md).
-- **The glide:** on a change the accent part moves to the other side by its two edges, the leading
-  edge first and the trailing one 0.09 s later, so it stretches as it goes (0.32 s, ease in and
-  out). The accent colour of the whole page fades to the other season's over 0.45 s, the names fade,
-  and the hero photos cross-fade over 0.6 s. Nothing moves on a page's first paint, and with reduced
-  motion everything changes at once.
-- **Winter on the left,** summer on the right, a snowflake and a sun. The icons never move: the
-  snowflake sits left of its name, the sun right of its name, each at the outer edge.
-- **Semantics:** a labelled radio group; the arrow keys change the season. The focus ring goes round
-  the whole switch, which stays still while the chosen side glides.
+- **One width:** as wide as the longer name in the page's language, so it does not change when the
+  season does.
+- **Icons only where room is short:** below 22.5rem and from 64rem to 72rem both seasons show their
+  icon alone, so the wordmark keeps more of its size. At 22.5rem the wordmark has the least room of
+  any width, which sets the name's limit (content.md).
+- **The glide:** on a change the accent part stretches across to the other side, the page's accent
+  fades to the other season's and the hero photos cross-fade. Nothing moves on a page's first paint,
+  and with reduced motion everything changes at once.
+- **Winter on the left,** summer on the right, a snowflake and a sun, each at the outer edge.
+- **Semantics:** a labelled radio group; the arrow keys change the season, and the focus ring goes
+  round the whole switch.
 
 ### Free-weeks list
 
 - **Sheet:** a white card holding the list. No vertical lines; a hairline between the weeks of a
   month. The card and its header row stay in place for every season and every state.
-- **Heading:** "Free weeks" and the dated season in the accent at weight 400, on one line where it
-  fits and on two where it does not. The text button stands on the heading's last line, or below it,
-  and takes a line's height there, so that what follows stands 1.5rem below them as a section's
-  content stands below its heading; its 44 px for a touch reach into the space around it. Both
-  seasons' names, and both of the button's labels, take the space of the longer one, so the heading,
-  the button and the card stay where they are on a change of season.
-- **Columns:** they share the card's width evenly, none narrower than its content. A column's head
-  is the apartment's name with its guests ("Bis 2 Gäste", as on its card) and size below,
-  right-aligned over the prices. On a phone the one apartment shown takes the whole header row: its
-  name over its facts in the middle, between icon buttons to the apartment before and the one after,
-  as the booking panel's month has. They go round the list, so neither is ever disabled, and each is
-  named by the apartment it shows ("Apartment Lärche"); the focus stays on the pressed one. A change
-  of apartment clears the chosen week and cross-fades the columns over 0.6 s, as the header's change
-  of season does; with reduced motion it changes at once. Without the application every apartment's
-  column is shown and the sheet scrolls sideways instead.
-- **Months:** the weeks are grouped by the month they arrive in (a week from 26 December belongs to
-  December). Each group starts with the month's name in soft ink at 0.875rem, with the year where
-  the list starts and in January, and every other group lies on a light ground (the page's ground
-  mixed 50% into white) that reaches the card's edges; the last month's reaches its lower edge too.
-- **Row:** as tall as a price's pill with 2px above and below it, so the pills stand 5px apart
-  across the hairline, about as close as the booking panel's (4px, no line); the stay's dates on the
-  left in body text (weekday, day and month in figures, so a row fits at 320 px), one cell per
-  apartment on the right. Below 22.5rem the rows leave the weekday out, since every week starts on
-  the same one; each price's label still names it. On a phone the card has 1.25rem at its sides,
-  room for a chosen price's pill.
-- **Free week:** the price in the accent at body size and weight 500, as in the booking panel, as a
-  cell of a grid without a visible box. Both lists step down to 1rem where they lack room: below
-  22.5rem, and the list with four apartments from 48rem to 56rem. Hover puts a soft tint behind it.
+- **Heading:** "Free weeks" and the dated season in the accent at weight 400, with the text button
+  to the other season on its last line or below it. Both seasons' names and both labels take the
+  space of the longer one, so nothing moves on a change of season.
+- **Columns:** they share the card's width evenly. A column's head is the apartment's name with its
+  guests and size below, right-aligned over the prices. On a phone one apartment takes the header
+  row, between icon buttons to the one before and after, which go round the list; without the
+  application every column is shown and the sheet scrolls sideways.
+- **Months:** the weeks are grouped by the month they arrive in, each group headed by the month's
+  name in soft ink, and every other group on a light ground (the page's ground mixed 50% into white)
+  that reaches the card's edges.
+- **Row:** as tall as a price's pill with 2px above and below it; the stay's dates on the left in
+  body text, one cell per apartment on the right. Below 22.5rem the rows leave the weekday out. On a
+  phone the card has 1.25rem at its sides, room for a chosen price's pill.
+- **Free week:** the price in the accent at body size and weight 500, as a cell of a grid without a
+  visible box; hover puts a soft tint behind it. Both week lists step down to 1rem where they lack
+  room: below 22.5rem, and with four apartments from 48rem to 56rem.
 - **Chosen week:** an accent-filled pill with white figures.
-- **Booked week:** the word in soft ink, no decoration.
-- **Keyboard:** the list is one grid, after the WAI-ARIA Authoring Practices' grid pattern. Tab
-  enters it once, at the chosen week while it is shown. With nothing chosen it enters at the
-  season's first week, booked or free; once the list has been used, where the focus last was, and
-  after a change of season or of apartment at the first week shown. The arrow keys move by week and
-  apartment without choosing, Home and End to the row's first and last apartment, Page Up and Page
-  Down to the same place in the month before or after, Ctrl+Home and Ctrl+End to the first and last
-  week. Enter or Space chooses a free week or clears the chosen one. A booked week can be reached
-  and is announced as booked, but not chosen. On a phone the arrows stay in the one apartment shown,
-  and with more than one apartment Tab first reaches the header's buttons to the apartment before
-  and after, then the week. The focus ring goes round the price's or the word's pill.
-- **Not open yet, or no week free:** a short sentence below the header row, in the card, on the line
-  where the first week's dates would be.
+- **Booked week:** the word in soft ink, no decoration. It can be reached and is announced as
+  booked, but not chosen.
+- **Keyboard:** the list is one grid, after the WAI-ARIA Authoring Practices' grid pattern: Tab
+  enters it once, at the chosen week while it is shown, and the arrow keys move without choosing.
+  The focus ring goes round the price's or the word's pill.
+- **Not open yet, or no week free:** a short sentence in the card, where the first week's dates
+  would be.
 - **Below the sheet:** a hint on what the price includes, and the tourist tax, in line with the
-  card; from 48rem up at most 80% of its width.
-- **The other season:** the text button above the list. The next season's rows slide in from the
-  right while the shown ones leave to the left, and back the other way (0.45 s, ease in and out),
-  each by the card's whole width; the card, its header row, the heading and the button stay still
-  and the button keeps the focus. The header's switch glides with it. A change from the header's
-  switch cross-fades the rows over 0.6 s, like the hero photos. When the new season has more rows,
-  the card grows while they move; when it has fewer, it shrinks after them (0.25 s), so the leaving
-  rows are not cut off. The heading's season name and the button's label cross-fade over 0.2 s. With
-  reduced motion the list changes at once, and so does a card that ends above the view, under the
-  header included, so that what is read below it stays still: the browser keeps it in place. Firefox
-  does so only to the whole pixel and may leave it a pixel off, and we leave it so. Firefox may also
-  show text a pixel off where something comes to rest, as a month after its slide or a page after
-  its fade: layout runs in fractions of a pixel (line heights, pictures' sides, centring), and the
-  text is rounded to the screen's pixels once while it moves and again after. Whole pixels in the
-  styles would not prevent it at a display scaling of 125% or 150%, so we leave it so too (#294).
+  card.
+- **The other season:** from the text button the rows slide sideways by the card's width while the
+  card, its heading and the button stay still; from the header's switch they cross-fade. With
+  reduced motion the list changes at once.
 
 ### Booking bar
 
 Two bars carry a choice on to booking and share one look: an accent-filled card without shadow, its
 text in white, a white button whose words keep to one line.
 
-The free-weeks list's bar appears once a week is chosen and stays at the lower edge of the screen,
-but never above the list's card: an accent-filled card that names the apartment, the stay and the
-price, with a white button that leads on and a white cross before it that clears the choice. It
-takes the accent so that it stands apart from the white sheet behind it. From 48rem up it is 80% of
-the card's width, centred. On a phone it is the full width, with the name on a line of its own, the
-stay and price below, and the cross and the button at the two sides, each as far from the bar's edge
-as the other; below 22.5rem its text is 1rem, so the button keeps one line.
-
-An apartment's page has the other bar on a phone, at the screen's foot while its booking panel is
-out of view: the season's lowest price beside a button to the panel, or once a week is chosen the
-stay beside a button on to booking. The price's words wrap in balanced lines beside the button, two
-at every width in the demo but one: an English amount with cents ("from €1,956.15 a week") takes
-three lines up to 360 px. Below 22.5rem the text is 1rem and the button's padding 1rem.
-
-One week is chosen at a time, in either season: choosing another replaces it. The bar belongs to the
-chosen week's season, so it is hidden while the other season is shown and returns with its own,
-fading in (0.25 s) once the season's colours have changed. A second click on the chosen price, Enter
-or Space on it, or the cross clears it; the cross then returns the focus to that price. Pressed with
-a pointer, the page stays where it is; by keyboard, it scrolls to the price, so the focus is in
-view.
+- **The free-weeks list's bar** appears once a week is chosen and stays at the lower edge of the
+  screen, never above the list's card. It names the apartment, the stay and the price, with a white
+  button that leads on and a white cross that clears the choice. From 48rem up it is 80% of the
+  card's width, centred; on a phone the full width.
+- **An apartment's page** has the other bar on a phone, at the screen's foot while its booking panel
+  is out of view: the season's lowest price beside a button to the panel, or once a week is chosen
+  the stay beside a button on to booking.
+- **One week is chosen at a time,** in either season. The bar belongs to the chosen week's season:
+  it is hidden while the other season is shown and returns with its own.
 
 ### Navigation
 
