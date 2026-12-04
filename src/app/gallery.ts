@@ -336,7 +336,7 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
       /* Beside a 4:3 picture, columns of two squares. The picture's width is solved from the
          gallery's, so that a square plus a gap is half its height. Square cells, so that a ring
          around one fits it; the gaps leave it room. */
-      @media (width >= 48rem) {
+      @media (min-width: 48rem) {
         .tiles {
           --gap: 0.5rem;
           --lead: calc(
@@ -501,7 +501,7 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
       /* The switch and the close button in the screen's top corners, the same in every viewer; the
          count between them, or in the switch's corner without a plan. On a phone they stay in the
          bar, which both views share. */
-      @media (width >= 48rem) {
+      @media (min-width: 48rem) {
         /* Without a grid area, so that their box is the stage's, not a cell's. */
         .viewer :is(.viewer-views, .viewer-close),
         .viewer:not([data-plan]) .viewer-count {
@@ -525,7 +525,7 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
 
       /* The plan's view: the plan left of the pictures' buttons and frame, each half of the room
          they leave. */
-      @media (width >= 48rem) {
+      @media (min-width: 48rem) {
         .viewer[data-view='plan'] {
           .viewer-stage {
             --half: calc((100cqw - var(--beside) - 2.5rem) / 2);
@@ -721,7 +721,7 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
       }
 
       /* On a short screen the thumbnails would leave the picture no room. */
-      @media (width >= 48rem) and (height < 30rem) {
+      @media (min-width: 48rem) and (height < 30rem) {
         .viewer-thumbs {
           display: none;
         }

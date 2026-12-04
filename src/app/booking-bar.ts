@@ -153,7 +153,7 @@ export interface BarLine {
           }
         }
 
-        @media (max-width: 22.4375rem) {
+        @media (width < 22.5rem) {
           font-size: 1rem;
 
           .button {

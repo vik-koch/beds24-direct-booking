@@ -572,7 +572,7 @@ const shownMonths = new InjectionToken('booking panel months', {
         }
 
         /* On the narrowest screens a smaller size keeps both on one line. */
-        @media (max-width: 22.4375rem) {
+        @media (width < 22.5rem) {
           font-size: 1rem;
         }
       }

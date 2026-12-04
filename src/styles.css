@@ -1115,7 +1115,7 @@
     }
 
     /* On the narrowest screens a smaller size keeps the longer label on one line. */
-    @media (max-width: 22.4375rem) {
+    @media (width < 22.5rem) {
       font-size: 0.9375rem;
     }
 
@@ -1183,7 +1183,7 @@
     grid-template-columns: repeat(var(--columns), minmax(min-content, 1fr));
 
     /* As the booking panel's rows on the narrowest screens. */
-    @media (max-width: 22.4375rem) {
+    @media (width < 22.5rem) {
       font-size: 1rem;
     }
   }
@@ -1290,7 +1290,7 @@
   :where(.weeks-grid) [role='rowheader'] {
     white-space: nowrap;
 
-    @media (max-width: 22.4375rem) {
+    @media (width < 22.5rem) {
       .weekday {
         display: none;
       }
@@ -1464,7 +1464,7 @@
       margin-inline: 10%;
     }
 
-    @media (max-height: 29.9375rem) {
+    @media (height < 30rem) {
       position: static;
     }
   }
