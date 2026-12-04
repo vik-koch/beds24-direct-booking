@@ -1071,8 +1071,8 @@ export class LocationMap {
   private canvas2d?: CanvasRenderingContext2D;
 
   private style(): StyleSpecification {
-    // Any colour a theme may write, such as white or hsl(), in a form MapLibre and mix() read: a
-    // canvas gives it back as #rrggbb, or as rgba() when it has an alpha.
+    // A colour as #rrggbb, which MapLibre and mix() read: the theme's are hex, but the registered
+    // accents (styles.css) are read back as rgb(), which a canvas turns into hex again.
     const normal = (color: string) => {
       this.canvas2d ??= this.document.createElement('canvas').getContext('2d')!;
       this.canvas2d.fillStyle = color.trim();
