@@ -102,6 +102,6 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
     { name: 'webkit-phone', use: devices['iPhone 15'], grepInvert: /@any-engine/ },
-    { name: 'firefox', use: devices['Desktop Firefox'] },
+    { name: 'firefox', use: devices['Desktop Firefox'], grepInvert: /@any-engine/ },
   ],
 });
