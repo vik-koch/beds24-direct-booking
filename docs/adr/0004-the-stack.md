@@ -124,8 +124,10 @@ added to this ADR when it is known.
   - Verified in Chromium at 320 px and 1280 px, by keyboard and with axe.
   - Tried by the maintainer with NVDA on Windows, by mouse and by keyboard: the focused and the
     selected stay were announced in the list and in both calendars.
-  - Not tried: VoiceOver or any screen reader on a phone, because no iPhone was at hand; Firefox and
-    WebKit by hand.
+  - Tried by the maintainer by touch in Safari on an iPhone with iOS 26.5, by 4 December 2026 (issue
+    100): in the calendar a week was chosen and the total appeared.
+  - Not tried: VoiceOver or any screen reader on a phone, a risk the maintainer accepted in issue
+    100; Firefox by hand.
   - A known limit: the Aria grid removes an `aria-selected` that it did not set, so the calendar
     carries the selection in the day's accessible name.
 
@@ -147,7 +149,10 @@ added to this ADR when it is known.
     state were announced. A cell's name repeated its row's and column's headers, which NVDA reads as
     well, so a cell now says only its price or "booked", the row header the dates in full ("Saturday
     3 April") and the column header the size in words.
-  - Not tried: Firefox and Safari by hand, VoiceOver on a Mac or an iPhone.
+  - Tried by the maintainer by touch in Safari on an iPhone with iOS 26.5 (issue 100): the list
+    showed its weeks and prices.
+  - Not tried: Firefox and Safari on a Mac by hand, VoiceOver on a Mac or an iPhone; the maintainer
+    accepted the risk in issue 100.
 
 - **The typed texts are confirmed in the first slice with a counted text.** If the three helpers
   grow beyond a few lines each, ngx-translate takes over.
