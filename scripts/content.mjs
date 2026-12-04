@@ -590,12 +590,12 @@ export function readContent(dir) {
         .flatMap((rule) => rule.nodes.filter((decl) => decl.type === 'decl'))
         .map((decl) => [decl.prop, decl.value.trim()]),
     );
-  // A map's colours and the two weights hold in every season: declared on :root.
+  // A map's colours and the weights hold in every season: declared on :root.
   const root = declared();
   for (const name of mapColors)
     if (site.map && !Object.hasOwn(root, `--color-${name}`))
       throw new Error(`${file}\n  --color-${name}: a map needs it`);
-  for (const name of ['normal', 'medium'])
+  for (const name of ['normal', 'medium', 'strong'])
     if (!Object.hasOwn(root, `--font-weight-${name}`))
       throw new Error(`${file}\n  --font-weight-${name}: missing`);
   // The header sizes the name by its width in em: in the theme's font at the medium weight, less

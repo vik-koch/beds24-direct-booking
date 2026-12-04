@@ -480,11 +480,14 @@ content. The application has no wording, no colour and no typeface of its own. T
   `[data-season='summer'] { --color-accent: …; --color-accent-soft: …; }`.
 - **The theme's names** are the ones in [`DESIGN.md`](../DESIGN.md): `--font-sans` and the
   `--color-*` properties of `content/demo/theme.css`. `--font-weight-normal` and
-  `--font-weight-medium` are the typeface's regular and medium weights, which every text uses and
-  the content build requires: the demo's Jost at 400 and 500, another typeface perhaps at 350 and
-  600 for the same look. A site with a map also names the map's own colours, which the content build
-  requires: `--color-water`, `--color-trail`, `--color-pitch`, and the colours of the places' icons,
-  `--color-poi-food`, `-shop`, `-transport`, `-service` and `-culture`.
+  `--font-weight-medium` are the typeface's regular and medium weights, which every text uses: the
+  demo's Jost at 400 and 500, another typeface perhaps at 350 and 600 for the same look.
+  `--font-weight-strong` is bold in a content page's or an apartment's text, which has to stand out
+  from the regular weight around it at the same size: in the demo the medium weight, in another
+  typeface perhaps a heavier one. The content build requires all three. A site with a map also names
+  the map's own colours, which the content build requires: `--color-water`, `--color-trail`,
+  `--color-pitch`, and the colours of the places' icons, `--color-poi-food`, `-shop`, `-transport`,
+  `-service` and `-culture`.
 - **The theme's contrast:** the content build measures, in each season, every pair of text and
   ground the site draws, and fails on one below its threshold, naming the pair and its ratio. Text
   needs 4.5:1: ink, soft ink and the accent on the ground, on white, on the line colour and on the

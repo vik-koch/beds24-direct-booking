@@ -125,9 +125,9 @@ list is the quietest, clearest thing on the page.
 
 Two things are kept apart. The **design language** is shared by every deployment: the shapes, the
 spacing, the type scale, how controls behave and how a season changes the page. The **theme**
-belongs to one deployment and is content: its colours, its typeface and that typeface's regular and
-medium weights. The values in this file are the demo's theme. Another site keeps the language and
-sets its own.
+belongs to one deployment and is content: its colours, its typeface and that typeface's regular,
+medium and bold weights. The values in this file are the demo's theme. Another site keeps the
+language and sets its own.
 
 Dark grounds, heavy type, hard corners on controls and bright, saturated accents were tried and
 rejected.
@@ -136,7 +136,8 @@ rejected.
 
 - Warm white ground, white surfaces, a little pale oak.
 - One muted accent, and it is the season: navy in winter, emerald in summer.
-- Regular and medium weights only.
+- Regular and medium weights only; bold in running text has a weight of its own, the medium one in
+  the demo.
 - Round controls and cards, but a photo and a form's fields keep straight edges.
 - Few lines: space separates, a hairline only between the rows of a list, and a light ground behind
   every other group of rows.
@@ -214,7 +215,8 @@ hierarchy; weight barely does.
   from 48rem up, placed as every icon beside text is (Shapes › Icons).
 - **Title** (500, 1.1875rem, 1.2): a column's name, the amount of a card's lowest price, the booking
   panel's total. A price in a week list is body text at weight 500.
-- **Body** (400, 1.125rem, 1.5): running text and list rows. A content page's text is at most 44rem
+- **Body** (400, 1.125rem, 1.5): running text and list rows. Bold in a content page's or an
+  apartment's text takes the theme's strong weight, 500 here. A content page's text is at most 44rem
   wide, an apartment's description 40rem.
 - **Label** (500, 0.9375rem): switches, small buttons and the booking panel's link to the other
   season. A text button within a page's content ("Mehr lesen", the list's link to the other season)

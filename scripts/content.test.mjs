@@ -1089,11 +1089,17 @@ test('a map colour counts when declared, not in a comment, with any space before
   assert.throws(() => readContent(dir), /--color-poi-shop: a map needs it/);
 });
 
-test('the theme names both weights on :root', () => {
-  const dir = changed('site.json', () => undefined);
-  const file = join(dir, 'theme.css');
-  writeFileSync(file, readFileSync(file, 'utf8').replace(/--font-weight-medium:[^;]+;/, ''));
-  assert.throws(() => readContent(dir), /theme\.css\n {2}--font-weight-medium: missing/);
+test('the theme names its weights on :root', () => {
+  for (const name of ['medium', 'strong']) {
+    const dir = changed('site.json', () => undefined);
+    const file = join(dir, 'theme.css');
+    const theme = readFileSync(file, 'utf8');
+    writeFileSync(file, theme.replace(new RegExp(`--font-weight-${name}:[^;]+;`), ''));
+    assert.throws(
+      () => readContent(dir),
+      new RegExp(`theme\\.css\\n {2}--font-weight-${name}: missing`),
+    );
+  }
 });
 
 test("the site's name is measured in the theme's font at the medium weight, guessed without a font", () => {
