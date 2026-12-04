@@ -1580,6 +1580,13 @@ test('a content page opens with its title and holds only what a page shows', () 
       new RegExp(`shows pictures/bed\\.webp ${width} wide: give a width from 48 to 720`),
     ]),
     ['# Title\n\n<img src="pictures/bed.webp" alt="A bed" height="80">', /has height on <img>/],
+    ...[
+      '<img src="pictures/bed.webp" alt="A bed" class="round">',
+      '<img src="pictures/bed.webp" alt="A bed" width="80" class="oval">',
+    ].map((img) => [
+      `# Title\n\n${img}`,
+      /shows pictures\/bed\.webp with class (round|oval): only a picture with a width takes class round/,
+    ]),
     ['# Title\n\n```\ncode\n```', /has <pre>/],
     ['# Title\n\n<p class="x">Text</p>', /has class on <p>/],
     ['# Title\n\n[Here](javascript:alert(1))', /links to javascript:alert\(1\)/],
@@ -1789,7 +1796,7 @@ test("a page's picture at a set width is converted at it and twice it, and shown
   const dir = changed('pages/faq.en-GB.md', (markdown) =>
     markdown.replace(
       /\n# [^]*/,
-      '\n# FAQ\n\n![The village](pictures/saalbach-summer.webp)\n\n<img src="pictures/saalbach-summer.webp" alt="Small" width="300">\n',
+      '\n# FAQ\n\n![The village](pictures/saalbach-summer.webp)\n\n<img src="pictures/saalbach-summer.webp" alt="Small" width="300">\n\n<img src="pictures/saalbach-summer.webp" alt="Round" width="200" class="round">\n',
     ),
   );
   const out = mkdtempSync(join(root, 'generated-'));
@@ -1800,4 +1807,5 @@ test("a page's picture at a set width is converted at it and twice it, and shown
     /<img src=\\"\/pictures\/pages\/saalbach-summer-300\.[0-9a-f]{8}\.webp\\" alt=\\"Small\\" width=\\"300\\" srcset=\\"[^"]* 300w, [^"]*saalbach-summer-600\.[0-9a-f]{8}\.webp 600w\\" sizes=\\"\(min-width: 332px\) 300px, calc\(100vw - 2rem\)\\" class=\\"sized\\" height=\\"225\\" loading=\\"lazy\\">/,
   );
   assert.match(page, /alt=\\"The village\\" srcset=\\"[^"]* 1920w\\"/);
+  assert.match(page, /alt=\\"Round\\" [^>]*class=\\"round sized\\"/);
 });

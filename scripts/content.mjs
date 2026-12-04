@@ -136,7 +136,7 @@ const pageElements = {
   th: ['align'],
   td: ['align'],
   a: ['href'],
-  img: ['src', 'alt', 'width'],
+  img: ['src', 'alt', 'width', 'class'],
   details: ['id'],
   summary: [],
 };
@@ -266,6 +266,11 @@ export function readPage(file, markdown, base) {
       const width = element.getAttribute('width');
       if (width !== null && !(/^[1-9]\d*$/.test(width) && width >= 48 && width <= 720))
         throw fail(`shows ${src} ${width} wide: give a width from 48 to 720`);
+      const kind = element.getAttribute('class');
+      if (kind !== null && (kind !== 'round' || width === null))
+        throw fail(
+          `shows ${src} with class ${kind}: only a picture with a width takes class round`,
+        );
       const holder = parent?.localName === 'a' && parent.childNodes.length === 1 ? parent : element;
       if (holder.parentElement?.localName !== 'p' || holder.parentElement.childNodes.length !== 1)
         throw fail(`shows ${src} outside a paragraph of its own`);
@@ -1120,7 +1125,7 @@ export async function writeContent(dir, out, cache) {
           ? `(min-width: ${Number(sized) + 32}px) ${sized}px, calc(100vw - 2rem)`
           : '(min-width: 49rem) 45rem, (min-width: 48rem) calc(100vw - 4rem), calc(100vw - 2rem)',
       );
-      if (sized) img.className = 'sized';
+      if (sized) img.classList.add('sized');
       img.setAttribute('width', width);
       img.setAttribute('height', height);
       img.setAttribute('loading', 'lazy');
