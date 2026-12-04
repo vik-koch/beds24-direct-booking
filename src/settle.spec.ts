@@ -1,7 +1,8 @@
 import type { AddressInfo } from 'node:net';
 import Mail from 'nodemailer/lib/mailer';
 import { sim } from '../sim/server.ts';
-import { addDays, createBooking, loadInventory } from './beds24/client';
+import { addDays } from './app/texts';
+import { createBooking, loadInventory } from './beds24/client';
 import { guestFields } from './beds24/questions';
 import { confirm } from './confirmation';
 import site from './content/generated/site';

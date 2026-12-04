@@ -1,6 +1,7 @@
 import { alertState } from '../alerts';
+import { addDays } from '../app/texts';
 import type { SeasonName } from '../content/names';
-import { addDays, type Day, type Inventory, type Listing, type Room, type Tax } from './client';
+import { type Day, type Inventory, type Listing, type Room, type Tax } from './client';
 
 // How many guests a room takes.
 export type Capacity = Pick<Listing, 'maxPeople' | 'asksChildren'>;

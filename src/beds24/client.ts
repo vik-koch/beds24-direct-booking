@@ -1,4 +1,5 @@
 import { alertState } from '../alerts';
+import { addDays } from '../app/texts';
 import { told } from './cache';
 import { readQuestions, type BookingSetup, type GuestField, type Question } from './questions';
 import { richText } from './rich-text';
@@ -130,8 +131,6 @@ const weekly = (rates: Rate[]) => {
 };
 // The booking type that closes Beds24's booking page, near the arrival or in a period.
 const blackout = 'blackoutPeriod';
-export const addDays = (date: string, days: number) =>
-  new Date(Date.parse(date) + days * day).toISOString().slice(0, 10);
 
 // Written "*0.9"; a bare "0.9" is returned by Beds24 but applied nowhere, so it is not read.
 export const multiplier = (value = '') =>

@@ -1,6 +1,7 @@
 import { dayOf } from './app/season';
+import { addDays } from './app/texts';
 import { cached } from './beds24/cache';
-import { addDays, loadInventory } from './beds24/client';
+import { loadInventory } from './beds24/client';
 import { guestFields } from './beds24/questions';
 import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';

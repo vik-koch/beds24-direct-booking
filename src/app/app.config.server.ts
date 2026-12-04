@@ -1,6 +1,6 @@
 import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
-import { addDays, listingOf, questionsOf } from '../beds24/client';
+import { listingOf, questionsOf } from '../beds24/client';
 import { freeWeeks, type Period } from '../beds24/weeks';
 import { confirm } from '../confirmation';
 import site from '../content/generated/site';
@@ -12,6 +12,7 @@ import { FREE_WEEKS } from './free-weeks';
 import { LISTING } from './listing';
 import { QUESTIONS } from './questions';
 import { dayOf, seasonState, starts } from './season';
+import { addDays } from './texts';
 
 // The two dated seasons, or a year from today for a site with a single season.
 const periods = (now: Date): Period[] => {
