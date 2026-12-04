@@ -185,7 +185,8 @@ streets for walking are as wide, in the pedestrian areas' shade. Roads under gro
   against the ground, the land and a building: **Rust** (#c2410c) for food and drink, **Violet**
   (#9440b0) for shops, **Sign Blue** (#0068b4) for transport, **Crimson** (#c4283f) for services
   such as a pharmacy or a cash machine, **Walnut** (#8a6234) for culture and leisure. Until its icon
-  shows, a place is a dot.
+  shows, a place is a dot, in soft ink while the whole town shows and in its group's colour closer
+  in.
 
 ### Named Rules
 
@@ -254,7 +255,8 @@ amounts can be compared down a column.
 - **Cards on a phone:** below 22.5rem (360 px), the narrowest phones, the cards on the page's ground
   (the free weeks' sheet, the booking panel, a summary) and the map's panel run from one edge of the
   screen to the other, without corners or shadow, their content 1rem in so it lines up with the
-  headings above. From 22.5rem they are cards in the column. The hero's card stays a card.
+  headings above; only the free weeks keep 1.25rem, where a chosen price's pill and its focus ring
+  reach into it. From 22.5rem they are cards in the column. The hero's card stays a card.
 - **Hero:** the photo fills the first screen, the header lying over its top, which fades to the
   ground colour behind the header's text. The text is a white card near the bottom of the screen, on
   the column's left edge and up to 46rem wide from 48rem up; the space below it grows with the
@@ -262,8 +264,9 @@ amounts can be compared down a column.
 - **Rhythm:** `--space-section` above every section and above the footer: 2rem on a phone, 2.75rem
   from 48rem up. A page's title stands `--space-title`, 1rem and 1.5rem from 64rem, below the
   header, whatever kind of page it is, so that a change of page moves neither the title nor a side
-  card. 1.5rem between a heading and what follows; more space above a section's heading than below
-  it. A jump to a section places its heading where a page's title stands.
+  card. A page of one message is the exception: its icon stands above its title, and the group is
+  centred lower. 1.5rem between a heading and what follows; more space above a section's heading
+  than below it. A jump to a section places its heading where a page's title stands.
 - **Jumps:** a jump within the page scrolls smoothly, at once with reduced motion. An address with a
   section's anchor opens at that section, with no scroll to be seen.
 - **Changes of page:** a new page fades in over the old one (the browser's cross-fade), inside the
@@ -330,8 +333,9 @@ downwards, so it reads as lying on the page rather than floating.
   tick box need one, a control with a label, a value or an icon does not. Two variants: the **pill**
   (999px corners, 34 px, an edge all round) on a white card, as the booking panel's guest counts;
   and the **field** (44 px, a white rectangle on the ground with a line below it) for the booking
-  step's inputs, the text area growing with its text. The tick box is a 1.5rem square with straight
-  corners and an edge all round.
+  step's inputs, the text area growing with its text. The home page's guest pills, white on the
+  ground, have no edge: their label, count and chevron mark them. The tick box is a 1.5rem square
+  with straight corners and an edge all round.
 - **Icons** come from one set with round line ends, at 1.375rem beside text: Lucide, the set
   spartan/ui's components use, at its stroke width of 2. Beside text they are in soft ink, so the
   prose has less black; in a control they take its colour, set through `--ng-icon__color`. An icon
@@ -401,17 +405,18 @@ text button.
   space of the longer one, so nothing moves on a change of season.
 - **Columns:** they share the card's width evenly. A column's head is the apartment's name with its
   guests and size below, right-aligned over the prices. On a phone one apartment takes the header
-  row, between icon buttons to the one before and after, which go round the list; without the
-  application every column is shown and the sheet scrolls sideways.
+  row, between icon buttons to the one before and after, which go round the list; a change of
+  apartment clears the chosen week and cross-fades the columns, at once with reduced motion; without
+  the application every column is shown and the sheet scrolls sideways.
 - **Months:** the weeks are grouped by the month they arrive in, each group headed by the month's
-  name in soft ink, and every other group on a light ground (the page's ground mixed 50% into white)
-  that reaches the card's edges.
+  name in soft ink, with the year where the list starts and in January, and every other group on a
+  light ground (the page's ground mixed 50% into white) that reaches the card's edges.
 - **Row:** as tall as a price's pill with 2px above and below it; the stay's dates on the left in
   body text, one cell per apartment on the right. Below 22.5rem the rows leave the weekday out. On a
   phone the card has 1.25rem at its sides, room for a chosen price's pill.
 - **Free week:** the price in the accent at body size and weight 500, as a cell of a grid without a
-  visible box; hover puts a soft tint behind it. Both week lists step down to 1rem where they lack
-  room: below 22.5rem, and with four apartments from 48rem to 56rem.
+  visible box; hover puts a soft tint behind it. Both week lists step down to 1rem below 22.5rem;
+  this list also with four apartments from 48rem to 56rem.
 - **Chosen week:** an accent-filled pill with white figures.
 - **Booked week:** the word in soft ink, no decoration. It can be reached and is announced as
   booked, but not chosen.
@@ -455,15 +460,17 @@ keyboard. In the sheet the apartments are indented under their entry at weight 4
   the map's own colours above. On a change of season it takes the new colours with the page.
 - **Detail:** gondolas and cable cars as ink lines with ticks for their pylons, chair lifts thinner
   in soft ink, drag lifts dashed; places of interest as a Lucide icon in their group's colour,
-  filled white, with their name. Every name has a halo of what it lies on.
+  filled white, with their name, a bus stop with its icon alone, as its name is often a place's
+  beside it. Every name has a halo of what it lies on.
 - **Panel:** a card over the map's upper left from 48rem, below the map on a phone, joined to it
   below 22.5rem. The apartments are accent text that becomes an accent pill once chosen, as a price
-  does; the places are lines that choose a place. An arrow at its foot unfolds the other places.
+  does; the places are lines that choose a place, the chosen one on the ground colour. An arrow at
+  its foot unfolds the other places.
 - **Pins:** a teardrop whose tip stands on its point, its icon in the head and its label beside it:
-  an apartment white with an accent icon and outline, filled in the accent once chosen; a place the
-  same in ink. The label is an apartment's name, a place's distance from the chosen apartment ("900
-  m"), or a chosen place's name; a walking time depends on too much to promise. Pins and buttons
-  take the site's focus ring.
+  an apartment white with an accent icon and outline, filled in the accent and outlined in white
+  once chosen; a place the same in ink. The label is an apartment's name, a place's distance from
+  the chosen apartment ("900 m"), or a chosen place's name; a walking time depends on too much to
+  promise. Pins and buttons take the site's focus ring.
 - **Zoom:** plus and minus as the site's round buttons in a white pill, level with the panel's top.
 - **Hint:** a scroll over the map without Ctrl, or one finger on a phone, shows how to move it as a
   white pill; the map is not dimmed, so the page can be scrolled past it as past a picture.
@@ -498,7 +505,8 @@ not a link, each other one a link to the same page in that language. In the shee
 indented below a label in soft ink, like the apartments. It is a menu, not a pill, so that the two
 switches are easy to tell apart.
 
-A change of language keeps the visitor's place, the chosen week and the focus on the language entry.
+A change of language keeps the visitor's place and the chosen week, and puts the focus on the
+language entry, or on the menu button where the header is folded.
 
 ## Do's and Don'ts
 
