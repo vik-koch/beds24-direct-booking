@@ -97,6 +97,10 @@ nothing is built or tested for it.
 - **Outside the boundary:** an outdated system or browser, a stalled or very slow connection,
   controls used before the application has started (a fold tapped then stays closed and takes a
   second tap, #432). A first paint that looks wrong is inside it, since every visitor sees it.
+- **Known limits we leave:** without JavaScript, Chromium scrolls to an address's anchor from the
+  top, since CSS cannot tell the arrival at an anchor from a later jump and an instant arrival would
+  make every jump instant; Firefox may leave text or a card's edge a pixel off where something comes
+  to rest after motion, as layout runs in fractions of a pixel (#294).
 
 ## Testing
 

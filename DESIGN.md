@@ -234,71 +234,47 @@ amounts can be compared down a column.
 ## Layout
 
 - **Width:** the layout is measured from 320 px, the narrowest phone it promises, and holds down to
-  300 px, so that a 320 px window also fits beside a classic scrollbar. Narrower, as in a docked
-  developer tool, the page keeps its 300 px layout and scrolls sideways instead of squeezing. The
-  minimum is in px, not rem, so that zoom up to 400% at 1280 px, which leaves 320 CSS px, still
-  reflows.
+  300 px, so that a 320 px window also fits beside a classic scrollbar; narrower, the page scrolls
+  sideways instead of squeezing. The minimum is in px, not rem, so that zoom up to 400% at 1280 px,
+  which leaves 320 CSS px, still reflows.
 - **Column:** content sits in a centred column of 72rem with a gutter of 1rem on a phone and 2rem
   from 48rem up. The hero photo and the map run edge to edge up to 120rem.
 - **A page of one message:** the confirmation without a booking to show, the booking step where it
   shows no form and the page not found centre their message in a column of 34rem: an icon in a 4rem
-  circle, the heading that names the state, the text and the one way on below. The icon says the
-  kind of message, Lucide's, in oak, so that a problem reads calm. A paid booking's confirmation is
-  laid out as the booking step: its title where every page has it, the text and the way home below,
-  the stay's summary in the side column, so that a desktop shows it whole; on a phone the summary
-  follows the text, and the way home the summary.
+  circle, in oak so that a problem reads calm, the heading that names the state, the text and the
+  one way on below. A paid booking's confirmation is laid out as the booking step instead, its
+  summary in the side column.
 - **Side card:** an apartment's page, the booking step and a paid booking's confirmation hold their
   card (the booking panel or the stay's summary) in a 20rem column beside the content from 64rem up,
-  4rem apart: at the full column 704 + 64 + 320 px, as wide as the home page's 1088 px, the content
-  as wide as a content page's text. Below 64rem the card follows the content. It keeps one look at
-  every width, 1.5rem inside and the phone's sizes; below 22.5rem 1rem, see Cards on a phone. On an
-  apartment's page the panel's heading, "Choose a week" in one line, stands on the name's baseline,
-  and the card starts as far below the name as the booking step's summary below its title, so the
-  card stands at one height on the two pages. The season is named by the header's switch, the month
-  and the button to the other season, which shares the card's first line with the view's toggle.
-  Where the panel spans the page, from 48rem to 64rem, it holds the weeks on the left and the guests
-  and the total on the right, with the button at the card's foot. A summary that spans the page,
-  from 40rem to 64rem, holds the picture and the stay on the left and the amounts on the right, with
-  what follows them, such as the button, at the card's foot.
+  4rem apart; below 64rem the card follows the content. It keeps one look at every width, 1.5rem
+  inside, and stands at one height on the apartment's page and the booking step. Where the panel
+  spans the page, from 48rem to 64rem, it holds the weeks on the left and the guests and the total
+  on the right; a summary does the same from 40rem, the picture and the stay left, the amounts
+  right, the button at the card's foot.
 - **Cards on a phone:** below 22.5rem (360 px), the narrowest phones, the cards on the page's ground
   (the free weeks' sheet, the booking panel, a summary) and the map's panel run from one edge of the
-  screen to the other, without corners or shadow, the map's panel joined to the map's foot. Their
-  content is 1rem in, as the column's, so it lines up with the headings above them; only the free
-  weeks keep 1.25rem, where a chosen price's pill and its focus ring reach into it. From 22.5rem,
-  most phones held upright, they are cards in the column. The hero's card lies over its photo and
-  stays a card. A desktop browser narrower than 22.5rem keeps a scrollbar's gutter beside such a
-  card; a phone keeps none.
+  screen to the other, without corners or shadow, their content 1rem in so it lines up with the
+  headings above. From 22.5rem they are cards in the column. The hero's card stays a card.
 - **Hero:** the photo fills the first screen, the header lying over its top, which fades to the
-  ground colour behind the header's text. The text is a white card near the bottom of the screen,
-  1rem from the sides on a phone and with its left edge on the column's left edge and a width of up
-  to 46rem from 48rem up. The space below it grows with the screen's height, up to 4rem on a phone
-  and 10rem from 48rem up, so on a tall screen the card stands clear of the bottom. It scrolls with
-  the photo.
+  ground colour behind the header's text. The text is a white card near the bottom of the screen, on
+  the column's left edge and up to 46rem wide from 48rem up; the space below it grows with the
+  screen's height, so on a tall screen the card stands clear of the bottom.
 - **Rhythm:** `--space-section` above every section and above the footer: 2rem on a phone, 2.75rem
   from 48rem up. A page's title stands `--space-title`, 1rem and 1.5rem from 64rem, below the
   header, whatever kind of page it is, so that a change of page moves neither the title nor a side
-  card; nothing stands above it. A page of one message is the exception: its icon stands above its
-  title, centred lower. 1.5rem between a heading and what follows (1rem above the free weeks' card
-  on a phone). More space above a section's heading than below it; a title has the header's own air
-  above it. A jump to a section places its heading where a page's title stands; after the hero the
-  photo's last strip then shows blurred in the header's upper part, as it does while the page
-  scrolls past it.
+  card. 1.5rem between a heading and what follows; more space above a section's heading than below
+  it. A jump to a section places its heading where a page's title stands.
 - **Jumps:** a jump within the page scrolls smoothly, at once with reduced motion. An address with a
-  section's anchor opens at that section, with no scroll to be seen. Without JavaScript, Chromium
-  scrolls there from the top, and we leave it so: CSS cannot tell the browser's arrival at an anchor
-  from a later jump, so an instant arrival would make every jump instant for these visitors. Firefox
-  opens at the section.
-- **Changes of page:** a new page fades in over the old one (the browser's cross-fade, 0.25 s),
-  inside the application and on a full load alike; with reduced motion it changes at once.
+  section's anchor opens at that section, with no scroll to be seen.
+- **Changes of page:** a new page fades in over the old one (the browser's cross-fade), inside the
+  application and on a full load alike; with reduced motion it changes at once.
 - **Header:** sticky, a light frosted bar (the ground colour at 72% with a blur). Over the hero at
   the top of the home page it has no ground of its own until the page scrolls or the menu opens.
   Below 64rem, and on a screen without hover such as a tablet, it holds the wordmark, the season
   switch and a menu button that opens a sheet from the right with the links and the languages. From
   64rem up with a pointer that hovers, everything is in one line. The page shown is in the accent
   among the links. The wordmark takes the room the rest leaves it: the build measures the name in
-  the theme's font, and it shrinks from 24 px where that width, with 8% to spare for a fallback font
-  as wide as Arial, does not fit. The demo's name is 21.8 px at 320 px, 17.1 px at 360 px, where the
-  season switch first shows a name, full size again from about 400 px.
+  the theme's font, and it shrinks from 24 px where it does not fit (content.md has the limit).
 - **List:** from 48rem up one price column per apartment. Below that one apartment at a time, turned
   by buttons in the list's header row.
 - **Low windows:** under 30rem of height, bars that stay in view go back into the page.
