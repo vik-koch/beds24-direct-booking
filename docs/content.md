@@ -547,38 +547,15 @@ season names; a deployment with longer ones checks its name at 360 px in each la
 ## How it is checked
 
 `scripts/content.mjs` validates the folder against the schema in
-[`src/content/schema.ts`](../src/content/schema.ts) and writes it into `src/content/generated/`,
-which is not committed. It runs before every `start`, `build`, `test` and `lint`. A key that is
-missing in one language, optional ones such as `notice` included, a key the schema does not know, a
-missing texts file, a tag that is not canonical, two tags with one language each, a season named in
-the texts but not in `site.json` or the other way round, a feature without its text or a text
-without its feature, an amenity's or a room's icon that is not Lucide's, a code listed twice, an
-area or a room without its name or a name without its area or room, a listed code without its label,
-a missing picture, an apartment picture that is not one, does not answer, is portrait or wider than
-2:1 or lacks its alternative text in a language, a plan's drawing that is no SVG document, has no
-`viewBox`, has text, a script or a reference to another file, a zone or its label outside the
-`viewBox`, a zone no picture shows or a picture's zone the plan lacks, a plan's or a zone's text
-missing in a language, an apartment without its file or a file in `apartments/` that `site.json`
-does not list, a point outside the map's box or an apartment's point without a map, a waypoint from
-an apartment the map does not walk from, a place's name or text missing in a language or a text for
-a season the site does not list, tiles cut for another box or a tile missing, a `map/` folder
-without a map, a map without a `.woff2` font in `theme.css`, a route missing, left over or computed
-before a point moved, a content page without its file in a language, without its path or, linked,
-its description, or with lines at its top that are not `key: value`, a hero without its alternative
-text in a language, a link text in a language the site does not list, a page file `site.json` or its
-apartment does not list, a page's map for a site without a map, without its title in a language or
-with a place outside the box, a page key the site lists too, a fold without its title or text in a
-language, with an icon that is not Lucide's, an element its text does not show or a link to no
-apartment's page, a header or footer link to no page, a footer link the header has, two pages at one
-address, a page that does not open with its title or holds an element, an attribute, a link or a
-question's `id` the pages do not take, a link in a question's `<summary>`, a `##` heading whose text
-gives no `id` or one the page has already, a `#` link to no `id` on its page, an icon Lucide lacks,
-a page's picture without its file or alternative text or beside other text, a credited picture no
-page shows, a public page without its description or a description of no page, and a part beyond its
-boundary stop the build with the file and the key named; for the tiles and the routes, with the
-script to run. The schema, not the demo's files, defines the keys, so the compiler checks every
-template against the same keys for every site. Every language has the same keys, so every language
-renders the same elements and a change of language finds the reader's place.
+[`src/content/schema.ts`](../src/content/schema.ts) and the limits above it enforces, and writes it
+into `src/content/generated/`, which is not committed. It runs before every `start`, `build`, `test`
+and `lint`. Everything this document says the build refuses is checked there: a missing or unknown
+key, a language without its text, a file or a picture that is missing or out of its shape, a content
+page or a map that breaks its rules. A failure stops the build and names the file and the key, a
+file's schema errors together, and for the tiles and the routes the script to run. The schema, not
+the demo's files, defines the keys, so the compiler checks every template against the same keys for
+every site, and every language has the same keys, so every language renders the same elements and a
+change of language finds the reader's place.
 
 ## Another folder
 
