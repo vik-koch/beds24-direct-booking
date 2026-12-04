@@ -676,6 +676,42 @@ test('a season without prices is not open yet, and a season that has begun is fu
 });
 
 test(
+  'the list starts at the first week an apartment is free, whatever the guests, or at a linked week',
+  { tag: '@any-engine' },
+  async ({ page }) => {
+    // Beds24 has every room taken for the first eight priced weeks from today and from the next
+    // season's start; a season shown by date that ends within them is full.
+    const site = 'http://localhost:4007';
+    const rows = panel(page).locator('.weeks-row');
+    const days = () => rows.getByRole('rowheader').allInnerTexts();
+    for (const name of ['winter', 'summer']) {
+      await page.goto(`${site}/en?season=${name}`);
+      const empty = panel(page).locator('.weeks-empty');
+      if (await empty.count()) {
+        await expect(empty).toHaveText(/is free any more\./);
+        continue;
+      }
+      await expect(rows.first().locator('.stay')).not.toHaveCount(0);
+      // Weeks only too small for the guests keep their rows.
+      const shown = await days();
+      await page.goto(`${site}/en?season=${name}&adults=6`);
+      expect(await days()).toEqual(shown);
+      // A week of the first row where Beds24 has the usual bookings is booked here: linked, it is
+      // shown chosen with the weeks after it.
+      await page.goto(`/en?season=${name}`);
+      await expect(page.locator('html')).toHaveAttribute('data-started', '');
+      await rows.first().locator('.stay .price').first().click();
+      await expect(page).toHaveURL(/arrival=/);
+      const query = new URL(page.url()).search;
+      await page.goto(`${site}/en${query}`);
+      await expect(rows.first().locator('[aria-selected=true]')).toHaveText('booked');
+      expect((await days()).slice(-shown.length)).toEqual(shown);
+      expect((await days()).length).toBeGreaterThan(shown.length);
+    }
+  },
+);
+
+test(
   'without Beds24 the list says it cannot be shown',
   { tag: '@any-engine' },
   async ({ page }) => {

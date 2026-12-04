@@ -997,12 +997,15 @@ export class BookingPanel {
     return months;
   }
 
+  // The month browsed to or of the address's week, else the first with a free week.
   protected month(season: SeasonWeeks) {
-    const key = this.months()[season.name];
-    return Math.max(
-      this.monthsOf(season).findIndex((month) => month.key === key),
-      0,
+    const months = this.monthsOf(season);
+    const shown = months.findIndex(({ key }) => key === this.months()[season.name]);
+    if (shown >= 0) return shown;
+    const free = months.findIndex(({ key, stays }) =>
+      stays.some(({ arrival, price }) => price !== null && arrival.startsWith(key)),
     );
+    return Math.max(free, 0);
   }
 
   protected readonly shownSeason = computed(() =>

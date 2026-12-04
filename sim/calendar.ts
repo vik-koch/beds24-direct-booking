@@ -40,8 +40,22 @@ const level = (time: number): Level => {
   return now.start === time && now.level !== 'off' && before !== 'off' ? before : now.level;
 };
 
+// The first eight weeks priced every night from each of these days are taken in every room, as
+// when a season's first weeks are all gone.
+const takenWeeks = (process.env['SIM_TAKEN_FROM'] ?? '')
+  .split(',')
+  .filter(Boolean)
+  .flatMap((from) => {
+    const weeks: number[] = [];
+    for (let week = saturdayOnOrAfter(Date.parse(from)); weeks.length < 8; week += 7 * day)
+      if (Array.from({ length: 7 }, (_, n) => level(week + n * day)).every((l) => l !== 'off'))
+        weeks.push(week);
+    return weeks;
+  });
+
 export const taken = (room: Room, time: number) => {
   const week = saturdayOnOrBefore(time);
+  if (takenWeeks.includes(week)) return true;
   const season = period(week).level;
   if (room.bookedOutInWinter && (season === 'winter' || season === 'peak')) return true;
   const draw = ((Math.imul(room.id ^ (week / day), 0x9e3779b1) >>> 8) % 100) + 1;

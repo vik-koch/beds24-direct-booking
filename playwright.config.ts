@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import site from './content/demo/site.json';
 
 const reuse = { reuseExistingServer: !process.env['CI'] };
 const app = (token: string, sim = 4300) => ({
@@ -9,6 +10,12 @@ const app = (token: string, sim = 4300) => ({
   STRIPE_KEY: 'simulator',
 });
 const today = new Date().toISOString().slice(0, 10);
+// The next season's first day, by the demo's season starts.
+const year = Number(today.slice(0, 4));
+const next = [year, year + 1]
+  .flatMap((y) => Object.values(site.seasons).map(({ start }) => `${y}-${start}`))
+  .sort()
+  .find((day) => day > today)!;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -52,6 +59,20 @@ export default defineConfig({
       command: 'npm run serve',
       url: 'http://localhost:4006/pictures/icon-winter.svg',
       env: { ...app('simulator', 4302), PORT: '4006' },
+      ...reuse,
+    },
+    // A Beds24 in which every room is taken for the first eight priced weeks from today and from
+    // the next season's start, and a site that asks it.
+    {
+      command: 'npm run sim',
+      url: 'http://localhost:4303/v2/properties',
+      env: { PORT: '4303', SIM_TAKEN_FROM: `${today},${next}` },
+      ...reuse,
+    },
+    {
+      command: 'npm run serve',
+      url: 'http://localhost:4007/pictures/icon-winter.svg',
+      env: { ...app('simulator', 4303), PORT: '4007' },
       ...reuse,
     },
     // A site whose Stripe cannot be reached.
