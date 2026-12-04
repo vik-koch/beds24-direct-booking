@@ -20,9 +20,10 @@ web
 ## Product Purpose
 
 A direct-booking website for a small business that rents holiday apartments by the week. It shows
-the free weeks with their prices and hands over to the Beds24 guest form for the booking and the
-payment. It is also the business's official page: who they are, where the apartments are, how to get
-in touch. Success is a visitor who books a week directly instead of through a portal.
+the free weeks with their prices, books the chosen week through Beds24 with a form of its own, and
+takes the payment on Stripe Checkout. It is also the business's official page: who they are, where
+the apartments are, how to get in touch. Success is a visitor who books a week directly instead of
+through a portal.
 
 ## Positioning
 
@@ -41,7 +42,8 @@ place has two seasons, which the site shows as two faces of one site.
 
 ## Capabilities and Constraints
 
-- No own checkout, payment, accounts or review texts.
+- No card entry of its own (Stripe Checkout takes the payment), no booking database, no accounts and
+  no review texts.
 - No tracking that needs consent and no third-party requests for fonts.
 - Server-rendered pages: prices and texts are in the HTML.
 - Works at 320 px, by keyboard, at 200% zoom, in both languages and both seasons.
@@ -72,6 +74,6 @@ place has two seasons, which the site shows as two faces of one site.
 
 ## Accessibility & Inclusion
 
-Contrast of 4.5:1 for text and 3:1 for large text and control edges on both season palettes, full
-keyboard operation with a visible focus ring, reduced motion respected, and alternative texts for
-every picture.
+Contrast of 4.5:1 for all text and 3:1 for control edges on both season palettes, full keyboard
+operation with a visible focus ring, reduced motion respected, and alternative texts for every
+picture.
