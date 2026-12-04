@@ -429,6 +429,30 @@ test('on a phone the arrows stay in the shown apartment', async ({ page }) => {
   await expect(page.locator('.weeks-grid [tabindex="0"]')).toHaveAttribute('data-pick', /^2-/);
 });
 
+test('on a phone a turn during a season’s slide, or a slide during a turn, ends neither', async ({
+  page,
+}) => {
+  await page.goto('/en');
+  await phoneWidth(page, 375, 800);
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  // Pressed in the page, as Playwright's click waits for the moving list to stand still.
+  const press = (first: string, then: string) =>
+    page.evaluate(
+      async ([first, then]) => {
+        document.querySelector<HTMLElement>(first)!.click();
+        await new Promise((done) => setTimeout(done, 100));
+        document.querySelector<HTMLElement>(then)!.click();
+      },
+      [first, then],
+    );
+  const turnButton = '.weeks-columns > :not(.elsewhere) [data-step="1"]';
+  await press('.other-season', turnButton);
+  await expect(page.locator('.weeks-bodies > [data-leaving]')).toHaveCount(1);
+  await settled(page);
+  await press(turnButton, '.other-season');
+  await expect(page.locator('.weeks-grid [data-fading]').first()).toBeAttached();
+});
+
 test('the season button goes both ways, shares the season with the header and keeps the focus', async ({
   page,
 }) => {

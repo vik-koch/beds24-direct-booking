@@ -1345,7 +1345,7 @@
     html[data-script] .weeks-grid {
       grid-template-columns: minmax(0, 1fr) auto;
 
-      .elsewhere:not([data-leaving]) {
+      .elsewhere:not([data-fading]) {
         display: none;
       }
 
@@ -1354,7 +1354,7 @@
         grid-area: 1 / 2;
       }
 
-      [data-leaving] {
+      [data-fading] {
         pointer-events: none;
       }
 
@@ -1364,7 +1364,7 @@
           clip-path: inset(50%);
         }
 
-        > :not(:first-child):is(:not(.elsewhere), [data-leaving]) {
+        > :not(:first-child):is(:not(.elsewhere), [data-fading]) {
           grid-column: 1 / -1;
           grid-template-columns: auto minmax(0, 1fr) auto;
           grid-template-rows: auto auto;

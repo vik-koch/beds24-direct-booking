@@ -598,7 +598,7 @@ export class FreeWeeksList implements OnInit {
     const from = event.target as HTMLElement;
     if (!panels?.contains(from)) return;
     // A cell of the column fading out stays the tab stop until the grid's next render.
-    if (from.hasAttribute('data-leaving')) {
+    if (from.hasAttribute('data-fading')) {
       event.stopPropagation();
       from
         .closest('.weeks-row')!
@@ -646,15 +646,15 @@ export class FreeWeeksList implements OnInit {
     ];
     this.fades.forEach((fade) => fade.cancel());
     const gone = (one: Element) => {
-      one.removeAttribute('data-leaving');
+      one.removeAttribute('data-fading');
       one.removeAttribute('inert');
     };
-    grid.querySelectorAll('[data-leaving]').forEach(gone);
+    grid.querySelectorAll('[data-fading]').forEach(gone);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const old = column(this.tab());
     // Its header's buttons out of reach; its cells stay, as the grid's tab stop may be one.
     if (!still) {
-      old.forEach((one) => one.setAttribute('data-leaving', ''));
+      old.forEach((one) => one.setAttribute('data-fading', ''));
       old.find((one) => one.role === 'columnheader')!.setAttribute('inert', '');
     }
     const { apartments } = this.weeks()!;
