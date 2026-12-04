@@ -13,7 +13,7 @@ import { placesOf, srcset } from '../content/names';
 import { Choice, tooSmall } from './choice';
 import { Files } from './files';
 import { Season } from './season';
-import { address, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
+import { address, fill, formatMoney, LANGUAGE, plural, TEXTS } from './texts';
 
 type SeasonWeeks = FreeWeeks['seasons'][number];
 
@@ -215,7 +215,7 @@ export class Teasers {
   protected readonly language = inject(LANGUAGE);
   protected readonly fill = fill;
   protected readonly from = this.texts.panel.from.split('{price}');
-  private readonly plural = new Intl.PluralRules(this.language.tag);
+  private readonly plural = plural(this.language.tag);
   private readonly choice = inject(Choice);
   private readonly seasons = inject(Season).names;
 
@@ -241,8 +241,7 @@ export class Teasers {
   });
 
   protected count(key: 'guests' | 'bedrooms', count: number) {
-    const { one, other } = this.texts.apartment[key];
-    return fill(this.plural.select(count) === 'one' ? one : other, { count });
+    return this.plural(this.texts.apartment[key], count);
   }
 
   protected lowestOf(season: SeasonWeeks, index: number) {

@@ -38,6 +38,7 @@ import {
   formatMoney,
   formatStay,
   LANGUAGE,
+  plural,
   replaceQuery,
   TEXTS,
 } from './texts';
@@ -361,7 +362,7 @@ export class FreeWeeksList implements OnInit {
     year: 'numeric',
     timeZone: 'UTC',
   });
-  private readonly plural = new Intl.PluralRules(this.language.tag);
+  private readonly plural = plural(this.language.tag);
   // Set by the list's button: the next season comes from the right, the current from the left.
   private direction: 1 | -1 | 0 = 0;
   private readonly swap = swapper();
@@ -499,8 +500,7 @@ export class FreeWeeksList implements OnInit {
   }
 
   protected guests({ guests }: FreeWeeks['apartments'][number]) {
-    const { one, other } = this.texts.apartment.guests;
-    return fill(this.plural.select(guests) === 'one' ? one : other, { count: guests });
+    return this.plural(this.texts.apartment.guests, guests);
   }
 
   // A screen reader reads the unit's sign as it is written, "m superscript 2".

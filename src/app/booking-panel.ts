@@ -40,6 +40,7 @@ import {
   formatMoney,
   formatStay,
   LANGUAGE,
+  plural,
   replaceQuery,
   TEXTS,
 } from './texts';
@@ -804,7 +805,7 @@ export class BookingPanel {
     month: 'long',
     timeZone: 'UTC',
   });
-  private readonly plural = new Intl.PluralRules(this.language.tag);
+  private readonly plural = plural(this.language.tag);
   // Monday first; a short weekday's full stop, as in "Mo.", is left out.
   protected readonly weekdays = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(Date.UTC(2024, 0, 1 + i));
@@ -848,7 +849,7 @@ export class BookingPanel {
     if (!tax || !this.limits) return null;
     const count = taxed(this.limits, this.choice.group());
     const forms = this.limits.asksChildren ? this.texts.panel.adults : this.texts.weeks.guests;
-    const guests = fill(this.plural.select(count) === 'one' ? forms.one : forms.other, { count });
+    const guests = this.plural(forms, count);
     return {
       text: fill(this.texts.panel.tax[tax.per], {
         guests,

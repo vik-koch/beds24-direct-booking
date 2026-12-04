@@ -24,7 +24,7 @@ import type { Picture, Plan } from '../content/schema';
 import { Files } from './files';
 import { PlanView } from './plan-view';
 import { Season } from './season';
-import { fill, LANGUAGE, TEXTS } from './texts';
+import { fill, LANGUAGE, plural, TEXTS } from './texts';
 
 @Component({
   encapsulation: ViewEncapsulation.None,
@@ -844,12 +844,9 @@ export class Gallery {
   protected readonly rest = computed(
     () => this.places().length - this.shown() + (this.mosaicPlan() ? 1 : 0),
   );
-  protected readonly more = computed(() => {
-    const plural = new Intl.PluralRules(this.language.tag).select(this.rest());
-    return fill(this.texts.gallery.more[plural === 'one' ? 'one' : 'other'], {
-      count: this.rest(),
-    });
-  });
+  protected readonly more = computed(() =>
+    plural(this.language.tag)(this.texts.gallery.more, this.rest()),
+  );
 
   // The viewer shows the pictures alone, or the plan beside them: the same pictures in the same
   // order, each in the plan's view named by its room: the one chosen on the plan if it shows it,
