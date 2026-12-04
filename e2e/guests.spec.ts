@@ -136,6 +136,8 @@ for (const width of [1280, 320]) {
       await expect(chosen).toHaveAttribute('aria-selected', 'true');
       await expect(page.locator('.pick output')).toContainText('Ahorn');
     } else await expect(page.locator('.pick')).toHaveCount(0);
+    // Mid cross-fade the cells' text is paler than it settles.
+    await settled(page);
     const axe = await new AxeBuilder({ page }).include('.weeks').analyze();
     expect(axe.violations).toEqual([]);
   });

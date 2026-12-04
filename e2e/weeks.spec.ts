@@ -467,8 +467,9 @@ test('the season button goes both ways, shares the season with the header and ke
   await toOtherSeason(page);
   await expect(button(page)).toBeFocused();
   await expect(button(page)).toHaveAccessibleName(/^Current season: /);
-  // The heading and the button keep their size, so the card does not move.
-  expect(await card()).toBe(top);
+  // The heading and the button keep their size, so the card does not move (Firefox may read
+  // the same place through a 32-bit float).
+  expect(await card()).toBeCloseTo(top, 2);
   await expect.poll(heading).not.toBe(first);
   await expect(
     page.getByRole('radio', { name: start === 'winter' ? 'Summer' : 'Winter' }),
@@ -488,28 +489,39 @@ test('the season button goes both ways, shares the season with the header and ke
 test('the season button stands above the guests on a phone, at their first line’s end from 48rem', async ({
   page,
 }) => {
-  const box = async (locator: Locator) => (await locator.boundingBox())!;
-  const guests = page.locator('.guest-bar');
   await page.goto('/en');
   await phoneWidth(page, 375, 800);
-  expect((await box(button(page))).y + (await box(button(page))).height).toBeLessThan(
-    (await box(guests)).y,
-  );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector('.other-season')!.getBoundingClientRect().bottom <
+          document.querySelector('.guest-bar')!.getBoundingClientRect().top,
+      ),
+    )
+    .toBe(true);
 
   // Four children's ages wrap the guests onto a second line.
   await page.setViewportSize({ width: 900, height: 800 });
   await page.locator('#children').click();
   await page.getByRole('option', { name: '4', exact: true }).click();
-  const [season, adults, ages, head] = await Promise.all([
-    box(button(page)),
-    box(page.locator('.guest-bar .count').first()),
-    box(page.locator('.guest-bar .age').last()),
-    box(page.locator('.weeks-head')),
-  ]);
-  expect(season.y).toBe(adults.y);
-  expect(season.height).toBe(adults.height);
-  expect(ages.y).toBeGreaterThan(adults.y + adults.height);
-  expect(season.x + season.width).toBeGreaterThan(head.x + head.width - 1);
+  await expect(page.locator('.guest-bar .age')).toHaveCount(4);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const [season, adults, head] = ['.other-season', '.guest-bar .count', '.weeks-head'].map(
+          box,
+        );
+        const ages = box('.guest-bar .age:last-child');
+        return {
+          level: season.top === adults.top && season.height === adults.height,
+          wrapped: ages.top > adults.bottom,
+          atEnd: season.right > head.right - 1,
+        };
+      }),
+    )
+    .toEqual({ level: true, wrapped: true, atEnd: true });
 });
 
 test('the next season slides in from the right, and back from the left', async ({ page }) => {

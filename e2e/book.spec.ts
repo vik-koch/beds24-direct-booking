@@ -865,15 +865,19 @@ for (const [lang, path, heading, guests, paid] of [
       await page.waitForURL(/\?session=/);
       expect(new URL(page.url()).searchParams.get('session')).toBe(id);
       await expect(page.locator('main h1')).toHaveText(heading);
-      // Laid out as the booking step: the title where every page has it, the card beside it.
+      // Laid out as the booking step: the title where every page has it, from 64rem the card
+      // beside the text, below it the text, the card and the way home in that order.
       await expect(page.locator('main .message-icon')).toHaveCount(0);
-      const below = () =>
-        page.evaluate(
-          () =>
-            document.querySelector('main .summary')!.getBoundingClientRect().top -
-            document.querySelector('main h1')!.getBoundingClientRect().bottom,
-        );
-      expect(await below()).toBeCloseTo(20, 0);
+      const layout = () =>
+        page.evaluate(() => {
+          const box = (selector: string) =>
+            document.querySelector(`main ${selector}`)!.getBoundingClientRect();
+          const [title, text, card, home] = ['h1', '.paid-text', '.summary', '.paid-ways'].map(box);
+          return matchMedia('(min-width: 64rem)').matches
+            ? Math.round(card.top - title.bottom) === 20
+            : text.bottom <= card.top && card.bottom <= home.top;
+        });
+      await expect.poll(layout).toBe(true);
       // The demo's text in two paragraphs.
       await expect(page.locator('main .paid-text p')).toHaveCount(2);
       const card = page.locator('main .summary');
