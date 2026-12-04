@@ -99,6 +99,10 @@ Within the chosen option:
 - **Not checked:** Stripe in live mode, wallets and a real card's 3-D Secure; Stripe Checkout in
   Safari on a real iPhone; the cancel return and an expired session; any of the failures in decision
   6, and whether its cases are all there are; the IP allowlist; refunds.
+- **Checked since,** with a real Beds24 account and Stripe in test mode (2026-12-01 to -03,
+  `docs/beds24-findings.md`): the cancel return, an expired session and a session paid in a closed
+  tab; the IP allowlist, also for the invite code; a booking changed in Beds24 while its guest pays;
+  Stripe Checkout in Safari on a real iPhone, with a test card and with Apple Pay.
 
 ## Consequences
 
