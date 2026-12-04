@@ -245,18 +245,22 @@ vCPU, 1 GB, 20 GB) with the script as its user data, and a CX23 (x64, 2 vCPU, 4 
 script run over SSH. Every run ended without an error. On the CX23 the second run left apt alone and
 found the proxy still running, and the swap file was active and in `/etc/fstab`.
 
+By 2026-12-04 the maintainer had also moved private sites to a new release by changing `VERSION`, on
+machines that ran the old one; restarted a machine or Docker, after which the site came back by
+itself; and opened a site to search engines with `INDEXED`.
+
 - **Tried:** the machine from nothing on both architectures; the proxy with its certificate and the
   redirect from HTTP; the template from a private repository with a private image; the site against
   a real Beds24 account; a failed check of the address, which turns the run red; a second site
   beside another one behind the same proxy; a site closed with a password; a new release in the
-  template's `VERSION`, onto a machine that had not run the site before; the machine's script as
-  user data and over SSH, each run a second time.
+  template's `VERSION`, onto a machine that had not run the site before and onto one that ran the
+  old release; the machine's script as user data and over SSH, each run a second time; a restart of
+  the machine or of Docker; `INDEXED`.
 - **Not tried:** the set-up stopping on an address that was not filled in, beyond the check itself
-  run by hand; the simulator beside the app (`SIM_IMAGE`); opening the site to search engines
-  (`INDEXED`); a move to a new release on a machine that runs the old one, and going back by a
-  revert; two sites deployed at the same moment; a run for a commit that is no longer the head of
-  `main`; a deployment by hand from a workstation; a restart of the machine; a certificate's
-  renewal; another provider.
-- **Checked without a machine:** `infra/cloud-init.yml` against cloud-init's schema, the Compose
-  files with `docker compose config`, and the template's deploy step against stand-ins for `ssh` and
-  `scripts/deploy.sh`. `infra/setup-machine.sh` is checked by ShellCheck in CI.
+  run by hand; the simulator beside the app (`SIM_IMAGE`); going back by a revert; two sites
+  deployed at the same moment; a run for a commit that is no longer the head of `main`; a deployment
+  by hand from a workstation; a certificate's renewal; another provider.
+- **Checked without a machine:** `infra/cloud-init.yml`, before the script replaced it, against
+  cloud-init's schema, the Compose files with `docker compose config`, and the template's deploy
+  step against stand-ins for `ssh` and `scripts/deploy.sh`. `infra/setup-machine.sh` is checked by
+  ShellCheck in CI.
