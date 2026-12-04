@@ -7,7 +7,7 @@ account at each to a test booking on the site. The machine and the repository co
 `STRIPE_KEY` secrets.
 
 Each step says what it rests on. **Tried** means the maintainer did it on the business's accounts
-during the spikes of November 2026 or the test round of 1 and 2 December 2026, recorded in
+during the spikes of November 2026 or the test round of 1 to 3 December 2026, recorded in
 [the Beds24 findings](beds24-findings.md). **Documented** means it is taken from Beds24's wiki or
 Stripe's documentation, read on 2026-12-01, and not yet done by us. Control-panel menus move: where
 a path below no longer matches, the setting's name still does.
@@ -134,8 +134,9 @@ booking step was tried on had a plan that books.
    It goes into the secret `STRIPE_KEY`. Copy it at once: a live key cannot be shown again
    (documented). Test mode and live mode have their own keys, `rk_test_…` and `rk_live_…`.
 4. **Payment methods.** The site asks Stripe for cards only, whatever the account has switched on
-   (tried: without it, the test account offered Klarna, Bancontact and EPS too). Whether Apple Pay
-   and Google Pay come with cards is not checked.
+   (tried: without it, the test account offered Klarna, Bancontact and EPS too). Apple Pay comes
+   with cards (tried: offered in Safari on an iPhone, and a test-mode payment with it recorded in
+   Beds24); Google Pay was not offered on the one Android device tried.
 5. **The API version** is the site's: it names the version it was tried on in every call, so the
    account's default does not matter (tried on 2026-12-01: Stripe's current version refuses the
    site's sessions).

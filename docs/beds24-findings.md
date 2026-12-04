@@ -52,8 +52,9 @@ Seen and not used:
   comments and notes; the site never needs it.
 - **`GET /channels/booking/reviews`:** marked Alpha. The response shape is unknown.
 - **`GET /properties/rooms`:** marked "Coming soon"; answered empty, later 500.
-- **`POST /bookings` and `POST /channels/stripe`** (`createStripeSession`, Alpha): an own checkout
-  is possible in principle, with a write token.
+- **`POST /channels/stripe`** (`createStripeSession`, Alpha): a payment through Beds24's own Stripe
+  gateway. The site creates its sessions with Stripe directly and books with `POST /bookings` (ADR
+  18).
 - **Webhook URL:** a property setting. It could drop the cache when a booking arrives.
 
 ## Bookable weeks
@@ -450,6 +451,9 @@ talks to Stripe directly; Beds24 is told afterwards.
 - **Without `payment_method_types`** the page offers whatever the account has switched on; the test
   account had Klarna, Bancontact and EPS beside cards. Such methods can complete after the guest has
   returned.
+- **Apple Pay comes with cards:** with `card` alone, Stripe's page offered Apple Pay in Safari on a
+  real iPhone (2026-12-02), and a test-mode payment with it was recorded in Beds24 as a card's is
+  (by 2026-12-03). Google Pay was not offered on the one Android device tried.
 - **The API version matters** (checked on 2026-12-01): a call without a `Stripe-Version` header
   takes the account's default, `2025-06-30.basil` on the test account. On `2026-11-18.endive` the
   same session answers 400, "The `payment_method_types` parameter is no longer supported when
@@ -474,8 +478,9 @@ talks to Stripe directly; Beds24 is told afterwards.
 
 ## What follows for the site
 
-- **One process with an in-memory cache is enough**, refreshed on a timer, with the last good
-  responses on disk: listings come from Beds24, so a start without it would show an empty site.
+- **One process with an in-memory cache is enough:** it serves the last good answer for up to 24
+  hours while Beds24 cannot be reached, then the page answers 503 (ADR 6). Keeping that answer on
+  disk would let a start without Beds24 show the site, as listings come from it; that is not built.
 - **The grid is built from `calendar` and `properties`** by the rules above, and a test compares it
   with `offers`, edge of the lead time included.
 - **The content files keep what the API lacks:** per listing the room ID, a slug and the pictures
@@ -490,10 +495,9 @@ talks to Stripe directly; Beds24 is told afterwards.
   payment of the full price.
 - **One token does everything,** with the five scopes above, renewed from a refresh token. It can
   change any booking, so Beds24's IP allowlist limits it to the server's address.
-- **The simulator's surface is small:** `authentication/details` and the token refresh,
-  `properties`, `calendar`, `offers`, `GET` and `POST /bookings`, and Stripe's Checkout Sessions
-  with a fake checkout page. Its data includes a week with unequal daily prices, a taken week and a
-  week inside the lead time.
+- **The simulator's surface is small:** the token refresh, `properties`, `calendar`, `offers`, `GET`
+  and `POST /bookings`, and Stripe's Checkout Sessions with a fake checkout page. Its data includes
+  a week with unequal daily prices, a taken week and a week inside the lead time.
 
 ## Not verified
 

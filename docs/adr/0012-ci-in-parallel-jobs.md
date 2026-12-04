@@ -18,7 +18,8 @@ public repository, and up to 20 jobs run at once.
 1. **The e2e suite runs in four jobs, one engine each and WebKit over two**
    (`--project webkit-phone --shard=n/2`), each in the Playwright image (ADR 9) with two workers.
    Amended on 2026-11-20 (#198): three shards of the whole suite came first, and the one that held
-   almost all of WebKit was the longest every time.
+   almost all of WebKit was the longest every time. A test tagged `@any-engine` runs in Chromium
+   alone: WebKit skips it since 2026-11-20 (#173), Firefox since 2026-12-04 (#451).
 2. **The suite is `fullyParallel`,** so a shard splits by test, not by file, and no worker runs a
    long file alone at the end. The tests were found to stand alone: in Chromium and Firefox each
    shard passed on its own, and in all three projects the whole suite passed in a shuffled order

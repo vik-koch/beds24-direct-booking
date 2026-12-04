@@ -63,7 +63,9 @@ choices to its issue. What weighs on them:
 
 - **The simulator's image needs Node and the `sim` folder,** nothing from the app.
 - **A booking that changes the calendar,** which the simulated booking page will bring, is kept in
-  memory on top of the function and is gone after a restart.
+  memory on top of the function and is gone after a restart. Since
+  [ADR 18](0018-booking-through-the-api-and-stripe-checkout.md) such bookings come through the
+  simulated API and Stripe Checkout instead of a booking page.
 - **A new apartment or text is an edit of the JSON file;** a missing field fails the type check.
 - **The simulator stays a subset.** A field the site starts to read is added here first, in the
   shape the findings give.

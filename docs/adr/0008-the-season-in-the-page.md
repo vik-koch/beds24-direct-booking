@@ -67,7 +67,7 @@ flash, and whether both seasons' content is in the HTML. What weighs on it:
 - **Not checked:** whether a stored preference after an explicit choice needs a consent prompt in
   the real site's country. The reading so far is that it does not, because it is stored only on the
   visitor's action and only for that purpose; it belongs on the privacy page, which comes with the
-  legal pages.
+  legal pages. The demo's privacy page lists it.
 
 ## Consequences
 

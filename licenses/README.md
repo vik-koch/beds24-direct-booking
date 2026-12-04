@@ -20,7 +20,7 @@ are kept here.
 <!-- prettier-ignore -->
 | Work | Source | Licence | What is here |
 |---|---|---|---|
-| spartan/ui components | [spartan-ng/spartan](https://github.com/spartan-ng/spartan) | MIT | `spartan/LICENSE` from the tag `v1.9.0`. The accordion, the navigation menu, the sheet and their helpers are copied from that tag into `src/ui/`, with the changes the design needed. |
+| spartan/ui components | [spartan-ng/spartan](https://github.com/spartan-ng/spartan) | MIT | `spartan/LICENSE` from the tag `v1.9.0`. The accordion, the navigation menu, the sheet, the booking form's fields (checkbox, field, input, label, select, textarea) and their helpers are copied from that tag into `src/ui/`, with the changes the design needed. |
 
 ## Design mock-up
 
@@ -35,20 +35,22 @@ here. The hero photographs it shows are the demo's content, below.
 
 ## The demo's content
 
-The two hero photographs in `content/demo/pictures/` are from Wikimedia Commons, scaled down to
-2000 px width and saved as WebP. They are not covered by this repository's licence. Each is credited with its
-author, source and licence in `content/demo/site.json`, which the site shows on its picture
-credits page.
+The two hero photographs and the company page's photograph in `content/demo/pictures/` are from
+Wikimedia Commons, cropped or scaled down and saved as WebP. They are not covered by this
+repository's licence. Each is credited with its author, source and licence in
+`content/demo/site.json`, which the site shows on its picture credits page.
 
 <!-- prettier-ignore -->
 | File | Title on Commons | Author | Licence |
 |---|---|---|---|
 | `hero-winter.webp` | [Saalbach (8450786397).jpg](<https://commons.wikimedia.org/wiki/File:Saalbach_(8450786397).jpg>) | Ian Gratton | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `hero-summer.webp` | [Saalbach, 2014 (02).JPG](<https://commons.wikimedia.org/wiki/File:Saalbach,_2014_(02).JPG>) | Bahnfrend | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `saalbach-summer.webp` | [Saalbach from above.jpg](https://commons.wikimedia.org/wiki/File:Saalbach_from_above.jpg) | Felix König | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 
 ## Generated apartment pictures
 
-The 14 pictures `zirbe-1.webp` to `ahorn-6.webp` in `content/demo/pictures/` show the demo's invented apartments. They are
+The 32 pictures `zirbe-1.webp` to `ahorn-9-winter.webp` in `content/demo/pictures/` show the
+demo's invented apartments, each picture with a view also as a winter twin. They are
 AI-generated with OpenAI's image generation, directed through Codex, from the prompts in
 `design/apartment-pictures.md`; no photographs went in. They are supplied under this
 repository's licence to the extent that copyright or other rights exist in them. OpenAI's
