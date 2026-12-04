@@ -1588,9 +1588,12 @@
       border-radius: var(--radius-card);
     }
 
-    /* Such as a logo, which keeps its own corners. */
+    /* Such as a logo, which keeps its own corners unless it is round. */
     .sized {
       width: auto;
+    }
+
+    :is(.sized, a:has(> .sized)):not(.round, :has(> .round)) {
       border-radius: 0;
     }
 
@@ -1598,10 +1601,6 @@
       display: block;
       width: fit-content;
       border-radius: var(--radius-card);
-
-      &:has(> .sized) {
-        border-radius: 0;
-      }
     }
 
     a {
