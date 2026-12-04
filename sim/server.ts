@@ -33,10 +33,15 @@ const routes: Record<
   },
 };
 
-// Decoded once, so a character split between chunks stays whole.
+// Decoded once, so a character split between chunks stays whole. Its checkout page is public: a
+// body larger than any the site sends is refused before it is read whole.
 const body = async (request: IncomingMessage) => {
   const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(chunk);
+  let size = 0;
+  for await (const chunk of request as AsyncIterable<Buffer>) {
+    if ((size += chunk.length) > 1e5) throw new Error('A body over 100 kB');
+    chunks.push(chunk);
+  }
   return Buffer.concat(chunks).toString('utf8');
 };
 
@@ -72,11 +77,9 @@ export const sim = (publicUrl = 'http://localhost:4300') => {
     const url = new URL(request.url ?? '', 'http://sim');
     const method = request.method ?? 'GET';
     const answer = async (handle: (text: string) => Answer) => {
-      const {
-        status,
-        body: content,
-        location,
-      } = handle(method === 'POST' ? await body(request) : url.search.slice(1));
+      const text = method === 'POST' ? await body(request).catch(() => null) : url.search.slice(1);
+      if (text === null) return void response.writeHead(413, { Connection: 'close' }).end();
+      const { status, body: content, location } = handle(text);
       const html = typeof content === 'string';
       response
         .writeHead(status, {

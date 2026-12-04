@@ -758,6 +758,14 @@ describe('Stripe Checkout', () => {
     expect((await list(`created[gte]=${later}`)).data).toEqual([]);
   });
 
+  it('refuses a body larger than any the site sends', async () => {
+    const response = await fetch(`${origin()}/simulated-checkout/cs_test_none`, {
+      method: 'POST',
+      body: 'x'.repeat(2e5),
+    });
+    expect(response.status).toBe(413);
+  });
+
   it('answers 404 for a page it has no session for', async () => {
     const response = await fetch(`${origin()}/simulated-checkout/cs_test_none`);
     expect(response.status).toBe(404);
