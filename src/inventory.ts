@@ -4,6 +4,7 @@ import { addDays, loadInventory } from './beds24/client';
 import { guestFields } from './beds24/questions';
 import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
+import { processWide } from './process-wide';
 
 const minute = 60_000;
 export const languages = site.languages.map(({ code }) => code);
@@ -25,7 +26,5 @@ const load = () =>
     24 * 60 * minute,
     minute,
   );
-// Express's bundle and Angular's each carry this module, so both take the one cache the first
-// made: the booking step's renewal then reaches the pages.
-const shared = globalThis as Record<symbol, ReturnType<typeof load> | undefined>;
-export const inventory = (shared[Symbol.for('inventory')] ??= load());
+// One for the process, so the booking step's renewal reaches the pages.
+export const inventory = processWide('inventory', load);
