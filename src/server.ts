@@ -15,6 +15,7 @@ import { languages } from './inventory';
 import { startSettling } from './settle';
 
 const app = express();
+app.disable('x-powered-by');
 // The headers the proxy replaces on every request; Angular drops any other forwarded header.
 const angularApp = new AngularNodeAppEngine({
   trustProxyHeaders: [
@@ -124,7 +125,9 @@ app.use(
   }),
 );
 
+// Pages are only read: another method is not found, as Angular's server throws on some, as TRACE.
 app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   angularApp
     .handle(req, { language: req.acceptsLanguages(languages) || languages[0] })
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
