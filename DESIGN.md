@@ -478,8 +478,9 @@ text button.
   apartment without choosing, Home and End to the row's first and last apartment, Page Up and Page
   Down to the same place in the month before or after, Ctrl+Home and Ctrl+End to the first and last
   week. Enter or Space chooses a free week or clears the chosen one. A booked week can be reached
-  and is announced as booked, but not chosen. On a phone the arrows stay in the one apartment shown.
-  The focus ring goes round the price's or the word's pill.
+  and is announced as booked, but not chosen. On a phone the arrows stay in the one apartment shown,
+  and with more than one apartment Tab first reaches the header's buttons to the apartment before
+  and after, then the week. The focus ring goes round the price's or the word's pill.
 - **Not open yet, or no week free:** a short sentence below the header row, in the card, on the line
   where the first week's dates would be.
 - **Below the sheet:** a hint on what the price includes, and the tourist tax, in line with the
