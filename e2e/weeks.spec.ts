@@ -435,22 +435,38 @@ test('on a phone a turn during a season’s slide, or a slide during a turn, end
   await page.goto('/en');
   await phoneWidth(page, 375, 800);
   await expect(page.locator('html')).toHaveAttribute('data-started', '');
-  // Pressed in the page, as Playwright's click waits for the moving list to stand still.
-  const press = (first: string, then: string) =>
+  // Pressed in the page, as Playwright's click waits for the moving list to stand still: the
+  // second press as soon as the first move has begun, and both read two frames later, while
+  // the season's rows leave and the apartment's cells fade.
+  const leaving = '.weeks-bodies > [data-leaving]';
+  const fading = '.weeks-grid [data-fading]';
+  const press = (first: string, begun: string, then: string) =>
     page.evaluate(
-      async ([first, then]) => {
+      async ([first, begun, then, leaving, fading]) => {
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
         document.querySelector<HTMLElement>(first)!.click();
-        await new Promise((done) => setTimeout(done, 100));
+        while (!document.querySelector(begun)) await frame();
         document.querySelector<HTMLElement>(then)!.click();
+        await frame();
+        await frame();
+        return {
+          leaving: document.querySelectorAll(leaving).length,
+          fading: document.querySelectorAll(fading).length > 0,
+        };
       },
-      [first, then],
+      [first, begun, then, leaving, fading],
     );
   const turnButton = '.weeks-columns > :not(.elsewhere) [data-step="1"]';
-  await press('.other-season', turnButton);
-  await expect(page.locator('.weeks-bodies > [data-leaving]')).toHaveCount(1);
-  await settled(page);
-  await press(turnButton, '.other-season');
-  await expect(page.locator('.weeks-grid [data-fading]').first()).toBeAttached();
+  for (const [first, begun, then] of [
+    ['.other-season', leaving, turnButton],
+    [turnButton, fading, '.other-season'],
+  ]) {
+    expect(await press(first, begun, then), `${first} then ${then}`).toEqual({
+      leaving: 1,
+      fading: true,
+    });
+    await settled(page);
+  }
 });
 
 test('the season button goes both ways, shares the season with the header and keeps the focus', async ({
