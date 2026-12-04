@@ -92,7 +92,7 @@ export function seasonOf({ seasons }: FreeWeeks, arrival: string) {
 }
 
 // A chosen week, with the home page's address and its apartment's page.
-export interface ChosenWeek {
+interface ChosenWeek {
   home: string;
   page: string;
   slug: string;

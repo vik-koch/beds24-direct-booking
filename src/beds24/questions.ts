@@ -30,10 +30,10 @@ const customTypes = [
   'tickBox',
   'dateSelector',
 ] as const;
-export type CustomType = (typeof customTypes)[number];
+type CustomType = (typeof customTypes)[number];
 
 // Its label and choices per Beds24 language code; a choice is answered by its position.
-export interface CustomQuestion {
+interface CustomQuestion {
   key: `custom${number}`;
   required: boolean;
   type: CustomType;
