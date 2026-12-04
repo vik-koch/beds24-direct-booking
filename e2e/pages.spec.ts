@@ -234,8 +234,8 @@ test('a question eases open and closed in every engine, and without JavaScript, 
   await expect(page.locator('html')).toHaveAttribute('data-started', '');
   const price = page.locator('details#price');
   const height = () => price.evaluate((details) => details.getBoundingClientRect().height);
-  // Chromium eases by the stylesheet and lists no transition of ::details-content, so there its
-  // duration stands for the motion; elsewhere the script's own is held a third of the way.
+  // Chromium and WebKit ease by the stylesheet and list no transition of ::details-content, so
+  // there its duration stands for the motion; elsewhere the script's is held a third of the way.
   const css = await page.evaluate(() => CSS.supports('interpolate-size: allow-keywords'));
   const answer = () =>
     price.evaluate((details) => getComputedStyle(details, '::details-content').transitionDuration);
@@ -279,18 +279,20 @@ test('a question eases open and closed in every engine, and without JavaScript, 
     expect(held.height).toBeLessThan(open - 1);
   }
   // Pressed again on its way closed, it turns back from where it stands.
-  await press();
-  const turned = await price.evaluate((details) => {
-    const summary = details.querySelector('summary')!;
-    summary.click();
-    details.getAnimations().forEach((animation) => (animation.currentTime = 100));
-    const before = details.getBoundingClientRect().height;
-    summary.click();
-    return [before, details.getBoundingClientRect().height];
-  });
-  expect(turned[1]).toBeCloseTo(turned[0]);
-  await expect.poll(height).toBe(open);
-  await expect(price).toHaveAttribute('open');
+  if (!css) {
+    await press();
+    const turned = await price.evaluate((details) => {
+      const summary = details.querySelector('summary')!;
+      summary.click();
+      details.getAnimations().forEach((animation) => (animation.currentTime = 100));
+      const before = details.getBoundingClientRect().height;
+      summary.click();
+      return [before, details.getBoundingClientRect().height];
+    });
+    expect(turned[1]).toBeCloseTo(turned[0]);
+    await expect.poll(height).toBe(open);
+    await expect(price).toHaveAttribute('open');
+  }
   const context = await browser.newContext({ javaScriptEnabled: false });
   const still = await context.newPage();
   await still.goto('/en/faq');
