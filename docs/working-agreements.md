@@ -100,7 +100,7 @@ nothing is built or tested for it.
 
 ## Testing
 
-- **Every e2e test runs on three engines:** Chromium desktop, WebKit with an iPhone device and
+- **The e2e suite runs on three engines:** Chromium desktop, WebKit with an iPhone device and
   Firefox desktop. The suite is small, the visitors are tourists on phones, and most
   browser-specific breakage is Safari's.
 - **A test whose result no engine could change is tagged `@any-engine`** and runs in Chromium alone.
@@ -121,24 +121,25 @@ nothing is built or tested for it.
   WebKit phone, or it is too large to review.
 - **Playwright's WebKit is not Safari.** It is a first signal for layout and forms. Cookie blocking
   and wallet payments differ, so anything that depends on them (wallet payments on Stripe Checkout)
-  is confirmed in the check on real Apple devices below.
+  is confirmed on a real device, as below.
 - **A feature's done-when names neither Safari nor VoiceOver.** No feature could meet them: the
   maintainer has no Apple hardware, and no emulator stands in for it. WebKit is the signal for
-  Safari's engine, NVDA on Windows the manual screen-reader check. What only Apple devices show is
-  checked once, on a real iPhone and a real Mac, before a release guests rely on
-  ([issue 100](https://github.com/vik-koch/beds24-direct-booking/issues/100)).
+  Safari's engine, NVDA on Windows the manual screen-reader check. What only Apple devices show was
+  checked once on a real iPhone before the first release guests rely on, Apple Pay included
+  ([issue 100](https://github.com/vik-koch/beds24-direct-booking/issues/100), recorded in ADR 4).
+  The Mac and VoiceOver were not tried, a risk the maintainer accepted there.
 
 ## Accessibility
 
 Built in from the first slice. A slice is not done while one of these fails:
 
 - **Contrast is checked on the tokens, not the pages:** every text and control colour pair of both
-  season palettes, in each state (rest, hover, focus, disabled), at 4.5:1 for text and 3:1 for large
-  text and control edges. Measured in the design round before a palette is chosen, and in every
-  content build, which refuses a theme with a pair below its threshold
-  ([`docs/content.md`](content.md)). The build leaves out disabled text, which WCAG exempts, and the
-  booking bar's clear button on hover, a white icon on the accent mixed with white, measured by hand
-  (the demo: 5.02:1 in winter, 4.24:1 in summer).
+  season palettes, in each state (rest, hover, focus, disabled), at 4.5:1 for all text and 3:1 for
+  control edges. Measured in the design round before a palette is chosen, and in every content
+  build, which refuses a theme with a pair below its threshold ([`docs/content.md`](content.md)).
+  The build leaves out disabled text, which WCAG exempts, and the booking bar's clear button on
+  hover, a white icon on the accent mixed with white, measured by hand (the demo: 5.02:1 in winter,
+  4.24:1 in summer).
 - **axe runs in the e2e suite** on every route, in both languages and both seasons, on phone and
   desktop.
 - **Keyboard and focus:** every control reachable and operable by keyboard, a visible focus ring
@@ -150,20 +151,20 @@ Built in from the first slice. A slice is not done while one of these fails:
   200% zoom and 320 px width. The narrowest layout is 300 px, so that a 320 px window also fits
   beside a scrollbar that takes room.
 - **The payment page is Stripe's,** so its accessibility is outside our control. The booking form
-  before it is ours, and the accessibility statement names the limit of that one step.
+  before it is ours. The demo has no accessibility statement; a deployment that publishes one names
+  the limit of that one step.
 
 ## Agentic practices
 
 In use from the start: the reviewer agent, the screenshot matrix, and hooks that run format and lint
-after edits. Added when one of these has become routine:
+after edits. Since then the design language file is `DESIGN.md`, and independent issues are built
+side by side, each in a checkout of its own. Added when one of the others has become routine:
 
 <!-- prettier-ignore -->
 | Practice | What it does |
 |---|---|
-| Design language file | Holds colours per season, type, spacing and component choices, and is loaded before UI work, so the look stays consistent across sessions. |
 | Project skills | One skill per repeated procedure (add an apartment, add a guide page, record Beds24 responses), written when the procedure has been done twice. |
 | Auditor agents | Narrow agents for accessibility, SEO and performance before a release. |
-| Parallel worktrees | Independent slices built side by side, once the shell is stable. |
 
 ## Noted for the scaffold and the first slices
 
@@ -177,4 +178,5 @@ The stack, with format, lint, tests and the content schema, is ADR 4. Agreed bes
   deployment's content. It is in the first shell slice, so the demo says it is a demo from day one.
 - **Security headers** as Traefik labels in the stack; indexing off unless the flag is set.
 - **Cheap CI checks:** licence check, `npm audit`, Angular's bundle budgets, a link check on the
-  documents.
+  documents. Of these the bundle budgets are built, and ShellCheck on the shell scripts joined them;
+  `npm audit` is part of the security assessment before `1.0.0` (#419).
