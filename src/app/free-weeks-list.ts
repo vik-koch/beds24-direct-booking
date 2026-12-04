@@ -50,6 +50,12 @@ const chosenWeek = new InjectionToken('chosen week', {
   factory: () => signal<Week | null>(null),
 });
 const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: () => signal(0) });
+// The last week the address named, whose row stays once it is booked and cleared, also after a
+// change of language.
+const linkedWeek = new InjectionToken('linked week', {
+  providedIn: 'root',
+  factory: () => signal<Week | null>(null),
+});
 
 // Both seasons' rows are in the page and the page's season attribute shows one, as with the
 // hero photos, so the first paint needs no script. A change of season slides the rows when it
@@ -255,8 +261,7 @@ export class FreeWeeksList implements OnInit {
   // On a phone the list shows one apartment, the one of the chosen tab.
   protected readonly tab = inject(shownTab);
   protected readonly chosen = inject(chosenWeek);
-  // The address's week, which keeps its row when it is booked and cleared.
-  private readonly linked = signal<Week | null>(null);
+  private readonly linked = inject(linkedWeek);
   private readonly choice = inject(Choice);
   private readonly location = inject(Location);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -386,8 +391,10 @@ export class FreeWeeksList implements OnInit {
     const season = weeks && apartment >= 0 ? seasonOf(weeks, arrival) : undefined;
     const pick = season && apartment >= 0 ? { season: season.name, apartment, arrival } : null;
     this.chosen.set(pick);
-    this.linked.set(pick);
-    if (pick) this.tab.set(pick.apartment);
+    if (pick) {
+      this.linked.set(pick);
+      this.tab.set(pick.apartment);
+    }
   }
 
   // The chosen week's row, if the list still has it, its days, and its price while it is free.
