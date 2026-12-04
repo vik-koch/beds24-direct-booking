@@ -461,6 +461,33 @@ test('the season button goes both ways, shares the season with the header and ke
   await expect(button(page)).toHaveAccessibleName(/^Current season: /);
 });
 
+test('the season button stands above the guests on a phone, at their first line’s end from 48rem', async ({
+  page,
+}) => {
+  const box = async (locator: Locator) => (await locator.boundingBox())!;
+  const guests = page.locator('.guest-bar');
+  await page.goto('/en');
+  await phoneWidth(page, 375, 800);
+  expect((await box(button(page))).y + (await box(button(page))).height).toBeLessThan(
+    (await box(guests)).y,
+  );
+
+  // Four children's ages wrap the guests onto a second line.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.locator('#children').click();
+  await page.getByRole('option', { name: '4', exact: true }).click();
+  const [season, adults, ages, head] = await Promise.all([
+    box(button(page)),
+    box(page.locator('.guest-bar .count').first()),
+    box(page.locator('.guest-bar .age').last()),
+    box(page.locator('.weeks-head')),
+  ]);
+  expect(season.y).toBe(adults.y);
+  expect(season.height).toBe(adults.height);
+  expect(ages.y).toBeGreaterThan(adults.y + adults.height);
+  expect(season.x + season.width).toBeGreaterThan(head.x + head.width - 1);
+});
+
 test('the next season slides in from the right, and back from the left', async ({ page }) => {
   await page.goto('/en');
   await toOtherSeason(page);

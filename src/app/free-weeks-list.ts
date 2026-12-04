@@ -108,10 +108,12 @@ const linkedWeek = new InjectionToken('linked week', {
           }
         </button>
       }
+      @if (weeks()) {
+        <app-guest-counts class="guest-bar" />
+      }
       <p class="sr-only" aria-live="polite">{{ announced() }}</p>
     </div>
     @if (weeks(); as weeks) {
-      <app-guest-counts class="guest-bar" />
       <!-- The booking bar keeps to this part, so it never covers the heading. -->
       <div class="weeks-list">
         <!-- A CSS grid with the roles of a keyboard grid: both seasons' rows lie in one place,

@@ -979,14 +979,35 @@
     scroll-margin-top: calc(var(--space-title) - 1rem - var(--space-section));
   }
 
+  /* The heading, the way to the other season and the guests, one below the other; from 48rem the
+     way stands at the guests' end, level with their first line, as the ages may wrap them. */
   .weeks-head {
-    display: flex;
-    flex-wrap: wrap;
-    /* The button stands on the heading's last line. */
-    align-items: last baseline;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.75rem 1.5rem;
-    margin-bottom: 1.5rem;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    .guest-bar {
+      margin-top: 0.75rem;
+    }
+
+    @media (min-width: 48rem) {
+      row-gap: 1.5rem;
+
+      .guest-bar {
+        grid-area: 2 / 1;
+        margin-top: 0;
+      }
+
+      .other-season {
+        grid-area: 2 / 2;
+        align-self: start;
+        margin-block: 0;
+      }
+    }
   }
 
   /* On the heading's line where it fits, else on a line of its own. */
