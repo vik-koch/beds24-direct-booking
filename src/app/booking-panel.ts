@@ -36,6 +36,7 @@ import { swapper } from './swap';
 import {
   addDays,
   address,
+  dated,
   fill,
   formatMoney,
   formatStay,
@@ -99,7 +100,7 @@ const shownMonths = new InjectionToken('booking panel months', {
     <section id="booking" aria-labelledby="booking-title booking-season">
       <h2 id="booking-title" tabindex="-1">{{ texts.panel.title }}</h2>
       @if (shownSeason(); as shown) {
-        <span id="booking-season" hidden>{{ dated(shown) }}</span>
+        <span id="booking-season" hidden>{{ dated(texts, shown) }}</span>
       }
       <div class="panel" [attr.data-blocked]="blocked() ? '' : null">
         @if (weeks && limits) {
@@ -110,11 +111,11 @@ const shownMonths = new InjectionToken('booking panel months', {
                 @for (season of weeks.seasons; track season.name) {
                   <span [attr.data-for]="season.name">
                     @if ($first) {
-                      {{ dated(other(season.name)) }}
+                      {{ dated(texts, other(season.name)) }}
                       <ng-icon name="lucideArrowRight" aria-hidden="true" />
                     } @else {
                       <ng-icon name="lucideArrowLeft" aria-hidden="true" />
-                      {{ dated(other(season.name)) }}
+                      {{ dated(texts, other(season.name)) }}
                     }
                   </span>
                 }
@@ -291,7 +292,7 @@ const shownMonths = new InjectionToken('booking panel months', {
                   </div>
                 } @else {
                   <p class="panel-empty">
-                    {{ fill(texts.weeks[season.state], { season: dated(season) }) }}
+                    {{ fill(texts.weeks[season.state], { season: dated(texts, season) }) }}
                   </p>
                 }
               </div>
@@ -769,6 +770,7 @@ export class BookingPanel {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly route = inject(ActivatedRoute).snapshot;
   protected readonly fill = fill;
+  protected readonly dated = dated;
   protected readonly views = ['list', 'calendar'] as const;
 
   protected readonly weeks: FreeWeeks | null = this.route.data['weeks'];
@@ -1018,11 +1020,6 @@ export class BookingPanel {
       : undefined,
   );
 
-  protected dated(season: SeasonWeeks) {
-    const name = this.texts.seasons[season.name]!;
-    return season.years ? `${name} ${season.years}` : name;
-  }
-
   protected other(name: SeasonName) {
     return this.weeks!.seasons.find((season) => season.name !== name)!;
   }
@@ -1245,10 +1242,9 @@ export class BookingPanel {
   }
 
   protected slide() {
-    const [first, second] = this.weeks!.seasons;
-    const to = this.season.current() === first.name ? second : first;
-    this.direction = to === second ? 1 : -1;
-    this.announced.set(`${this.texts.panel.title} ${this.dated(to)}`);
+    const to = this.other(this.season.current());
+    this.direction = to === this.weeks!.seasons[1] ? 1 : -1;
+    this.announced.set(`${this.texts.panel.title} ${dated(this.texts, to)}`);
     this.season.switch(to.name);
   }
 
