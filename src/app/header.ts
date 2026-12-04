@@ -330,7 +330,9 @@ export class Header {
   private place(): Place | null {
     const edge = this.document.querySelector('app-header')!.getBoundingClientRect().bottom;
     const main = this.document.getElementById('content')!;
-    let element = this.document.elementFromPoint(this.document.body.clientWidth / 2, edge + 1);
+    const point = this.document.elementFromPoint(this.document.body.clientWidth / 2, edge + 1);
+    // A stroke is hit beyond its shape's box, which for a straight line has no height.
+    let element = point?.closest('svg') ?? point;
     if (!element || !main.contains(element) || element === main) return null;
     // In a padding or a gap the point hits the container, whose height follows its texts: the
     // place is kept above its next child instead, by the gap's pixels, which no language changes.

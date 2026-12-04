@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { toLanguage } from './header';
 import { phoneWidth } from './phone';
 
 // The server dates the seasons by today, so these tests take the seasons from the page. The
@@ -9,6 +10,15 @@ const button = (page: Page) => page.locator('.other-season');
 const season = (page: Page) => page.locator('html').getAttribute('data-season');
 const settled = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+
+// The season's rows of the first two weeks shown, which leave out the weeks booked in every
+// apartment before them.
+const rowsShown = (page: Page) =>
+  panel(page)
+    .locator('.weeks-row [data-pick^="0-"]')
+    .evaluateAll((cells) =>
+      cells.slice(0, 2).map((cell) => cell.getAttribute('data-pick')!.slice(2)),
+    );
 
 // The list's button, once the application has started.
 async function toOtherSeason(page: Page) {
@@ -237,16 +247,17 @@ test('the list is one tab stop that the keys move through as a grid', async ({ p
     await expect.poll(at, key).toBe(pick);
   };
   await expect(page.locator('.weeks-grid [tabindex="0"]')).toHaveCount(1);
+  const [first, second] = await rowsShown(page);
 
   // From the last control before it, the children's select above the list.
   await page.locator('#children').focus();
   await page.keyboard.press('Tab');
-  await expect.poll(at).toBe('0-0');
-  await press('ArrowRight', '1-0');
-  await press('ArrowDown', '1-1');
-  await press('End', '2-1');
-  await press('Home', '0-1');
-  await press('ArrowUp', '0-0');
+  await expect.poll(at).toBe(`0-${first}`);
+  await press('ArrowRight', `1-${first}`);
+  await press('ArrowDown', `1-${second}`);
+  await press('End', `2-${second}`);
+  await press('Home', `0-${second}`);
+  await press('ArrowUp', `0-${first}`);
   await expect(panel(page).locator('[aria-selected=true]')).toHaveCount(0);
 
   // Page Down goes to the next month's week at the same place in it.
@@ -262,7 +273,7 @@ test('the list is one tab stop that the keys move through as a grid', async ({ p
   await press('PageDown', months[1][0]!);
   await press('PageUp', months[0][0]!);
   await press('Control+End', (await cells.last().getAttribute('data-pick'))!);
-  await press('Control+Home', '0-0');
+  await press('Control+Home', `0-${first}`);
 
   // A booked week can be reached, but Enter on it leaves the chosen week alone.
   const free = panel(page).locator('.stay').first();
@@ -421,11 +432,12 @@ test('on a phone the arrows stay in the shown apartment', async ({ page }) => {
   await page.goto('/en');
   await toOtherSeason(page);
   const at = () => page.evaluate(() => document.activeElement?.getAttribute('data-pick'));
-  await panel(page).locator('[data-pick="0-0"]').focus();
+  const [first, second] = await rowsShown(page);
+  await panel(page).locator(`[data-pick="0-${first}"]`).focus();
   await page.keyboard.press('ArrowRight');
-  await expect.poll(at).toBe('0-0');
+  await expect.poll(at).toBe(`0-${first}`);
   await page.keyboard.press('ArrowDown');
-  await expect.poll(at).toBe('0-1');
+  await expect.poll(at).toBe(`0-${second}`);
   await page.locator('.room-tabs').getByText('Ahorn').click();
   await expect(page.locator('.weeks-grid [tabindex="0"]')).toHaveAttribute('data-pick', /^2-/);
 });
@@ -674,6 +686,58 @@ test('a season without prices is not open yet, and a season that has begun is fu
   await toOtherSeason(page);
   expect(await line(panel(page).getByRole('rowheader').first())).toBeCloseTo(sentence, 0);
 });
+
+test(
+  'the list starts at the first week an apartment is free, whatever the guests, or at a linked week',
+  { tag: '@any-engine' },
+  async ({ page }) => {
+    // Beds24 has every room taken for the first eight priced weeks from today and from the next
+    // season's start; a season shown by date that ends within them is full.
+    const site = 'http://localhost:4007';
+    const rows = panel(page).locator('.weeks-row');
+    const days = () => rows.getByRole('rowheader').allInnerTexts();
+    for (const name of ['winter', 'summer']) {
+      await page.goto(`${site}/en?season=${name}`);
+      const empty = panel(page).locator('.weeks-empty');
+      if (await empty.count()) {
+        await expect(empty).toHaveText(/is free any more\./);
+        continue;
+      }
+      await expect(rows.first().locator('.stay')).not.toHaveCount(0);
+      // Weeks only too small for the guests keep their rows.
+      const shown = await days();
+      await page.goto(`${site}/en?season=${name}&adults=6`);
+      expect(await days()).toEqual(shown);
+      // A week of the first row where Beds24 has the usual bookings is booked here: linked, it is
+      // shown chosen with the weeks after it.
+      await page.goto(`/en?season=${name}`);
+      await expect(page.locator('html')).toHaveAttribute('data-started', '');
+      await rows.first().locator('.stay .price').first().click();
+      await expect(page).toHaveURL(/arrival=/);
+      const query = new URL(page.url()).search;
+      await page.goto(`${site}/en${query}`);
+      await expect(rows.first().locator('[aria-selected=true]')).toHaveText('booked');
+      const linked = await days();
+      expect(linked.slice(-shown.length)).toEqual(shown);
+      expect(linked.length).toBeGreaterThan(shown.length);
+      // The first week free here is the one the list started at.
+      await expect(
+        rows
+          .filter({ has: page.locator('.stay') })
+          .first()
+          .getByRole('rowheader'),
+      ).toHaveText(shown[0]);
+      // Cleared, the week keeps its row and the rows after it, also in the other language.
+      await expect(page.locator('html')).toHaveAttribute('data-started', '');
+      await page.locator('.pick .bar-clear').click();
+      await expect(rows.first().locator('[aria-selected=true]')).toHaveCount(0);
+      expect(await days()).toEqual(linked);
+      await toLanguage(page, 'Language: English', 'Deutsch');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT');
+      await expect(rows).toHaveCount(linked.length);
+    }
+  },
+);
 
 test(
   'without Beds24 the list says it cannot be shown',

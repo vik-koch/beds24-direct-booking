@@ -269,7 +269,13 @@ test('the months page by their buttons, slide in from their side and keep the fo
   const back = page
     .locator('.panel-season:visible')
     .getByRole('button', { name: 'Previous month' });
-  await expect(back).toBeDisabled();
+  // The season opens on its first month with a free week, which may be a later one.
+  while (await back.isEnabled()) {
+    const shown = await monthName(page).innerText();
+    await back.click();
+    await expect(monthName(page)).not.toHaveText(shown);
+  }
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
   const first = await monthName(page).innerText();
   const moves = () =>
     page.evaluate(() =>
@@ -439,6 +445,37 @@ test('a change of language or a reload keeps the view and the month', async ({ p
   expect(await response!.text()).toContain('class="calendar"');
   await expect(page.getByRole('radio', { name: 'Calendar' })).toBeChecked();
 });
+
+test(
+  'the calendar opens on the first month with a free week, unless the address names a week',
+  { tag: '@any-engine' },
+  async ({ page }) => {
+    // Beds24 has every room taken for the first eight priced weeks from today and from the next
+    // season's start; a season shown by date that ends within them is full.
+    const site = 'http://localhost:4007';
+    const free = (month: Locator) => month.locator('.week:not(.full, .outside)');
+    for (const name of ['winter', 'summer']) {
+      await open(page, `${site}/en/apartments/laerche?season=${name}`);
+      const empty = season(page).locator('.panel-empty');
+      if (await empty.count()) {
+        await expect(empty).toHaveText(/is free any more\./);
+        continue;
+      }
+      const months = season(page).locator('.month');
+      const shown = Number(await month(page).getAttribute('data-month'));
+      expect(shown).toBeGreaterThan(0);
+      for (let i = 0; i < shown; i++) await expect(free(months.nth(i))).toHaveCount(0);
+      await expect(free(month(page))).not.toHaveCount(0);
+      const arrival = await months
+        .first()
+        .locator('.week.full:not(.outside) .week-cell')
+        .first()
+        .getAttribute('data-date');
+      await open(page, `${site}/en/apartments/laerche?arrival=${arrival}`);
+      await expect(month(page)).toHaveAttribute('data-month', '0');
+    }
+  },
+);
 
 test(
   'a shared link opens at its week’s season, whatever season the page would show',

@@ -50,6 +50,12 @@ const chosenWeek = new InjectionToken('chosen week', {
   factory: () => signal<Week | null>(null),
 });
 const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: () => signal(0) });
+// The last week the address named, whose row stays once it is booked and cleared, also after a
+// change of language.
+const linkedWeek = new InjectionToken('linked week', {
+  providedIn: 'root',
+  factory: () => signal<Week | null>(null),
+});
 
 // Both seasons' rows are in the page and the page's season attribute shows one, as with the
 // hero photos, so the first paint needs no script. A change of season slides the rows when it
@@ -166,7 +172,7 @@ const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: 
                       <div class="weeks-month" role="rowgroup">
                         <span class="weeks-month-name" aria-hidden="true">{{ month.name }}</span>
                         @for (week of month.weeks; track week.arrival) {
-                          <div class="weeks-row" ngGridRow [rowIndex]="week.row + 2">
+                          <div class="weeks-row" ngGridRow [rowIndex]="week.line + 2">
                             @let span = days(week);
                             <span
                               role="rowheader"
@@ -255,6 +261,7 @@ export class FreeWeeksList implements OnInit {
   // On a phone the list shows one apartment, the one of the chosen tab.
   protected readonly tab = inject(shownTab);
   protected readonly chosen = inject(chosenWeek);
+  private readonly linked = inject(linkedWeek);
   private readonly choice = inject(Choice);
   private readonly location = inject(Location);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -384,7 +391,10 @@ export class FreeWeeksList implements OnInit {
     const season = weeks && apartment >= 0 ? seasonOf(weeks, arrival) : undefined;
     const pick = season && apartment >= 0 ? { season: season.name, apartment, arrival } : null;
     this.chosen.set(pick);
-    if (pick) this.tab.set(pick.apartment);
+    if (pick) {
+      this.linked.set(pick);
+      this.tab.set(pick.apartment);
+    }
   }
 
   // The chosen week's row, if the list still has it, its days, and its price while it is free.
@@ -425,22 +435,30 @@ export class FreeWeeksList implements OnInit {
     });
   }
 
-  // The weeks by the month they arrive in; a week keeps its row in the season. The year is
-  // named where the list starts and where a new one begins.
+  // The weeks by the month they arrive in, from the first in which an apartment is free or the
+  // address's week; a week keeps its row in the season, its line in the grid counts from the
+  // first shown. The year is named where the list starts and where a new one begins.
   protected months(season: SeasonWeeks) {
     const months: {
       key: string;
       name: string;
-      weeks: (SeasonWeeks['weeks'][number] & { row: number })[];
+      weeks: (SeasonWeeks['weeks'][number] & { row: number; line: number })[];
     }[] = [];
-    season.weeks.forEach((week, row) => {
+    const link = this.linked();
+    const first = season.weeks.findIndex(
+      ({ arrival, prices }) =>
+        prices.some((price) => price !== null) ||
+        (link?.season === season.name && link.arrival === arrival),
+    );
+    season.weeks.slice(first).forEach((week, line) => {
+      const row = first + line;
       const key = week.arrival.slice(0, 7);
       if (months.at(-1)?.key !== key) {
         const date = new Date(week.arrival);
         const format = !months.length || date.getUTCMonth() === 0 ? this.monthYear : this.monthName;
         months.push({ key, name: format.format(date), weeks: [] });
       }
-      months.at(-1)!.weeks.push({ ...week, row });
+      months.at(-1)!.weeks.push({ ...week, row, line });
     });
     return months;
   }

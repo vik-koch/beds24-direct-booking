@@ -315,6 +315,54 @@ test('a language change from a padding or a gap keeps what is below it to the pi
   }
 });
 
+// A stroke is hit beyond its shape's box, which for a straight line has no height: from one of
+// the apartments' fact icons the page kept its place as a share of nothing and went to the top.
+test('a language change from an icon’s straight line keeps the place', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/en');
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  // A fact icon's flat line across the page's middle, and the place of its fact.
+  const found = await page.evaluate(() => {
+    const middle = document.body.clientWidth / 2;
+    const teasers = [...document.querySelectorAll('.teaser')];
+    for (const [i, teaser] of teasers.entries())
+      for (const [j, fact] of teaser.querySelectorAll('.teaser-facts li').entries())
+        for (const line of fact.querySelectorAll('path')) {
+          const box = line.getBoundingClientRect();
+          if (box.height || box.left > middle || box.right < middle) continue;
+          line.setAttribute('data-line', '');
+          return [i, j];
+        }
+    return null;
+  });
+  test.skip(!found, 'this engine gives no line across the middle a box without height');
+  const [teaser, fact] = found!;
+  // The header's edge a pixel above it, twice: over the hero at the page's top it is taller.
+  const line = page.locator('[data-line]');
+  for (let round = 0; round < 2; round++)
+    await line.evaluate((line) => {
+      const edge = document.querySelector('app-header')!.getBoundingClientRect().bottom;
+      scrollBy({ top: line.getBoundingClientRect().top - 1 - edge, behavior: 'instant' });
+    });
+  await settled(page);
+  const hit = await line.evaluate((line) => {
+    const edge = document.querySelector('app-header')!.getBoundingClientRect().bottom;
+    return document.elementFromPoint(document.body.clientWidth / 2, edge + 1) === line;
+  });
+  test.skip(!hit, 'this engine does not hit the line’s stroke there');
+  const icon = page
+    .locator('.teaser')
+    .nth(teaser)
+    .locator('.teaser-facts li')
+    .nth(fact)
+    .locator('svg');
+  const before = await fromEdge(icon);
+  await toLanguage(page, 'Language: English', 'Deutsch');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT');
+  await settled(page);
+  expect(Math.abs((await fromEdge(icon)) - before)).toBeLessThan(0.5);
+});
+
 // The place is found by the element's place in <main>, on every page. Half as far down as the
 // page goes, so that the page's end cannot hide a place that was not put back.
 test('a language change keeps the place on a page besides the home page', async ({ page }, {
