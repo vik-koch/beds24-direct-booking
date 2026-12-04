@@ -324,8 +324,10 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
         cursor: pointer;
         transition: color 0.2s;
 
-        &:hover {
-          color: var(--color-accent);
+        @media (hover: hover) {
+          &:hover {
+            color: var(--color-accent);
+          }
         }
 
         ng-icon {
@@ -447,8 +449,10 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
           background: var(--color-surface);
           transition: color 0.2s;
 
-          &:hover {
-            color: var(--color-accent);
+          @media (hover: hover) {
+            &:hover {
+              color: var(--color-accent);
+            }
           }
         }
       }
@@ -697,8 +701,10 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
             outline-offset: 6px;
           }
 
-          &:hover img {
-            opacity: 0.75;
+          @media (hover: hover) {
+            &:hover img {
+              opacity: 0.75;
+            }
           }
 
           &[aria-current] img {

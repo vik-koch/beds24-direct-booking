@@ -205,8 +205,10 @@
     text-decoration: none;
     transition: box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
-    &:hover {
-      box-shadow: 0 0.5rem 1.25rem -0.5rem var(--color-accent);
+    @media (hover: hover) {
+      &:hover {
+        box-shadow: 0 0.5rem 1.25rem -0.5rem var(--color-accent);
+      }
     }
   }
 
@@ -225,8 +227,10 @@
     font-size: 1.25rem;
     transition: background-color 0.2s;
 
-    &:hover:not(:disabled) {
-      background: var(--color-ground);
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--color-ground);
+      }
     }
 
     &:disabled {
@@ -890,7 +894,7 @@
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
     /* Its own layer for good: dropped when the zoom ends, it would be painted anew and jump. */
     :is(.tile, .teaser-picture) img {
       transition: scale 0.5s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1133,8 +1137,10 @@
     transition: text-decoration-color 0.2s;
   }
 
-  :is(.text-button:hover, .other-season:hover > span, .booking-bar .button:hover) {
-    text-decoration-color: currentColor;
+  @media (hover: hover) {
+    :is(.text-button:hover, .other-season:hover > span, .booking-bar .button:hover) {
+      text-decoration-color: currentColor;
+    }
   }
 
   /* Names chosen as words, a pill once chosen: the map's apartments. */
@@ -1407,8 +1413,10 @@
       background-color 0.2s,
       color 0.2s;
 
-    &:hover {
-      background: var(--color-accent-soft);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-accent-soft);
+      }
     }
   }
 
