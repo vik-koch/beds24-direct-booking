@@ -25,7 +25,7 @@ import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
           class="season-picture"
           [attr.data-for]="shown.season"
           [appFiles]="{
-            sizes: '(min-width: 64rem) 20rem, 100vw',
+            sizes: '(min-width: 64rem) 20rem, (min-width: 40rem) 50vw, 100vw',
             srcset: srcset(picture),
             src: picture.sources[0].url,
           }"
