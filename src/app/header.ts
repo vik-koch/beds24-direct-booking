@@ -6,7 +6,6 @@ import { lucideCheck, lucideGlobe, lucideMenu } from '@ng-icons/lucide';
 import { HlmNavigationMenuImports } from '@spartan-ng/helm/navigation-menu';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import site from '../content/generated/site';
-import { letters } from '../content/names';
 import { Choice } from './choice';
 import { SeasonSwitch } from './season-switch';
 import { address, LANGUAGE, pageLinks, TEXTS } from './texts';
@@ -27,7 +26,7 @@ import { address, LANGUAGE, pageLinks, TEXTS } from './texts';
   providers: [provideIcons({ lucideCheck, lucideGlobe, lucideMenu })],
   template: `
     <header class="column flex min-h-[4.5rem] items-center gap-3">
-      <div class="wordmark" [style.--letters]="letters">
+      <div class="wordmark" [style.--name-width]="site.nameWidth">
         <a
           class="-ml-3.5 inline-flex h-(--size-control) items-center rounded-full px-3.5 font-medium tracking-[-0.01em] whitespace-nowrap no-underline"
           [href]="choice.link(onHome() ? home + '#top' : home)"
@@ -230,7 +229,6 @@ export class Header {
   protected readonly language = inject(LANGUAGE);
   protected readonly choice = inject(Choice);
   protected readonly site = site;
-  protected readonly letters = letters(site.name);
   protected readonly home = address(this.language, 'home');
   protected readonly allApartments = `${this.home}#${this.texts.apartments.anchor}`;
   protected readonly weeks = this.section(this.texts.weeks.title, this.texts.weeks.anchor);

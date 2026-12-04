@@ -22,7 +22,7 @@ const pages = [
 
 const axe = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations;
 
-// The header is folded where there is no hover or less than 66rem of width.
+// The header is folded where there is no hover or less than 64rem of width.
 const folded = (page: Page) => page.getByRole('button', { name: 'Menü' }).isVisible();
 
 test(
@@ -193,7 +193,7 @@ test('the language button shows the code, and the name where there is room', asy
   test.skip(await folded(page), 'the wide header only');
   const button = page.locator('[data-language]');
   const name = button.getByText('Deutsch');
-  await page.setViewportSize({ width: 1056, height: 800 });
+  await page.setViewportSize({ width: 1024, height: 800 });
   await expect(button.getByText('DE', { exact: true })).toBeVisible();
   expect((await name.boundingBox())!.width).toBeLessThanOrEqual(1);
   await expect(button).toHaveAccessibleName('Sprache: Deutsch');
@@ -255,7 +255,7 @@ test('a language change keeps the place and the chosen week, and focuses the lan
     const before = await fromEdge(stay);
 
     // The focus moves once the place is put back, so it is waited for first.
-    const control = page.locator(width < 1056 ? '.header-narrow .icon-button' : '[data-language]');
+    const control = page.locator(width < 1024 ? '.header-narrow .icon-button' : '[data-language]');
     await toLanguage(page, 'Language: English', 'Deutsch');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT');
     await expect(control).toBeFocused();
@@ -541,7 +541,19 @@ test('the apartments menu opens by keyboard and leads to an apartment', async ({
 test('the wordmark keeps one line on a phone', async ({ page }) => {
   for (const path of ['/de', '/de/bildnachweis', '/en', '/en/picture-credits']) {
     for (const season of ['winter', 'summer']) {
+      await page.setViewportSize({ width: 1280, height: 600 });
       await page.goto(`${path}?season=${season}`);
+      // The build measured the name as the browser draws it at full size.
+      const { drawn, measured } = await page.locator('.wordmark').evaluate((wordmark) => {
+        const range = document.createRange();
+        const link = wordmark.querySelector('a')!;
+        range.selectNodeContents(link);
+        return {
+          drawn: range.getBoundingClientRect().width / parseFloat(getComputedStyle(link).fontSize),
+          measured: Number(getComputedStyle(wordmark).getPropertyValue('--name-width')),
+        };
+      });
+      expect(Math.abs(drawn - measured) / measured, `${path} in ${season}`).toBeLessThan(0.01);
       for (const width of [320, 340, 360, 375, 384, 390]) {
         await page.setViewportSize({ width, height: 600 });
         const place = `${path} in ${season} at ${width}`;
@@ -1010,21 +1022,25 @@ async function nameFits(page: Page) {
   expect(scroll).toBe(0);
 }
 
-test('a site name of 15 wide letters fits the header beside the season switch', async ({
-  page,
-}) => {
-  // Set on the server's page, with the application held back so that it keeps the name.
-  const name = 'Wohnen am Walde';
+test('a site name at its widest fits the header beside the season switch', async ({ page }) => {
+  // Set on the server's page, with the application held back so that it keeps the name, and
+  // measured as the build measures it.
+  const name = 'Haus Lärche';
   await page.route(/\/main-[\w-]+\.js$/, (route) => route.abort());
   await page.goto('/de');
+  await page.evaluate(() => document.fonts.ready);
   await page.evaluate((name) => {
     const wordmark = document.querySelector<HTMLElement>('.wordmark')!;
-    wordmark.style.setProperty('--letters', String(name.length));
-    wordmark.querySelector('a')!.textContent = name;
+    const link = wordmark.querySelector('a')!;
+    link.textContent = name;
+    const range = document.createRange();
+    range.selectNodeContents(link);
+    const width = range.getBoundingClientRect().width / parseFloat(getComputedStyle(link).fontSize);
+    wordmark.style.setProperty('--name-width', String(width));
   }, name);
-  // 320 px shows the switch's icons, 384 px its label; the wide header starts at 1,056 px with
+  // 320 px shows the switch's icons, 360 px its label; the wide header starts at 1,024 px with
   // the language's code, and shows its name from 1,152 px.
-  for (const width of [320, 384, 1056, 1152])
+  for (const width of [320, 360, 1024, 1152])
     for (const season of ['winter', 'summer']) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate(
@@ -1033,6 +1049,10 @@ test('a site name of 15 wide letters fits the header beside the season switch', 
       );
       await nameFits(page);
     }
+  // The narrowest room it has, beside the season's name.
+  await page.setViewportSize({ width: 360, height: 800 });
+  const size = await page.locator('.wordmark a').evaluate((a) => getComputedStyle(a).fontSize);
+  expect(parseFloat(size)).toBeGreaterThanOrEqual(15);
 });
 
 test('the test site’s name at its limit fits the header', async ({ page }) => {
@@ -1059,7 +1079,7 @@ test('a second content folder changes languages, name, wording and theme', async
     'href',
     'https://casa-prova.example/nl',
   );
-  await expect(page.getByRole('link', { name: 'Casa Prova Alta' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Casa Monte' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Appartamenti per le vacanze');
   await expect(page.getByText('Demo:')).toHaveCount(0);
   // This site gives no phone and keeps its address out of the footer: the footer shows the name

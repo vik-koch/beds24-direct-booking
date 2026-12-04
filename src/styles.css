@@ -250,13 +250,12 @@
   }
 
   /* The menus of the wide header open on hover, which a touch screen does not have: there,
-     and below 66rem, where the German links, the language's code and a full wordmark do not
-     fit, the header folds into the sheet. */
+     and below 64rem, the header folds into the sheet. */
   .header-wide {
     display: none;
   }
 
-  @media (min-width: 66rem) and (hover: hover) {
+  @media (min-width: 64rem) and (hover: hover) {
     .header-wide {
       display: flex;
     }
@@ -440,9 +439,10 @@
     color: var(--color-on-accent);
   }
 
-  /* Phones below 24rem leave the wordmark no room for a name: both seasons show their icon in a
-     narrow slot, and the names are only the radios' names. */
-  @media (width < 24rem) {
+  /* Phones below 22.5rem, and the wide header's links below 72rem, leave the wordmark no room
+     for a name: both seasons show their icon in a narrow slot, and the names are only the radios'
+     names. */
+  @media (width < 22.5rem), (64rem <= width < 72rem) {
     .season-switch {
       grid-template-columns: var(--narrow) var(--narrow);
     }
@@ -521,15 +521,16 @@
     }
   }
 
-  /* The site's name takes the room the header leaves it, and shrinks from 24 px where its
-     letters, at an assumed 0.55em each, would not fit; the link's left padding hangs outside. */
+  /* The site's name takes the room the header leaves it, and shrinks from 24 px where its width
+     would not fit, with 8% to spare for a fallback font as wide as Arial until the theme's has
+     loaded; the link's left padding hangs outside. */
   .wordmark {
     flex: 1;
     min-width: 0;
     container-type: inline-size;
 
     > a {
-      font-size: min(1.5rem, (100cqi - 0.875rem) / (var(--letters) * 0.55));
+      font-size: min(1.5rem, (100cqi - 0.875rem) / (var(--name-width) * 1.08));
     }
   }
 

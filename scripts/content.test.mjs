@@ -180,7 +180,10 @@ test('every language has the keys the first one has, and no others', () => {
 
 test('a content folder beyond a limit fails, and the message names the limit', () => {
   const cases = [
-    [(site) => (site.name = 'x'.repeat(16)), /site\.json\n {2}name: at most 15 characters/],
+    [
+      (site) => (site.name = 'Haus am See'),
+      /site\.json\n {2}name: 5\.662em wide in the theme's font, at most 5\.5em/,
+    ],
     [(site) => (site.languages = ['de-AT', 'en-GB', 'it']), /languages: exactly two languages/],
     [(site) => (site.apartments = []), /apartments: at least one apartment/],
     [(site) => site.apartments.push('d', 'e'), /apartments: at most four apartments/],
@@ -203,7 +206,7 @@ test('a content folder beyond a limit fails, and the message names the limit', (
   const at = changed(
     'site.json',
     (site) => {
-      site.name = 'x'.repeat(15);
+      site.name = 'Haus Lärche';
       site.apartments.push('d');
       const office = site.map.places.find((place) => place.key === 'tourist-office');
       office.via.d = office.via.zirbe;
@@ -234,17 +237,9 @@ test('a content folder beyond a limit fails, and the message names the limit', (
   assert.equal(readContent(at).site.apartments.length, 4);
   // A letter with its accent as a code point of its own counts once.
   const accent = (count) => 'x'.repeat(count - 1) + 'e\u0301';
-  const accents = changed(
-    'site.json',
-    (site) => (site.name = accent(15)),
-    'apartments/zirbe.json',
-    (apartment) => (apartment.name = accent(20)),
-  );
-  assert.equal(readContent(accents).site.name, accent(15));
-  assert.throws(
-    () => readContent(changed('site.json', (site) => (site.name = accent(16)))),
-    /name: at most 15 characters/,
-  );
+  const name = (count) => changed('apartments/zirbe.json', (one) => (one.name = accent(count)));
+  assert.equal(readContent(name(20)).site.apartments[0].name, accent(20));
+  assert.throws(() => readContent(name(21)), /name: at most 20 characters/);
 });
 
 test('each apartment is a file of its own, in the order site.json lists them', () => {
@@ -1099,6 +1094,15 @@ test('the theme names both weights on :root', () => {
   const file = join(dir, 'theme.css');
   writeFileSync(file, readFileSync(file, 'utf8').replace(/--font-weight-medium:[^;]+;/, ''));
   assert.throws(() => readContent(dir), /theme\.css\n {2}--font-weight-medium: missing/);
+});
+
+test("the site's name is measured in the theme's font at the medium weight, guessed without a font", () => {
+  assert.equal(readContent('content/demo').site.nameWidth, 4.808);
+  const dir = changed('site.json', () => undefined);
+  const file = join(dir, 'theme.css');
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/(--font-weight-medium:)[^;]+/, '$1 700'));
+  assert.equal(readContent(dir).site.nameWidth, 5.105);
+  assert.equal(readContent('e2e/content').site.nameWidth, 0.55 * 10);
 });
 
 test("a theme's pair below its contrast is refused and named, in the season it fails", () => {

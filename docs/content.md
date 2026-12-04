@@ -516,8 +516,8 @@ beyond a limit fails its build, with the limit named.
 <!-- prettier-ignore -->
 | Varies | Limit | Why | Enforced by |
 |---|---|---|---|
-| Site name | 15 characters | The narrow header keeps one row at 320 px: the name shrinks from 24 px where its room runs short, to about 15.5 px for 15 letters | The schema; an e2e test puts a 15-letter name into the demo's header |
-| The header's links | Up to 2 pages, their text beside the name, the language's code and the season switch on one line from 66rem | From 66rem, with a pointer that hovers, the header shows its links in one line; below, they are in the menu's sheet. The demo's German links fit there with the name at full size, and from 72rem with the language's name too. A longer text or another page shrinks the name | The schema counts the pages; the text's width is not the build's: a deployment checks its header at 1,056 and 1,152 px in each language, and keeps a link's text short, such as "FAQ" |
+| Site name | 5.5em wide in the theme's font, at the medium weight; about 10 letters | The header keeps one row at every width: the name shrinks from 24 px where its room runs short, to about 15 px at 360 px, where the season switch first shows a name | The build measures the name in the first `.woff2` file `theme.css` names, or counts 0.55em a character without one; an e2e test puts a 5.3em name into the demo's header |
+| The header's links | Up to 2 pages, their text beside the name, the language's code and the season switch on one line from 64rem | From 64rem, with a pointer that hovers, the header shows its links in one line; below, they are in the menu's sheet. The demo's German links fit there with the name at full size, the season switch showing its icons only, and from 72rem with the season's and the language's names too. A longer text or another page shrinks the name | The schema counts the pages; the text's width is not the build's: a deployment checks its header at 1,024 and 1,152 px in each language, and keeps a link's text short, such as "FAQ" |
 | Apartments | 1 to 4 | From 48rem the free-weeks list has a column for each, and four fill the card | The schema; the e2e test site has four |
 | Apartment name | 20 characters | The list's column headers and the phone's header between its arrows | The schema; the e2e test site's names |
 | Languages | Exactly 2 | The language menu and the address prefixes have not been tried with a third | The schema |
@@ -537,12 +537,12 @@ beyond a limit fails its build, with the limit named.
 | A page's map | One, after the page's text, with 1 to 10 places | A map within the text would split the page around a block that loads late; the routes and the list as the home map's | The schema and the content script |
 | The map's error link (`map.report`) | 32 characters | The opened attribution keeps to two lines at 320 px, below the gesture hint; 55 characters still did | The schema; an e2e test puts 32 wide letters into it at every width |
 
-**The site name's size comes from its length,** at an assumed 0.55em per letter: the widest
-mixed-case average measured in the demo's font (Jost at weight 500: 0.547em in "Wohnen am Wald").
-Capitals and other typefaces can be wider: 13 capitals already overflow at 320 px. Not every
-typeface, name and width is tested, which is beyond this project: every deployment, in Jost too,
-checks its own name at 320 px and, with two seasons, at 384 px, where the switch shows its label, in
-each language.
+**The site name's size comes from its width,** which the build measures in the theme's font at
+`--font-weight-medium`, less the wordmark's tracking. A variable font is measured at that weight, a
+font of one weight as it is; a theme without a font file of its own has its name counted at 0.55em a
+character, since the build cannot read the visitor's system font. The header leaves 8% beside it for
+a fallback font as wide as Arial while the theme's loads. The 15 px at 360 px hold with the demo's
+season names; a deployment with longer ones checks its name at 360 px in each language.
 
 ## How it is checked
 

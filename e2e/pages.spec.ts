@@ -13,7 +13,7 @@ test('a content page shows its file, and the language switch leads to the same p
     'Cancellazione',
   );
   await expect(page.getByRole('columnheader', { name: 'Disdetta' })).toBeVisible();
-  await expect(page).toHaveTitle('Condizioni · Casa Prova Alta');
+  await expect(page).toHaveTitle('Condizioni · Casa Monte');
   await toLanguage(page, 'Lingua: Italiano', 'Nederlands');
   await expect(page).toHaveURL(`${other}/nl/voorwaarden`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Voorwaarden');
