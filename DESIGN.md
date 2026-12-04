@@ -187,9 +187,9 @@ streets for walking are as wide, in the pedestrian areas' shade. Roads under gro
   transport, **Crimson** (#c4283f) for services such as a pharmacy or a cash machine, **Walnut**
   (#8a6234) for culture and leisure. Until its icon shows, a place is a dot, grey while the whole
   town shows, in its colour closer in; culture, most services and bus stops show their icons a zoom
-  after food and shops,. The quarters' names are smaller than Protomaps draws them, and paths
-  thinner while the whole town shows. A gondola's or a cable car's stations show its icon in the
-  transport blue; a pin takes the place of the tiles' own entry or a station within a metre of it.
+  after food and shops. The quarters' names are smaller than Protomaps draws them, and paths thinner
+  while the whole town shows. A gondola's or a cable car's stations show its icon in the transport
+  blue; a pin takes the place of the tiles' own entry or a station within a metre of it.
 
 ### Named Rules
 
@@ -243,7 +243,7 @@ amounts can be compared down a column.
   minimum is in px, not rem, so that zoom up to 400% at 1280 px, which leaves 320 CSS px, still
   reflows.
 - **Column:** content sits in a centred column of 72rem with a gutter of 1rem on a phone and 2rem
-  from 48rem up. The hero photo and, later, the map run edge to edge up to 120rem.
+  from 48rem up. The hero photo and the map run edge to edge up to 120rem.
 - **A page of one message:** the confirmation without a booking to show, the booking step where it
   shows no form and the page not found centre their message in a column of 34rem: an icon in a 4rem
   circle, the heading that names the state, the text and the one way on below. The icon says the
@@ -306,6 +306,8 @@ amounts can be compared down a column.
 - **List:** from 48rem up one price column per apartment. Below that one apartment at a time, turned
   by buttons in the list's header row.
 - **Low windows:** under 30rem of height, bars that stay in view go back into the page.
+- **Hover:** what changes under the pointer, such as a tint, a shadow or an underline, changes only
+  where the pointer can hover, so a tap on a touch screen leaves nothing behind (#459).
 
 ### Breakpoints
 
@@ -323,7 +325,8 @@ narrowest is in px (see Width).
 | 72rem       | The season switch names the chosen season again, and the language button names the language instead of its code.                                                                                                                                                                                                                                                                                                      |
 
 Heights: below 30rem the bars that stay in view go back into the page, and the viewer leaves out its
-thumbnails; the booking step's summary stays in view from 52rem.
+thumbnails; the booking step's summary stays in view from 52rem. Shape: a screen narrower than 3:4,
+such as a phone held upright, shows the hero's portrait crop (content.md).
 
 ## Elevation & Depth
 
