@@ -36,6 +36,13 @@ describe('listing', () => {
     expect(console.error).toHaveBeenCalledExactlyOnceWith('A page answered 503: no room');
   });
 
+  it('answers 503 also where a load fails without an error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await resolve(onServer(() => Promise.reject(undefined)))).toBeNull();
+    expect(response.status).toBe(503);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('A page answered 503: undefined');
+  });
+
   it("loads the apartment's room and passes it on with the status untouched", async () => {
     const load = vi.fn(() => Promise.resolve(value));
     expect(await resolve(onServer(load))).toEqual(value);

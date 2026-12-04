@@ -10,7 +10,8 @@ export function fromServer<T>(name: string, load: (() => Promise<T>) | null) {
   if (!load) return state.get(key, null);
   return load()
     .catch((error: unknown) => {
-      if (!reported(error)) console.error(`A page answered 503: ${(error as Error).message}`);
+      if (!reported(error))
+        console.error(`A page answered 503: ${error instanceof Error ? error.message : error}`);
       if (response) response.status = 503;
       return null;
     })
