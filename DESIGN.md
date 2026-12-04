@@ -302,8 +302,7 @@ amounts can be compared down a column.
   among the links. The wordmark takes the room the rest leaves it: the build measures the name in
   the theme's font, and it shrinks from 24 px where that width, with 8% to spare for a fallback font
   as wide as Arial, does not fit. The demo's name is 21.8 px at 320 px, 17.1 px at 360 px, where the
-  season switch first shows a name, full size again from about 400 px, and 23.9 px at 1,024 px
-  beside the German links.
+  season switch first shows a name, full size again from about 400 px.
 - **List:** from 48rem up one price column per apartment. Below that one apartment at a time, turned
   by buttons in the list's header row.
 - **Low windows:** under 30rem of height, bars that stay in view go back into the page.
@@ -320,7 +319,8 @@ narrowest is in px (see Width).
 | 40rem       | The booking step's short fields (names, phone, country, a place, a date or a time) take half a row, two to a row in Beds24's order; the guests' pills above the free weeks are as wide as their words; two or four teasers stand in two columns, one or three with the picture beside the text. A summary in two columns.                                                                                             |
 | 48rem       | The column's gutter 2rem; sections further apart; the hero's card beside the column's edge; the free weeks one column per apartment, without the header's buttons; the gallery's grid and its viewer's thumbnails; the map's panel over the map; the booking panel's weeks beside its guests and total; the footer in two columns.                                                                                    |
 | 48rem–56rem | Four apartments' columns in the free weeks take the narrow text step.                                                                                                                                                                                                                                                                                                                                                 |
-| 64rem       | The side column beside the content, the panel staying in view; three teasers in three columns. With a pointer that hovers, the header in one line; below, or without hover, its menu button opens a sheet.                                                                                                                                                                                                            |
+| 64rem       | The side column beside the content, the panel staying in view; three teasers in three columns. With a pointer that hovers, the header in one line; below, or without hover, its menu button opens a sheet. The season switch shows its icons only, up to 72rem.                                                                                                                                                       |
+| 72rem       | The season switch names the chosen season again, and the language button names the language instead of its code.                                                                                                                                                                                                                                                                                                      |
 
 Heights: below 30rem the bars that stay in view go back into the page, and the viewer leaves out its
 thumbnails; the booking step's summary stays in view from 52rem.
@@ -422,10 +422,11 @@ text button.
 - **One width:** both names share one hidden cell, so the pill is as wide as the longer name in the
   page's language and does not change when the season does. The accent part is as wide as the chosen
   season's icon and name, so beside the shorter name the white part grows.
-- **Icons only below 22.5rem:** on the narrowest phones both seasons show their icon alone, each in
-  a round slot, so the wordmark keeps more of its size beside it. The names stay the radios' names
-  for screen readers. From 22.5rem up the chosen season's name says what the icon only suggests.
-  There the wordmark has the least room of any width, which sets the name's limit (content.md).
+- **Icons only where room is short:** below 22.5rem, on the narrowest phones, and from 64rem to
+  72rem, beside the header's links and the language's code, both seasons show their icon alone, each
+  in a round slot, so the wordmark keeps more of its size beside it. The names stay the radios'
+  names for screen readers. Elsewhere the chosen season's name says what the icon only suggests. At
+  22.5rem the wordmark has the least room of any width, which sets the name's limit (content.md).
 - **The glide:** on a change the accent part moves to the other side by its two edges, the leading
   edge first and the trailing one 0.09 s later, so it stretches as it goes (0.32 s, ease in and
   out). The accent colour of the whole page fades to the other season's over 0.45 s, the names fade,
@@ -596,14 +597,14 @@ left, opposite the count. The viewer opens on the plan from there, and on a pict
 ### Language menu
 
 One entry at the end of the header's line: a globe and the current language's code ("DE"), and from
-72rem, where the header has its full width, the language's name in its own language ("Deutsch"). A
-screen reader hears the name at every width. It opens the same small menu as the apartments with
-every language: the current one with a tick in the accent, as the guest counts tick theirs, and not
-a link; each other one a link to the same page in that language, so it takes any number of them. In
-the sheet the languages are indented below a label like the apartments, at weight 400, ticked the
-same way. The label, a globe and "Sprache", is in soft ink at label size, so it does not look like
-an entry that can be followed. It is a menu, not a pill, so that the two switches are easy to tell
-apart.
+72rem, where the header has its full width and the season switch names the season again, the
+language's name in its own language ("Deutsch"). A screen reader hears the name at every width. It
+opens the same small menu as the apartments with every language: the current one with a tick in the
+accent, as the guest counts tick theirs, and not a link; each other one a link to the same page in
+that language, so it takes any number of them. In the sheet the languages are indented below a label
+like the apartments, at weight 400, ticked the same way. The label, a globe and "Sprache", is in
+soft ink at label size, so it does not look like an entry that can be followed. It is a menu, not a
+pill, so that the two switches are easy to tell apart.
 
 A change of language keeps the visitor's place: the element at the header's lower edge stays there,
 as far scrolled past as before, however long the other language's texts are. Where the edge is in a

@@ -439,9 +439,10 @@
     color: var(--color-on-accent);
   }
 
-  /* Phones below 22.5rem leave the wordmark no room for a name: both seasons show their icon in
-     a narrow slot, and the names are only the radios' names. */
-  @media (width < 22.5rem) {
+  /* Phones below 22.5rem, and the wide header's links below 72rem, leave the wordmark no room
+     for a name: both seasons show their icon in a narrow slot, and the names are only the radios'
+     names. */
+  @media (width < 22.5rem), (64rem <= width < 72rem) {
     .season-switch {
       grid-template-columns: var(--narrow) var(--narrow);
     }

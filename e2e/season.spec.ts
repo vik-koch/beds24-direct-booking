@@ -351,18 +351,21 @@ for (const [path, names] of [
   ['/de', ['Winter', 'Sommer']],
   ['/en', ['Winter', 'Summer']],
 ] as const)
-  test(`below 22.5rem the switch shows icons only, its radios keep their names, ${path}`, async ({
+  test(`the switch shows icons where room is short, its radios keep names, ${path}`, async ({
     page,
   }) => {
     await page.goto(path);
     for (const name of ['winter', 'summer'] as const) {
       await switchTo(page, name);
       await settled(page);
-      for (const width of [320, 340, 359, 360, 384]) {
+      for (const width of [320, 359, 360, 384, 1023, 1024, 1151, 1152]) {
         await page.setViewportSize({ width, height: 700 });
         const place = `${path} in ${name} at ${width}`;
         const chosen = page.locator(`.season-switch label[data-for=${name}] .season-name`);
-        expect((await chosen.boundingBox())!.width > 1, place).toBe(width >= 360);
+        // Icons only below 22.5rem, and from 64rem, where the header's links show, to 72rem.
+        expect((await chosen.boundingBox())!.width > 1, place).toBe(
+          (width >= 360 && width < 1024) || width >= 1152,
+        );
         for (const [index, radio] of ['winter', 'summer'].entries()) {
           await expect(page.getByRole('radio', { name: names[index] }), place).toHaveValue(radio);
         }
