@@ -325,7 +325,7 @@ test('a zoom button lights under a mouse, and a tap leaves it unlit', async ({
 }) => {
   await openMap(page);
   const zoomIn = page.getByRole('button', { name: 'Zoom in' });
-  // Two frames after the tap a hover's transition would still be running.
+  // A stuck hover reads as changing while its transition runs, then as the light ground.
   const ground = () =>
     zoomIn.evaluate(async (button) => {
       for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
@@ -334,7 +334,7 @@ test('a zoom button lights under a mouse, and a tap leaves it unlit', async ({
   const unlit = 'rgba(0, 0, 0, 0)';
   if (isMobile) {
     await zoomIn.tap();
-    expect(await ground()).toBe(unlit);
+    await expect.poll(ground).toBe(unlit);
   } else {
     await zoomIn.hover();
     await expect(zoomIn).not.toHaveCSS('background-color', unlit);

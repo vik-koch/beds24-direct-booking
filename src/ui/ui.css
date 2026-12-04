@@ -415,9 +415,15 @@ select.spartan-input {
     color: var(--color-ink);
     cursor: pointer;
 
-    &:is(:hover, :focus-visible) {
+    &:focus-visible {
       outline: none;
       background: var(--color-ground);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-ground);
+      }
     }
 
     /* Lucide's check, as in the guests' list. */
