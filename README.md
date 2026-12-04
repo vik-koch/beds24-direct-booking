@@ -12,25 +12,30 @@ Beds24 listing, its registration number, and a booking panel to choose a week, t
 child's age. The chosen week leads to the booking step: the stay with its rent and tourist tax, and
 a form that asks what the property's Beds24 booking questions ask. The server books the week in
 Beds24 and sends the guest to Stripe Checkout; the confirmation records the payment and has Beds24
-send its e-mail, and a timer settles a payment whose guest did not come back. An apartment with a
-floor plan shows it in its gallery: each picture's room is framed on the plan, and a room chosen on
-the plan opens its pictures. The home page and every apartment page show a map of the place from the
-site's own tiles, with walking routes from the apartments to the places guests look for; a weekly
-workflow proposes newer map data as a pull request. The content pages, such as the company page, the
-FAQ and the legal pages, are Markdown files in both languages, with icons, pictures and an optional
-map of their own places; an apartment can have pages of its own, such as how to get there, linked
-from its "Good to know" or reached by a QR code in the apartment. The header, the footer and the
-demo notice come from a deployment's [content folder](docs/content.md) too. Every page tells search
-engines and link previews what it is, with its description and its picture; the home page and the
-apartments' pages also name the business and its address, and the site lists its pages in a sitemap.
-A site of its own is deployed from a release, also beside another one on the same machine and closed
-with a password while it is under test. The demo is live at <https://beds24.vikkoch.com/> and
-follows `main`. This repository carries a fictional demo only: _Firn & Farn_, an invented business
-in Saalbach in Austria, in German and English. Its Beds24 is a [simulator](sim/README.md).
+send its e-mail, and a timer settles a payment whose guest did not come back. Only the weeks Beds24
+would take are offered, and failures the host must act on, such as a refused token or a payment
+Beds24 did not record, are mailed to the host. An apartment with a floor plan shows it in its
+gallery: each picture's room is framed on the plan, and a room chosen on the plan opens its
+pictures. The home page and every apartment page show a map of the place from the site's own tiles,
+with walking routes from the apartments to the places guests look for; a weekly workflow proposes
+newer map data as a pull request. The content pages, such as the company page, the FAQ and the legal
+pages, are Markdown files in both languages, with icons, pictures and an optional map of their own
+places; an apartment can have pages of its own, such as how to get there, linked from its "Good to
+know" or reached by a QR code in the apartment. The header, the footer and the demo notice come from
+a deployment's [content folder](docs/content.md) too. Every page tells search engines and link
+previews what it is, with its description and its picture; the home page and the apartments' pages
+also name the business and its address, and the site lists its pages in a sitemap. A site of its own
+is deployed from a release, also beside another one on the same machine and closed with a password
+while it is under test. The demo is live at <https://beds24.vikkoch.com/> and follows `main`. This
+repository carries a fictional demo only: _Firn & Farn_, an invented business in Saalbach in
+Austria, in German and English. Its Beds24 is a [simulator](sim/README.md).
 
 ## Documents
 
 - [docs/brief.md](docs/brief.md): goals, non-goals, and every decision with its reason.
+- [docs/adr/](docs/adr/README.md): the decisions that weighed real alternatives, each with its
+  options, grouped by product, stack and process.
+- [DESIGN.md](DESIGN.md): the design language as built, and the demo's theme.
 - [docs/site-map.md](docs/site-map.md): the pages and their addresses, the header and footer, and
   the sections of the home page.
 - [docs/content.md](docs/content.md): a site's content folder: wording, languages, theme, map.
@@ -44,7 +49,8 @@ in Saalbach in Austria, in German and English. Its Beds24 is a [simulator](sim/R
   new accounts to a test booking, and every Beds24 setting the site reads, requires or ignores.
 - [docs/stripe-review.md](docs/stripe-review.md): what Stripe's review of a site asks for, and how
   the demo meets it.
-- [CLAUDE.md](CLAUDE.md): the instructions the coding agent works under.
+- [CLAUDE.md](CLAUDE.md): the instructions the coding agent works under, and [AGENTS.md](AGENTS.md)
+  the reviewer agent's guidelines.
 
 ## Running it
 
