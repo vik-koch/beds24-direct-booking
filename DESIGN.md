@@ -328,24 +328,15 @@ downwards, so it reads as lying on the page rather than floating.
   focus, and in brick red in an error; the focus ring still shows only for the keyboard. WCAG 1.4.11
   asks for a 3:1 edge only where nothing else shows that a control is there: an empty field and a
   tick box need one, a control with a label, a value or an icon does not. Two variants: the **pill**
-  (999px corners, 34 px, an edge all round) for the booking panel's guest counts and ages, on its
-  white card; and the **field** (44 px, a white rectangle on the ground with a line below it) for
-  the booking step's text, e-mail, phone, select, date, time and text area; the text area is two
-  lines high at first and grows with its text. The tick box is a 1.5rem square with straight corners
-  and an edge all round. The home page's guest pills are white on the ground without an edge, their
-  label, count and chevron marking them.
+  (999px corners, 34 px, an edge all round) on a white card, as the booking panel's guest counts;
+  and the **field** (44 px, a white rectangle on the ground with a line below it) for the booking
+  step's inputs, the text area growing with its text. The tick box is a 1.5rem square with straight
+  corners and an edge all round.
 - **Icons** come from one set with round line ends, at 1.375rem beside text: Lucide, the set
-  spartan/ui's components use, at its stroke width of 2. Beside text (facts, features, rooms,
-  amenities, hints) they are in soft ink, so the prose has less black; in a control they take its
-  colour. Their colour is set through `--ng-icon__color`: ng-icons colours its own element outside
-  the site's CSS layers, so a plain `color` on it does nothing. An icon beside text, before or after
-  it, stands on the first line with its centre at half the cap height above the baseline, the
-  capitals' middle, at every size: centred on the line box it sits low, as the line keeps room below
-  the baseline for letters such as "p", and a share that grows with the icon's size looked high
-  (#330). It moves by whole pixels, up to half a pixel off that middle: a fraction of a pixel blurs
-  its lines, and sharpness comes first. A row taller than its line keeps the line in its middle; an
-  icon standing alone is centred in its box. A button's icon is centred on the button instead: its
-  text may wrap, and an arrow between the lines reads better than one beside the first.
+  spartan/ui's components use, at its stroke width of 2. Beside text they are in soft ink, so the
+  prose has less black; in a control they take its colour, set through `--ng-icon__color`. An icon
+  beside text stands on its first line, centred on the capitals' middle and moved by whole pixels
+  only (`src/styles.css` says why); a button's icon is centred on the button.
 
 ## Components
 
@@ -363,18 +354,12 @@ downwards, so it reads as lying on the page rather than floating.
 - **Primary:** accent fill, white text at weight 500.
 - **Hover / Focus:** a soft shadow in the accent on hover (underlined instead where the button
   stands on the accent, as in the booking bar); a 2px accent outline, 3px away, on keyboard focus,
-  following the control's shape; a 34 px pill keeps the same ring, 2px to 3px away. A text link (a
-  text button) is 44 px tall to be touched but only a line of text to see, so its ring lies inside,
-  as tall as a 34 px pill (`--focus-offset-text`). Every tab stop shows it, on the control or on
-  what it draws for a hidden input; an e2e test walks the home page's tab stops and checks each.
-- **Text button:** a sentence in the accent with an arrow, underlined on hover. Its focus ring is a
-  pill round the label with air at its sides (0.875rem), as tall as a small control; the label stays
-  in line with the column and the ring may reach past it; below 22.5rem the label is at label size,
-  so it keeps one line. Used above the list to reach the other season ("Nächste Saison: Sommer 2027
-  →"). Centred 0.5rem below a card's wide button, without an arrow, for the way aside from it: the
-  booking panel's "Clear the chosen week", for a chosen week booked since, and the booking step's
-  "Back to Lärche", the step's only way back to its apartment, which follows the text where there is
-  no summary. An apartment's page has none: the header's Apartments menu leads to the others.
+  following the control's shape. A text button is 44 px tall to be touched but a line of text to
+  see, so its ring lies inside, as tall as a 34 px pill (`--focus-offset-text`). Every tab stop
+  shows the ring, on the control or on what it draws for a hidden input.
+- **Text button:** a sentence in the accent, underlined on hover, with an arrow where it leads on,
+  such as above the list to the other season ("Nächste Saison: Sommer 2027 →"). Centred below a
+  card's wide button, without an arrow, it is the way aside from it, such as "Back to Lärche".
 
 ### Cards / Containers
 
