@@ -244,11 +244,11 @@ test('a question eases open and closed in every engine, and without JavaScript, 
       const summary = details.querySelector('summary')!;
       summary.click();
       const animations = document.getAnimations();
-      for (const animation of animations) {
-        animation.pause();
-        animation.currentTime = 100;
-      }
+      animations.forEach((animation) => animation.pause());
+      const overflow = getComputedStyle(details).overflow;
+      animations.forEach((animation) => (animation.currentTime = 100));
       const held = {
+        overflow,
         height: details.getBoundingClientRect().height,
         arrow: parseFloat(getComputedStyle(summary, '::after').rotate),
       };
@@ -273,6 +273,8 @@ test('a question eases open and closed in every engine, and without JavaScript, 
     expect(held.arrow).toBeGreaterThan(0);
     expect(held.arrow).toBeLessThan(180);
     if (css) continue;
+    // Clipped from the first frame, or the answer paints over the next questions.
+    expect(held.overflow).toBe('clip');
     expect(held.height).toBeGreaterThan(closed + 1);
     expect(held.height).toBeLessThan(open - 1);
   }

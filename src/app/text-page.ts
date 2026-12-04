@@ -117,7 +117,7 @@ export class TextPage {
           const to = close ? closed : details.getBoundingClientRect().height;
           details.toggleAttribute('data-closing', close);
           const animation = details.animate(
-            { height: [`${from}px`, `${to}px`], overflow: 'clip' },
+            { height: [`${from}px`, `${to}px`], overflow: ['clip', 'clip'] },
             { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
           );
           animation.onfinish = () => {
