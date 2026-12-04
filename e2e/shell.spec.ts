@@ -65,12 +65,13 @@ test(
 );
 
 test(
-  'a page answers only GET and HEAD, without naming the server framework',
+  'a page renders only for GET and HEAD, without naming the server framework',
   { tag: '@any-engine' },
   async ({ request }) => {
     const page = await request.get('/en');
     expect(page.status()).toBe(200);
     expect(page.headers()['x-powered-by']).toBeUndefined();
+    expect((await request.head('/en')).status()).toBe(200);
     for (const method of ['TRACE', 'PUT', 'DELETE'])
       expect((await request.fetch('/en', { method })).status()).toBe(404);
     expect((await request.fetch('/pictures/icon-winter.svg', { method: 'TRACE' })).status()).toBe(
