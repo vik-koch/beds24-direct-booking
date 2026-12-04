@@ -36,6 +36,8 @@ const field = z.strictObject({ label: text, missing: text });
 const formed = field.extend({ invalid: text });
 // A page of one message: its heading and its text.
 const message = z.strictObject({ title: text, text });
+// A paid booking's message, whose text may also be a list of paragraphs.
+const paidMessage = z.strictObject({ title: text, text: z.union([text, z.array(text).min(1)]) });
 
 // What a search result and a link's preview say of a page.
 const description = text.refine((value) => letters(value) <= 160, 'at most 160 characters');
@@ -626,8 +628,8 @@ export const textsSchema = z.strictObject({
   confirmation: z.strictObject({
     title: text,
     path: segment,
-    confirmed: message,
-    pending: message,
+    confirmed: paidMessage,
+    pending: paidMessage,
     unknown: message,
     unreachable: message,
     paid: text,

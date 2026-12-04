@@ -322,7 +322,7 @@
       "payment": "Kartenzahlung"
     },
     "terms": {
-      "text": "Mit der Buchung akzeptieren Sie die {link}.",
+      "text": "Mit der Buchung akzeptieren Sie die {link}. Bezahlt wird danach auf der Zahlungsseite von Stripe.",
       "link": {
         "text": "Mietbedingungen",
         "href": "/de/agb"
@@ -335,7 +335,10 @@
     "path": "buchungsbestaetigung",
     "confirmed": {
       "title": "Ihre Buchung ist bestätigt",
-      "text": "Vielen Dank. Ihre Zahlung ist angekommen, und die Woche gehört Ihnen. Auf einer echten Website wäre die Buchungsbestätigung jetzt per E-Mail unterwegs; diese Demo verschickt keine, ihre Buchung ist simuliert."
+      "text": [
+        "Vielen Dank. Ihre Zahlung ist angekommen, und die Woche gehört Ihnen.",
+        "Auf einer echten Website wäre die Buchungsbestätigung jetzt per E-Mail unterwegs; diese Demo verschickt keine, ihre Buchung ist simuliert."
+      ]
     },
     "pending": {
       "title": "Ihre Zahlung ist angekommen",

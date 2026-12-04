@@ -10,6 +10,9 @@ const button = (page: Page) => page.locator('.other-season');
 const season = (page: Page) => page.locator('html').getAttribute('data-season');
 const settled = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+// On a phone the shown apartment's header, and its button to the one before (-1) or after (1).
+const header = (page: Page) => page.locator('.weeks-columns > :not(:first-child, .elsewhere)');
+const turn = (page: Page, step: -1 | 1) => header(page).locator(`[data-step="${step}"]`);
 
 // The season's rows of the first two weeks shown, which leave out the weeks booked in every
 // apartment before them.
@@ -330,60 +333,38 @@ test('a week chosen in a wide window stays shown when it narrows', async ({ page
   await page.keyboard.press('Enter');
   await expect(week).toHaveAttribute('aria-selected', 'true');
   await page.setViewportSize({ width: 375, height: 800 });
-  await expect(page.locator('.room-tabs input').nth(1)).toBeChecked();
+  await expect(header(page)).toContainText('Lärche');
   await expect(week).toBeVisible();
   await page.getByRole('button', { name: 'Clear the chosen week' }).click();
   await expect(week).toBeFocused();
   await expect(week).toHaveAttribute('aria-selected', 'false');
 });
 
-// The tabs per row, top to bottom, and whether any two lie over each other. Every tab must be
-// seen: hidden ones would all stand in one row.
-const tabRows = (page: Page) =>
-  page.locator('.room-tabs').evaluate((tabs) => {
-    const boxes = [...tabs.querySelectorAll('label span')].map((tab) =>
-      tab.getBoundingClientRect(),
-    );
-    const tops = [...new Set(boxes.map((box) => Math.round(box.top)))];
-    return {
-      rows: tops.map((top) => boxes.filter((box) => Math.round(box.top) === top).length),
-      seen: boxes.every((box) => box.width > 0 && box.height > 0),
-      overlap: boxes.some((a, i) =>
-        boxes.some(
-          (b, j) =>
-            i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
-        ),
-      ),
-    };
-  });
-const fine = (rows: number[]) => ({ rows, seen: true, overlap: false });
-
-test('four apartments with long names stand two by two on a phone and fit the card on a desktop', async ({
+test('four apartments with long names fit the header on a phone and the card on a desktop', async ({
   page,
 }) => {
   for (const path of ['/it', '/nl']) {
     await page.goto(`http://localhost:4002${path}`);
-    // At 700 px three of these tabs would fit in a row.
-    for (const width of [320, 375, 414, 600, 700]) {
+    await expect(page.locator('html')).toHaveAttribute('data-started', '');
+    // On a phone the shown name stands between its buttons, inside the card.
+    for (const width of [320, 375, 600]) {
       await page.setViewportSize({ width, height: 800 });
       const place = `${path} at ${width}`;
-      expect(await tabRows(page), place).toEqual(fine([2, 2]));
+      for (let i = 0; i < 4; i++) {
+        const [before, name, after] = await Promise.all(
+          ['[data-step="-1"]', '.weeks-name', '[data-step="1"]'].map((part) =>
+            header(page).locator(part).boundingBox(),
+          ),
+        );
+        expect(before!.x + before!.width, place).toBeLessThanOrEqual(name!.x);
+        expect(name!.x + name!.width, place).toBeLessThanOrEqual(after!.x);
+        await turn(page, 1).click();
+      }
       expect(
         await page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth),
         place,
       ).toBe(0);
     }
-    // Three of these names stand two and one, the third as wide as the others.
-    await page.setViewportSize({ width: 375, height: 800 });
-    await page
-      .locator('.room-tabs label')
-      .last()
-      .evaluate((tab) => tab.remove());
-    expect(await tabRows(page), path).toEqual(fine([2, 1]));
-    const widths = await page
-      .locator('.room-tabs span')
-      .evaluateAll((tabs) => tabs.map((tab) => Math.round(tab.getBoundingClientRect().width)));
-    expect(new Set(widths).size, path).toBe(1);
     // From 48rem every apartment has its column, all of it in the card, and the names wrap
     // with room between them.
     for (const width of [768, 895, 896, 1280]) {
@@ -393,6 +374,7 @@ test('four apartments with long names stand two by two on a phone and fit the ca
         await page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth),
         place,
       ).toBe(0);
+      await expect(page.locator('.turn:visible')).toHaveCount(0);
       const sheet = page.locator('.sheet').first();
       expect(await sheet.evaluate((card) => card.scrollWidth - card.clientWidth), place).toBe(0);
       const names = await page.locator('.weeks-name').evaluateAll((spans) =>
@@ -408,23 +390,28 @@ test('four apartments with long names stand two by two on a phone and fit the ca
   }
 });
 
-test('three short names share one row on the narrowest phone, four stand in one where they fit', async ({
+test('on a phone the header’s buttons name the apartments beside and go round them', async ({
   page,
 }) => {
-  for (const path of ['/de', '/en']) {
-    await page.goto(path);
-    await phoneWidth(page, 320, 800);
-    await expect.poll(() => tabRows(page), { message: path }).toEqual(fine([3]));
+  await phoneWidth(page, 320, 800);
+  await page.goto('/en');
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  await expect(header(page).locator('.weeks-name')).toHaveText('Zirbe');
+  await expect(turn(page, -1)).toHaveAccessibleName('Apartment Ahorn');
+  await expect(turn(page, 1)).toHaveAccessibleName('Apartment Lärche');
+  for (const name of ['Lärche', 'Ahorn', 'Zirbe']) {
+    await turn(page, 1).click();
+    await expect(header(page).locator('.weeks-name')).toHaveText(name);
   }
-  // A fourth short name, as a fourth apartment would add it.
-  await page.locator('.room-tabs').evaluate((tabs) => {
-    const tab = tabs.querySelector('label')!.cloneNode(true) as HTMLElement;
-    tab.querySelector('span')!.textContent = 'Fichte';
-    tabs.append(tab);
-  });
-  expect(await tabRows(page)).toEqual(fine([2, 2]));
-  await page.setViewportSize({ width: 500, height: 800 });
-  expect(await tabRows(page)).toEqual(fine([4]));
+  await turn(page, -1).click();
+  await expect(header(page).locator('.weeks-name')).toHaveText('Ahorn');
+  // Without the application every apartment is listed, and no button shows.
+  const page2 = await page.context().browser()!.newPage({ javaScriptEnabled: false });
+  await phoneWidth(page2, 320, 800);
+  await page2.goto(page.url());
+  await expect(page2.locator('.weeks-name:visible')).toHaveCount(3);
+  await expect(page2.locator('.turn:visible')).toHaveCount(0);
+  await page2.close();
 });
 
 test('on a phone the arrows stay in the shown apartment', async ({ page }) => {
@@ -438,8 +425,48 @@ test('on a phone the arrows stay in the shown apartment', async ({ page }) => {
   await expect.poll(at).toBe(`0-${first}`);
   await page.keyboard.press('ArrowDown');
   await expect.poll(at).toBe(`0-${second}`);
-  await page.locator('.room-tabs').getByText('Ahorn').click();
+  await turn(page, -1).click();
   await expect(page.locator('.weeks-grid [tabindex="0"]')).toHaveAttribute('data-pick', /^2-/);
+});
+
+test('on a phone a turn during a season’s slide, or a slide during a turn, ends neither', async ({
+  page,
+}) => {
+  await page.goto('/en');
+  await phoneWidth(page, 375, 800);
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  // Pressed in the page, as Playwright's click waits for the moving list to stand still: the
+  // second press as soon as the first move has begun, and both read two frames later, while
+  // the season's rows leave and the apartment's cells fade.
+  const leaving = '.weeks-bodies > [data-leaving]';
+  const fading = '.weeks-grid [data-fading]';
+  const press = (first: string, begun: string, then: string) =>
+    page.evaluate(
+      async ([first, begun, then, leaving, fading]) => {
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        document.querySelector<HTMLElement>(first)!.click();
+        while (!document.querySelector(begun)) await frame();
+        document.querySelector<HTMLElement>(then)!.click();
+        await frame();
+        await frame();
+        return {
+          leaving: document.querySelectorAll(leaving).length,
+          fading: document.querySelectorAll(fading).length > 0,
+        };
+      },
+      [first, begun, then, leaving, fading],
+    );
+  const turnButton = '.weeks-columns > :not(.elsewhere) [data-step="1"]';
+  for (const [first, begun, then] of [
+    ['.other-season', leaving, turnButton],
+    [turnButton, fading, '.other-season'],
+  ]) {
+    expect(await press(first, begun, then), `${first} then ${then}`).toEqual({
+      leaving: 1,
+      fading: true,
+    });
+    await settled(page);
+  }
 });
 
 test('the season button goes both ways, shares the season with the header and keeps the focus', async ({
@@ -456,8 +483,9 @@ test('the season button goes both ways, shares the season with the header and ke
   await toOtherSeason(page);
   await expect(button(page)).toBeFocused();
   await expect(button(page)).toHaveAccessibleName(/^Current season: /);
-  // The heading and the button keep their size, so the card does not move.
-  expect(await card()).toBe(top);
+  // The heading and the button keep their size, so the card does not move (Firefox may read
+  // the same place through a 32-bit float).
+  expect(await card()).toBeCloseTo(top, 2);
   await expect.poll(heading).not.toBe(first);
   await expect(
     page.getByRole('radio', { name: start === 'winter' ? 'Summer' : 'Winter' }),
@@ -472,6 +500,44 @@ test('the season button goes both ways, shares the season with the header and ke
     .locator(`.season-switch label[data-for=${start === 'winter' ? 'summer' : 'winter'}]`)
     .click();
   await expect(button(page)).toHaveAccessibleName(/^Current season: /);
+});
+
+test('the season button stands above the guests on a phone, at their first line’s end from 48rem', async ({
+  page,
+}) => {
+  await page.goto('/en');
+  await phoneWidth(page, 375, 800);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector('.other-season')!.getBoundingClientRect().bottom <
+          document.querySelector('.guest-bar')!.getBoundingClientRect().top,
+      ),
+    )
+    .toBe(true);
+
+  // Four children's ages wrap the guests onto a second line.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.locator('#children').click();
+  await page.getByRole('option', { name: '4', exact: true }).click();
+  await expect(page.locator('.guest-bar .age')).toHaveCount(4);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const [season, adults, head] = ['.other-season', '.guest-bar .count', '.weeks-head'].map(
+          box,
+        );
+        const ages = box('.guest-bar .age:last-child');
+        return {
+          level: season.top === adults.top && season.height === adults.height,
+          wrapped: ages.top > adults.bottom,
+          atEnd: season.right > head.right - 1,
+        };
+      }),
+    )
+    .toEqual({ level: true, wrapped: true, atEnd: true });
 });
 
 test('the next season slides in from the right, and back from the left', async ({ page }) => {
@@ -603,28 +669,29 @@ test('with reduced motion the season changes at once', async ({ page }) => {
   await expect(page.locator('[data-leaving]')).toHaveCount(0);
 });
 
-test('on a phone the tabs choose one apartment and clear the chosen week', async ({ page }) => {
+test('on a phone the header’s buttons choose one apartment and clear the chosen week', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/en');
   await toOtherSeason(page);
-  // The chosen apartment's name and facts take the header row.
-  const header = page.locator('.weeks-columns > :not(:first-child):visible');
-  await expect(header).toHaveCount(1);
-  await expect(header).toContainText('Zirbe');
-  await panel(page).locator('.stay:visible .price').first().click();
+  // The shown apartment's name and facts take the header row.
+  await expect(header(page)).toHaveCount(1);
+  await expect(header(page)).toContainText('Zirbe');
+  await panel(page).locator('.stay:not(.elsewhere) .price').first().click();
   await expect(page.locator('.pick')).toBeVisible();
-  await page.locator('.room-tabs').getByText('Ahorn').click();
-  await expect(header).toContainText('Ahorn');
+  await turn(page, -1).click();
+  await expect(header(page)).toContainText('Ahorn');
   await expect(page.locator('.pick')).toHaveCount(0);
   await expect
     .poll(() => page.locator('html').evaluate((html) => html.scrollWidth - html.offsetWidth))
     .toBe(0);
 });
 
-// The grid focuses its active cell again when a tab hides it, which scrolled to the new
-// apartment's week. Pressed by coordinates: a locator's click would scroll by itself. Lärche has
-// free weeks in both seasons; Zirbe is booked out in winter.
-test('a tab keeps the page in place and the focus on itself, also after a chosen week', async ({
+// The grid focuses its active cell again when the header's button hides it, which scrolled to
+// the new apartment's week. Pressed by coordinates: a locator's click would scroll by itself.
+// Lärche has free weeks in both seasons; Zirbe is booked out in winter.
+test('an apartment’s button keeps the page in place and the focus on itself, also after a chosen week', async ({
   page,
 }, { project }) => {
   await page.setViewportSize({ width: 375, height: 800 });
@@ -635,31 +702,29 @@ test('a tab keeps the page in place and the focus on itself, also after a chosen
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     await (project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   };
-  const tabs = page.locator('.room-tabs');
-  const header = page.locator('.weeks-columns > :not(:first-child):visible');
-  // The list's last free week chosen and cleared, the tabs in view, then the switch.
-  const switches = async (to: string, by: () => Promise<void>) => {
-    const price = panel(page).locator('.stay:visible .price').last();
+  // The list's last free week chosen and cleared, the header in view, then the switch.
+  const switches = async (to: string, step: -1 | 1, by: () => Promise<void>) => {
+    const price = panel(page).locator('.stay:not(.elsewhere) .price').last();
     await price.scrollIntoViewIfNeeded();
     await press(price);
     await expect(page.locator('.pick')).toBeVisible();
     await press(price);
     await expect(page.locator('.pick')).toHaveCount(0);
-    await tabs.evaluate((element) =>
+    await header(page).evaluate((element) =>
       scrollBy({ top: element.getBoundingClientRect().top - 200, behavior: 'instant' }),
     );
     const before = await page.evaluate(() => scrollY);
     await by();
-    await expect(header).toContainText(to);
-    await expect(tabs.getByRole('radio', { name: to })).toBeFocused();
+    await expect(header(page)).toContainText(to);
+    await expect(turn(page, step)).toBeFocused();
     expect(await page.evaluate(() => scrollY)).toBe(before);
   };
-  await press(tabs.getByText('Lärche'));
-  await expect(header).toContainText('Lärche');
-  await switches('Ahorn', () => press(tabs.getByText('Ahorn')));
-  await switches('Lärche', async () => {
-    await tabs.getByRole('radio', { name: 'Ahorn' }).focus();
-    await page.keyboard.press('ArrowLeft');
+  await press(turn(page, 1));
+  await expect(header(page)).toContainText('Lärche');
+  await switches('Ahorn', 1, () => press(turn(page, 1)));
+  await switches('Lärche', -1, async () => {
+    await turn(page, -1).focus();
+    await page.keyboard.press('Enter');
   });
 });
 

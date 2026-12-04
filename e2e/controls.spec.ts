@@ -1,15 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { phoneWidth } from './phone';
 
-// Every control with an edge at rest: the booking panel's guest pills, the apartment tabs and the
-// booking step's tick boxes all round, its fields below them. The home page's guest pills have
+// Every control with an edge at rest: the booking panel's guest pills and the booking step's tick
+// boxes all round, its fields below them. The home page's guest pills have
 // none: their label, count and chevron mark them. Per control, the weakest of those sides against
 // what it stands on, which WCAG 1.4.11 asks to be 3:1; a side not painted counts as 0.
 const edges = (page: Page) =>
   page
-    .locator(
-      '.count:not(.guest-bar .count), .room-tabs span, .spartan-input, .spartan-textarea, .spartan-checkbox',
-    )
+    .locator('.count:not(.guest-bar .count), .spartan-input, .spartan-textarea, .spartan-checkbox')
     .evaluateAll((controls) => {
       const luminance = (color: string) => {
         const [r, g, b] = color
@@ -80,8 +78,8 @@ test('every control’s edge reaches 3:1 against what it stands on, in both seas
           await phoneWidth(page, width, 800);
           const found = await edges(page);
           const place = `${path} in ${season} at ${width}`;
-          // From 48rem the home page has no tabs, so no control with an edge.
-          if (path !== home || width < 768) expect(found.length, place).toBeGreaterThan(0);
+          // The home page has no control with an edge.
+          if (path !== home) expect(found.length, place).toBeGreaterThan(0);
           for (const edge of found) {
             expect(edge.contrast, `${place}: ${edge.control}`).toBeGreaterThanOrEqual(3);
           }

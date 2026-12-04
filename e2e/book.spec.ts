@@ -54,8 +54,8 @@ const firn = {
     'First name',
     'Surname',
     'E-mail address',
-    'Phone number',
     'Country',
+    'Phone number',
     'Arrival time (optional)',
     'Message to your hosts (optional)',
   ],
@@ -63,8 +63,8 @@ const firn = {
     'Vorname',
     'Nachname',
     'E-Mail-Adresse',
-    'Telefonnummer',
     'Land',
+    'Telefonnummer',
     'Ankunftszeit (optional)',
     'Nachricht an die Gastgeber (optional)',
   ],
@@ -143,8 +143,8 @@ test("each field is asked as Beds24's question and the browser may fill it in", 
     'First name',
     'Surname',
     'E-mail address',
-    'Phone number',
     'Country',
+    'Phone number',
     'Arriving by',
     'Pillows (optional)',
     'Ski school from (optional)',
@@ -193,23 +193,23 @@ test("each field is asked as Beds24's question and the browser may fill it in", 
     'TEXTAREA',
   );
 
-  // From 40rem a pair shares a row, as does a short field with the tick box after it, and a short
-  // field alone takes half of one; on a phone each takes its own.
+  // From 40rem short fields take half a row, two to a row in Beds24's order, and the others a
+  // whole one; on a phone each takes its own.
   const wide = page.viewportSize()!.width >= 640;
   const top = async (name: string) => (await field(page, name).boundingBox())!.y;
   const row = async (one: string, other: string) =>
     expect(Math.abs((await top(one)) - (await top(other))) < 1).toBe(wide);
   await row('First name', 'Surname');
-  await row('E-mail address', 'Phone number');
-  const time = (await field(page, 'Arrival time (optional)').boundingBox())!;
+  await row('Country', 'Phone number');
+  await row('Ski school from (optional)', 'Arrival time (optional)');
+  const form = (await page.locator('.answers').boundingBox())!;
+  const width = async (name: string) => (await field(page, name).boundingBox())!.width;
+  expect((await width('Arrival time (optional)')) < form.width / 2).toBe(wide);
+  expect(await width('E-mail address')).toBeGreaterThan(form.width * 0.9);
   const cot = (await page
     .getByRole('checkbox', { name: 'Cot for a baby (optional)' })
     .boundingBox())!;
-  expect(Math.abs(time.y + time.height / 2 - (cot.y + cot.height / 2)) < 4).toBe(wide);
-  expect(cot.x > time.x + time.width).toBe(wide);
-  const form = (await page.locator('.answers').boundingBox())!;
-  expect(time.width < form.width / 2).toBe(wide);
-  expect(await top('Ski school from (optional)')).toBeLessThan(time.y - 1);
+  expect(cot.y).toBeGreaterThan(await top('Arrival time (optional)'));
 });
 
 test('the form names each error and its fix once the button is pressed, then as the guest types', async ({
@@ -235,8 +235,8 @@ test('the form names each error and its fix once the button is pressed, then as 
     'Enter your first name.',
     'Enter your surname.',
     'Enter an e-mail address such as name@example.com.',
-    'Enter your phone number.',
     'Choose your country.',
+    'Enter your phone number.',
     'Choose an answer to “Arriving by”.',
     'Tick “I have read the house rules” to book.',
   ]);
@@ -250,7 +250,7 @@ test('the form names each error and its fix once the button is pressed, then as 
   // chosen.
   const phone = 'Enter a full phone number, with its country code, such as +44 7400 123456.';
   await field(page, 'Phone number').fill('06 12 34 56 78');
-  await expect(errors.nth(3)).toHaveText(phone);
+  await expect(errors.nth(4)).toHaveText(phone);
   await field(page, 'Country').selectOption('FR');
   await expect(errors).toHaveCount(5);
   await field(page, 'Surname').fill('Lovelace 2');
@@ -279,13 +279,15 @@ test('the form names each error and its fix once the button is pressed, then as 
 test('the form is filled in and sent by keyboard', async ({ page }) => {
   await stepOf(page, '/en/apartments/ahorn');
   await field(page, 'First name').focus();
-  for (const text of ['Ada', 'Lovelace', 'ada@example.com', '+44 20 7946 0000']) {
+  for (const text of ['Ada', 'Lovelace', 'ada@example.com']) {
     await page.keyboard.type(text);
     await page.keyboard.press('Tab');
   }
   // The country by its first letters, as a dropdown takes them.
   await page.keyboard.type('Austria');
   await expect(field(page, 'Country')).toHaveValue('AT');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('+44 20 7946 0000');
   await page.keyboard.press('Tab');
   await expect(field(page, 'Arriving by')).toBeFocused();
   await page.keyboard.type('Train');
@@ -502,7 +504,6 @@ test('a page of one message centres its heading under an icon hidden from screen
       await expect(page.locator('main h1')).toHaveText(heading);
       const icon = page.locator('main .message-icon');
       await expect(icon.locator('ng-icon')).toHaveAttribute('aria-hidden', 'true');
-      await expect(icon).not.toHaveAttribute('data-paid');
       // The icon's and the heading's lines stand on the page's middle; nothing scrolls sideways.
       const offsets = await page.evaluate(() => {
         const range = document.createRange();
@@ -864,7 +865,21 @@ for (const [lang, path, heading, guests, paid] of [
       await page.waitForURL(/\?session=/);
       expect(new URL(page.url()).searchParams.get('session')).toBe(id);
       await expect(page.locator('main h1')).toHaveText(heading);
-      await expect(page.locator('main .message-icon')).toHaveAttribute('data-paid', '');
+      // Laid out as the booking step: the title where every page has it, from 64rem the card
+      // beside the text, below it the text, the card and the way home in that order.
+      await expect(page.locator('main .message-icon')).toHaveCount(0);
+      const layout = () =>
+        page.evaluate(() => {
+          const box = (selector: string) =>
+            document.querySelector(`main ${selector}`)!.getBoundingClientRect();
+          const [title, text, card, home] = ['h1', '.paid-text', '.summary', '.paid-ways'].map(box);
+          return matchMedia('(min-width: 64rem)').matches
+            ? Math.round(card.top - title.bottom) === 20
+            : text.bottom <= card.top && card.bottom <= home.top;
+        });
+      await expect.poll(layout).toBe(true);
+      // The demo's text in two paragraphs.
+      await expect(page.locator('main .paid-text p')).toHaveCount(2);
       const card = page.locator('main .summary');
       await expect(card.locator('h2')).toHaveText('Lärche');
       await expect(card.locator('.guests dd')).toHaveText(guests);
@@ -1079,7 +1094,9 @@ test('a payment Beds24 cannot take yet is said, and recorded once Beds24 answers
     const answer = await page.goto(`http://localhost:4001/en/booking-confirmation?session=${id}`);
     expect(answer?.status()).toBe(200);
     await expect(page.locator('main h1')).toHaveText('Your payment has arrived');
-    await expect(page.locator('main .message-icon')).toHaveAttribute('data-paid', '');
+    // A text of one paragraph, as the demo's pending one is.
+    await expect(page.locator('main .paid-text p')).toHaveCount(1);
+    await expect(page.locator('main .message-icon')).toHaveCount(0);
     // On a phone the card runs from one edge of the screen to the other.
     expect(
       await page.locator('main .summary').evaluate((card) => {

@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBedDouble, lucideRuler, lucideSparkles } from '@ng-icons/lucide';
+import { lucideBedDouble, lucideSparkles, lucideSquareDimensions } from '@ng-icons/lucide';
 import type { Listing } from '../beds24/client';
 import site from '../content/generated/site';
 import { placesOf, srcset } from '../content/names';
@@ -15,7 +15,7 @@ import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
 @Component({
   selector: 'app-summary',
   imports: [NgIcon, Files],
-  providers: [provideIcons({ lucideBedDouble, lucideRuler, lucideSparkles })],
+  providers: [provideIcons({ lucideBedDouble, lucideSparkles, lucideSquareDimensions })],
   host: { class: 'summary' },
   template: `
     <div class="summary-picture">
@@ -25,7 +25,7 @@ import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
           class="season-picture"
           [attr.data-for]="shown.season"
           [appFiles]="{
-            sizes: '(min-width: 64rem) 20rem, 100vw',
+            sizes: '(min-width: 64rem) 20rem, (min-width: 40rem) 50vw, 100vw',
             srcset: srcset(picture),
             src: picture.sources[0].url,
           }"
@@ -44,47 +44,51 @@ import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
       }
     </div>
     <div class="summary-text">
-      <h2>{{ apartment().name }}</h2>
-      @if (listing(); as listing) {
-        <ul class="facts">
-          @if (listing.bedrooms) {
+      <div class="summary-stay">
+        <h2>{{ apartment().name }}</h2>
+        @if (listing(); as listing) {
+          <ul class="facts">
+            @if (listing.bedrooms) {
+              <li>
+                <ng-icon name="lucideBedDouble" aria-hidden="true" />{{
+                  count(texts.apartment.bedrooms, listing.bedrooms)
+                }}
+              </li>
+            }
             <li>
-              <ng-icon name="lucideBedDouble" aria-hidden="true" />{{
-                count(texts.apartment.bedrooms, listing.bedrooms)
+              <ng-icon name="lucideSquareDimensions" aria-hidden="true" />{{
+                fill(texts.weeks.size.shown, { size: listing.size })
               }}
             </li>
+          </ul>
+        }
+        <dl class="dates card-part">
+          @for (end of ends(); track end.label) {
+            <div>
+              <dt>{{ end.label }}</dt>
+              <dd>{{ end.day }}</dd>
+              @if (end.time) {
+                <dd class="time">{{ end.time }}</dd>
+              }
+            </div>
           }
-          <li>
-            <ng-icon name="lucideRuler" aria-hidden="true" />{{
-              fill(texts.weeks.size.shown, { size: listing.size })
-            }}
-          </li>
-        </ul>
-      }
-      <dl class="dates card-part">
-        @for (end of ends(); track end.label) {
-          <div>
-            <dt>{{ end.label }}</dt>
-            <dd>{{ end.day }}</dd>
-            @if (end.time) {
-              <dd class="time">{{ end.time }}</dd>
-            }
+          <div class="guests">
+            <dt>{{ texts.panel.guests }}</dt>
+            <dd>{{ guests() }}</dd>
           </div>
-        }
-        <div class="guests">
-          <dt>{{ texts.panel.guests }}</dt>
-          <dd>{{ guests() }}</dd>
-        </div>
-      </dl>
-      <dl class="total card-part">
-        @for (line of lines(); track line.label; let last = $last) {
-          <div [class.sum]="last">
-            <dt>{{ line.label }}</dt>
-            <dd>{{ money(line.amount) }}</dd>
-          </div>
-        }
-      </dl>
-      <ng-content />
+        </dl>
+      </div>
+      <div class="summary-pay">
+        <dl class="total card-part">
+          @for (line of lines(); track line.label; let last = $last) {
+            <div [class.sum]="last">
+              <dt>{{ line.label }}</dt>
+              <dd>{{ money(line.amount) }}</dd>
+            </div>
+          }
+        </dl>
+        <ng-content />
+      </div>
     </div>
   `,
   styles: `
@@ -128,6 +132,37 @@ import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
 
           dd {
             font-weight: var(--font-weight-normal);
+          }
+        }
+      }
+
+      /* Where the card spans a tablet's page: the picture and the stay on the left, the amounts
+         and the way on on the right, the button at the card's foot, as the booking panel has. */
+      @media (40rem <= width < 64rem) {
+        :host {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .summary-text {
+          display: contents;
+        }
+
+        .summary-stay,
+        .summary-pay {
+          padding: 1.5rem var(--inset);
+        }
+
+        .summary-pay {
+          display: flex;
+          flex-direction: column;
+          grid-area: 1 / 2 / span 2;
+
+          /* What the page adds below, such as the button, goes to the foot. */
+          > .total {
+            margin: 0 0 auto;
+            padding-top: 0;
+            border-top: 0;
           }
         }
       }

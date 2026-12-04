@@ -317,11 +317,11 @@ import { fill, LANGUAGE, TEXTS } from './texts';
         }
       }
 
-      /* The plan's cell: the whole plan on oak, so that the cell keeps its square. Not in the
-         strip, where the pill stands for it. */
+      /* The plan's cell: the whole plan on the line's colour, so that the cell keeps its square.
+         Not in the strip, where the pill stands for it. */
       .plan-tile {
         display: none;
-        background: var(--color-oak);
+        background: var(--color-line);
 
         img {
           padding: 0.5rem 0.5rem 3rem;

@@ -152,6 +152,10 @@ export interface BarLine {
           :focus-visible {
             outline-color: var(--color-accent);
           }
+
+          .bar-clear:hover {
+            background: var(--color-surface);
+          }
         }
 
         @media (max-width: 22.4375rem) {

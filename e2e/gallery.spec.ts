@@ -614,9 +614,9 @@ test('a floor plan takes the mosaic’s top right square; the strip and a lone p
     ).toBeLessThan(1);
   }
   await page.goto('/de/wohnungen/laerche');
-  // On oak, so that the square shows on the page's ground.
+  // On the line's colour, so that the square shows on the page's ground.
   await expect(page.locator('.plan-tile')).toHaveText('Grundriss');
-  await expect(page.locator('.plan-tile')).toHaveCSS('background-color', 'rgb(234, 223, 206)');
+  await expect(page.locator('.plan-tile')).toHaveCSS('background-color', 'rgb(233, 227, 219)');
   await expect(page.locator('.plan-pill')).toBeHidden();
   await page.goto('/de/wohnungen/ahorn');
   await expect(page.locator('.plan-tile, .plan-pill')).toHaveCount(0);

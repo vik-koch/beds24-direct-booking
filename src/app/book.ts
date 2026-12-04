@@ -42,16 +42,21 @@ import { heading } from './shell';
 import { Summary } from './summary';
 import { address, count, fill, isDay, LANGUAGE, TEXTS } from './texts';
 
-// A date and a time are short: each takes half a row.
+// A date's and a time's icon in their field.
 const pickerIcons: Record<string, string> = { date: 'lucideCalendar', time: 'lucideClock' };
 
-const pairs = [
-  ['firstName', 'lastName'],
-  ['email', 'phone'],
-  ['email', 'mobile'],
-  ['phone', 'mobile'],
-  ['postcode', 'city'],
-];
+// Fields whose answer is short, besides a date and a time.
+const short = new Set([
+  'firstName',
+  'lastName',
+  'phone',
+  'mobile',
+  'postcode',
+  'city',
+  'state',
+  'countryText',
+  'countrySelect',
+]);
 
 // The booking step: the stay from the address, checked against the apartment's weeks and limits,
 // and the form that asks what the property's booking questions in Beds24 ask (ADR 19).
@@ -101,7 +106,7 @@ const pairs = [
               @let error = field().errors()[0]?.message;
               @let kind = inputOf(question);
               @if (kind === 'checkbox') {
-                <div hlmField orientation="horizontal" [class.half]="halves.has(question.key)">
+                <div hlmField orientation="horizontal">
                   <!-- Its error is on the box, which brain's checkbox does not link itself. -->
                   <hlm-checkbox
                     [inputId]="id"
@@ -124,11 +129,7 @@ const pairs = [
                   <hlm-field-error [id]="id + '-error'">{{ error }}</hlm-field-error>
                 </div>
               } @else {
-                <div
-                  hlmField
-                  [class.half]="halves.has(question.key) || kind in pickerIcons"
-                  [class.pair]="pairs.includes(question.key)"
-                >
+                <div hlmField [class.half]="halves.has(question.key)">
                   <label hlmFieldLabel [for]="id"
                     >{{ label }}
                     @if (!question.required) {
@@ -226,32 +227,17 @@ const pairs = [
   },
   styles: `
     @layer components {
-      /* As on the apartment's page, the summary beside the form from 64rem, where it stays in view
-         if the screen is tall enough; below, it ends the form with its button. 1.25rem below the
-         title, so that it stands level with the apartment page's panel. */
-      .booking-step {
-        row-gap: 2.5rem;
-        margin-top: 1.25rem;
-
-        @media (min-width: 64rem) {
-          align-items: start;
-
-          .summary {
-            grid-column: 2;
-            grid-row: 1;
-          }
-
-          @media (min-height: 52rem) {
-            .summary {
-              position: sticky;
-              top: 5.5rem;
-            }
-          }
+      /* The summary stays in view beside the form if the screen is tall enough; below 64rem it
+         ends the form with its button. */
+      .booking-step .summary {
+        @media (min-width: 64rem) and (min-height: 52rem) {
+          position: sticky;
+          top: 5.5rem;
         }
       }
 
-      /* Two fields share a row where they are a pair, or short, from 40rem, where the form's column
-         is at least 29rem wide, also beside the summary. */
+      /* Half a row for a short field from 40rem, where the form's column is at least 29rem wide,
+         also beside the summary; a whole one after it starts the next row. */
       .answers {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -270,16 +256,6 @@ const pairs = [
 
           > .half {
             grid-column: auto;
-          }
-
-          > .pair {
-            grid-column-start: 1;
-          }
-
-          /* A tick box beside a field stands level with the field, below its label. */
-          > .half[orientation='horizontal'] {
-            align-self: start;
-            padding-top: calc(1lh + 0.375rem + (var(--size-control) - 1lh) / 2);
           }
         }
       }
@@ -315,21 +291,11 @@ export class Book {
   protected readonly limits = this.weeks?.capacities[this.slug];
   protected readonly questions: Question[] = this.route.data['questions'] ?? [];
   protected readonly listing: Listing | null = this.route.data['listing'];
-  // Fields that share a row when Beds24 asks them one after the other, the first starting it: a
-  // pair, or a short field and a tick box.
-  protected readonly pairs = this.questions.flatMap((question, index) => {
-    const next = this.questions[index + 1];
-    return next &&
-      (pairs.some(([a, b]) => question.key === a && next.key === b) ||
-        (inputOf(question) in pickerIcons && inputOf(next) === 'checkbox'))
-      ? [question.key]
-      : [];
-  });
+  // Fields that take half a row, two to a row in the order Beds24 asks them.
   protected readonly halves = new Set(
-    this.pairs.flatMap((key) => [
-      key,
-      this.questions[this.questions.findIndex((q) => q.key === key) + 1].key,
-    ]),
+    this.questions
+      .filter((question) => short.has(question.key) || inputOf(question) in pickerIcons)
+      .map(({ key }) => key),
   );
   protected readonly arrival = this.route.queryParamMap.get('arrival') ?? '';
   // What the server says of a post that booked nothing; a week taken meanwhile replaces the form.

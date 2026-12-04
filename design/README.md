@@ -52,9 +52,6 @@ width; the address in the facts line leads to it.
 - **Narrow form:** below 64rem the panel follows the features and a bar at the screen's foot leads
   to it; below 48rem the pictures are a strip to swipe instead of a mosaic.
 
-The sheets `screenshots/apartment-*.jpg` and `screenshots/teaser.jpg` show it at 320, 768 and 1280
-px in both seasons.
-
 ## Tokens
 
 The stylesheet starts with its tokens as custom properties, named as Tailwind's theme names them
@@ -78,8 +75,6 @@ for the icons derived from Feather), copied into the page. The licence text is i
 The hero photographs are the demo's, in [`content/demo/pictures/`](../content/demo/pictures/); their
 credits are in [`content/demo/site.json`](../content/demo/site.json) and on the site's picture
 credits page.
-
-The sheets in `screenshots/` show the page on a phone and on a desktop, in both seasons.
 
 ## Apartment pictures
 

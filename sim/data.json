@@ -124,9 +124,9 @@
         "guestFirstName": "compulsory",
         "guestLastName": "compulsory",
         "guestEmail": "compulsoryBookingPage",
+        "guestCountrySelect": "compulsoryBookingPage",
         "guestPhone": "compulsory",
         "guestMobile": "internal",
-        "guestCountrySelect": "compulsoryBookingPage",
         "guestArrivalTime": "optional",
         "guestComments": "optional"
       }
@@ -247,8 +247,8 @@
       "questions": {
         "guestLastName": "compulsory",
         "guestEmail": "optional",
-        "guestPhone": "compulsory",
         "guestCountrySelect": "compulsory",
+        "guestPhone": "compulsory",
         "customQuestion1": "compulsory multipleSelect",
         "customQuestion2": "optional multipleList",
         "customQuestion3": "internal singleLineField",

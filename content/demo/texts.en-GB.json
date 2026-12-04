@@ -319,7 +319,7 @@
       "payment": "Paid by card"
     },
     "terms": {
-      "text": "Booking means you accept the {link}.",
+      "text": "Booking means you accept the {link}. You then pay on Stripe's payment page.",
       "link": {
         "text": "rental terms",
         "href": "/en/terms"
@@ -332,7 +332,10 @@
     "path": "booking-confirmation",
     "confirmed": {
       "title": "Your booking is confirmed",
-      "text": "Thank you. Your payment has arrived, and the week is yours. On a real website the booking confirmation would now be on its way by e-mail; this demo sends none, and its booking is simulated."
+      "text": [
+        "Thank you. Your payment has arrived, and the week is yours.",
+        "On a real website the booking confirmation would now be on its way by e-mail; this demo sends none, and its booking is simulated."
+      ]
     },
     "pending": {
       "title": "Your payment has arrived",
