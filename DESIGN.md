@@ -452,79 +452,53 @@ keyboard. In the sheet the apartments are indented under their entry at weight 4
 - **Size:** edge to edge up to 120rem, 70% of the screen's height between 28rem and 48rem; a square
   on a phone. Flat, never turned or tilted.
 - **Colours:** the theme's: ground for land, oak for buildings, white roads with casings at 3:1, and
-  the map's own colours above. On a change of season it takes the new colours as the page starts to
-  fade into them.
-- **Detail:** gondolas and cable cars as ink lines with ticks for their pylons, chair lifts the same
-  in soft ink and thinner, drag lifts dashed in soft ink, their names beside them; places of
-  interest as a Lucide icon in their group's colour, filled white, with their name, a bus stop
-  without its name. Every name has a halo of what it lies on.
+  the map's own colours above. On a change of season it takes the new colours with the page.
+- **Detail:** gondolas and cable cars as ink lines with ticks for their pylons, chair lifts thinner
+  in soft ink, drag lifts dashed; places of interest as a Lucide icon in their group's colour,
+  filled white, with their name. Every name has a halo of what it lies on.
 - **Panel:** a card over the map's upper left from 48rem, below the map on a phone, joined to it
-  below 22.5rem, with no scroll of its own. The apartments are accent text that becomes an accent
-  pill once chosen, as a price does; the places are lines that choose a place, the chosen one on the
-  ground colour. An arrow at its foot unfolds the other places without moving the map. Without
-  JavaScript it lists the places shown by default.
-- **Pins:** a teardrop whose tip stands on its point, its icon in the head and its label beside it,
-  the head 1.5rem while the whole town shows and 1.75rem closer in, easing between the two in 0.2 s,
-  the icon three fifths of it: an apartment white with an accent icon and outline, filled in the
-  accent and outlined in white once chosen; a place the same in ink. An apartment's name may stand
-  left of its pin. The label is an apartment's name, a place's distance from the chosen apartment
-  ("900 m"), or a chosen place's name; a walking time depends on too much to promise. A long name
-  takes a second line rather than run under the zoom buttons, at most half the window less 2.5rem
-  and 10rem wide, with a button's line height of 1.25 and a one-line label's height; on two lines
-  its box fits the longer line, with 0.75rem at the sides instead of 0.5rem. Pins and buttons take
-  the site's focus ring.
+  below 22.5rem. The apartments are accent text that becomes an accent pill once chosen, as a price
+  does; the places are lines that choose a place. An arrow at its foot unfolds the other places.
+- **Pins:** a teardrop whose tip stands on its point, its icon in the head and its label beside it:
+  an apartment white with an accent icon and outline, filled in the accent once chosen; a place the
+  same in ink. The label is an apartment's name, a place's distance from the chosen apartment ("900
+  m"), or a chosen place's name; a walking time depends on too much to promise. Pins and buttons
+  take the site's focus ring.
 - **Zoom:** plus and minus as the site's round buttons in a white pill, level with the panel's top.
 - **Hint:** a scroll over the map without Ctrl, or one finger on a phone, shows how to move it as a
-  white pill above the attribution, in the map's middle; where the map is too narrow for that beside
-  the panel, it moves right of it. The map is not dimmed, so the page can be scrolled past it as
-  past a picture.
-- **Routes:** a dashed accent line with a white casing, its dashes as long at every zoom, from the
-  chosen apartment's point to each place's, the router's line joined to both; once a place is
-  chosen, its route solid and as close as it fits, a white dot ringed in the accent at each end
-  under the pins' tips, and the others faded to 3:1.
+  white pill; the map is not dimmed, so the page can be scrolled past it as past a picture.
+- **Routes:** a dashed accent line with a white casing from the chosen apartment to each place; once
+  a place is chosen, its route solid with a white dot ringed in the accent at each end, and the
+  others faded to 3:1.
 
 ### Floor plan
 
-An apartment with a floor plan shows it in the mosaic's top right square, the second cell or the
-third in a mosaic of five: the whole plan on the line's colour, so that the square stands on the
-page's ground, its name in a white pill at its foot as the "+N" cell has. In the strip of a phone,
-and on a mosaic of one picture, a white pill with an icon and the name stands at the picture's lower
-left, opposite the count. The viewer opens on the plan from there, and on a picture from a picture.
+An apartment with a floor plan shows it in the mosaic's top right square: the whole plan on the
+line's colour, its name in a white pill at its foot as the "+N" cell has. In a phone's strip, and on
+a mosaic of one picture, a white pill with an icon and the name stands at the picture's lower left.
+The viewer opens on the plan from there, and on a picture from a picture.
 
-- **Two views of the same pictures:** a toggle like the booking panel's, a white pill with the
-  pictures' and the plan's icons, switches between the pictures alone and the plan beside them. The
-  picture, its buttons, its text and the thumbnails stay where they are and keep the visitor's
-  place; the plan only takes half the room, left of the picture from 48rem, above it on a phone. The
-  toggle and the close button stand in the screen's top corners in both views, and the count between
-  them; in a viewer without a plan the count takes the toggle's corner, so the close button is in
-  one place in every viewer. On a phone the toggle and the close button share the bar above, and the
-  count stands under the picture between its buttons, centred on the screen.
-- **Rooms:** the shown picture's room has an accent frame on the plan, 2.5 px at any size, and an
-  18% accent fill; a room under the pointer only a 10% fill. A frame, because a fill alone would not
-  set the room off at 3:1. A click on a room shows its first picture, arriving as a step or a jump
-  does. A picture of no room frames none. Each room is a button by its name, a tab stop after the
-  close button, the shown picture's marked current; its focus ring follows its own edges, a 2 px
-  band 4 px inside them, since outside it would fall on the dark wall; a click rings nothing.
-- **Names:** each room's name in a small white pill at its point on the plan, the framed one's in
-  the accent, shown only where it fits inside the room on both sides of its point; and the shown
-  picture's room in a small label on its corner, as the strip's count is.
+- **Two views of the same pictures:** a toggle like the booking panel's switches between the
+  pictures alone and the plan beside them, left of the picture from 48rem, above it on a phone. The
+  picture, its buttons, its text and the thumbnails stay where they are, and the close button is in
+  one place in every viewer.
+- **Rooms:** the shown picture's room has an accent frame on the plan and an 18% accent fill; a room
+  under the pointer only a 10% fill. A frame, because a fill alone would not set the room off at
+  3:1. Each room is a button by its name that shows its first picture; its focus ring lies inside
+  its edges, since outside it would fall on the dark wall.
+- **Names:** each room's name in a small white pill on the plan, the framed one's in the accent,
+  shown only where it fits inside the room; the shown picture's room in a small label on its corner.
 
 ### Language menu
 
 One entry at the end of the header's line: a globe and the current language's code ("DE"), and from
-72rem, where the header has its full width and the season switch names the season again, the
-language's name in its own language ("Deutsch"). A screen reader hears the name at every width. It
-opens the same small menu as the apartments with every language: the current one with a tick in the
-accent, as the guest counts tick theirs, and not a link; each other one a link to the same page in
-that language, so it takes any number of them. In the sheet the languages are indented below a label
-like the apartments, at weight 400, ticked the same way. The label, a globe and "Sprache", is in
-soft ink at label size, so it does not look like an entry that can be followed. It is a menu, not a
-pill, so that the two switches are easy to tell apart.
+72rem the language's name in its own language ("Deutsch"); a screen reader hears the name at every
+width. It opens the same small menu as the apartments: the current language ticked in the accent and
+not a link, each other one a link to the same page in that language. In the sheet the languages are
+indented below a label in soft ink, like the apartments. It is a menu, not a pill, so that the two
+switches are easy to tell apart.
 
-A change of language keeps the visitor's place: the element at the header's lower edge stays there,
-as far scrolled past as before, however long the other language's texts are. Where the edge is in a
-padding or a gap, the element below it keeps its distance to the pixel. A chosen week stays chosen,
-and the focus is on the language entry, or the menu button where the header is folded.
+A change of language keeps the visitor's place, the chosen week and the focus on the language entry.
 
 ## Do's and Don'ts
 
