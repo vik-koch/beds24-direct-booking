@@ -9,7 +9,7 @@ import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import type { Language } from './content/schema';
 import { inventory, shownWeeks } from './inventory';
-import { clientOf, counted, uncount } from './limit';
+import { clientOf, counted } from './limit';
 import { free } from './settle';
 import { createCheckout, heldSession, holdOf } from './stripe';
 
@@ -137,7 +137,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   const rules = answerRules(questions, texts, language);
   if (questions.some(({ key }) => rules[key](answers[key], answers))) return back('answers');
   if (!counted('posts', clientOf(request.ip), limit)) return back('limit');
-  if (!holding(all)) return back('busy');
+  const reserved = holding(all);
+  if (!reserved) return back('busy');
 
   // Babies are left out; where the room asks for no children, Beds24 counts them as adults.
   const guests = guestsOf(group);
@@ -237,6 +238,6 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     console.error(`${what}: ${(error as Error).message}`);
     back('busy');
   } finally {
-    if (!holds) uncount('holds', '');
+    if (!holds) reserved();
   }
 };

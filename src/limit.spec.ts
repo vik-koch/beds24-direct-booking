@@ -1,4 +1,4 @@
-import { clientOf, counted, uncount } from './limit';
+import { clientOf, counted } from './limit';
 
 describe('the request limits', () => {
   it('counts an IPv6 client by its /64, and any other by its address', () => {
@@ -12,19 +12,23 @@ describe('the request limits', () => {
 
   it('keeps each budget and client apart, and frees them an hour after', () => {
     vi.useFakeTimers();
-    for (let i = 0; i < 2; i++) expect(counted('a', 'x', 2)).toBe(true);
-    expect(counted('a', 'x', 2)).toBe(false);
-    expect(counted('a', 'y', 2)).toBe(true);
-    expect(counted('b', 'x', 2)).toBe(true);
+    for (let i = 0; i < 2; i++) expect(counted('a', 'x', 2)).toBeTruthy();
+    expect(counted('a', 'x', 2)).toBeNull();
+    expect(counted('a', 'y', 2)).toBeTruthy();
+    expect(counted('b', 'x', 2)).toBeTruthy();
     vi.advanceTimersByTime(36e5);
-    expect(counted('a', 'x', 2)).toBe(true);
+    expect(counted('a', 'x', 2)).toBeTruthy();
     vi.useRealTimers();
   });
 
-  it('takes back the last count', () => {
-    expect(counted('c', 'x', 1)).toBe(true);
-    uncount('c', 'x');
-    expect(counted('c', 'x', 1)).toBe(true);
-    expect(counted('c', 'x', 1)).toBe(false);
+  it('takes back its own count, not a later one', () => {
+    vi.useFakeTimers();
+    const first = counted('c', 'x', 2)!;
+    vi.advanceTimersByTime(30 * 6e4);
+    expect(counted('c', 'x', 2)).toBeTruthy();
+    first();
+    vi.advanceTimersByTime(31 * 6e4);
+    expect(counted('c', 'x', 1)).toBeNull();
+    vi.useRealTimers();
   });
 });

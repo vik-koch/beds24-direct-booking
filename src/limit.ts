@@ -22,18 +22,19 @@ export const clientOf = (ip = '') => {
   return `${groups.slice(0, 4).join(':')}::/64`;
 };
 
-// Counts a request against the client's `limit` an hour of the budget; false when it is spent.
+// Counts a request against the client's `limit` an hour of the budget: null when it is spent,
+// or else what takes this count back.
 export const counted = (budget: string, client: string, limit: number) => {
   forget();
   const key = `${budget} ${client}`;
   const recent = counts.get(key) ?? [];
-  if (recent.length >= limit) return false;
-  counts.set(key, [...recent, Date.now()]);
+  if (recent.length >= limit) return null;
+  const time = Date.now();
+  counts.set(key, [...recent, time]);
   // Each time is forgotten an hour after it, also where no request comes after it.
   setTimeout(forget, hour + 1000).unref();
-  return true;
+  return () => {
+    const times = counts.get(key) ?? [];
+    if (times.includes(time)) times.splice(times.indexOf(time), 1);
+  };
 };
-
-// Takes back the client's last count of the budget.
-export const uncount = (budget: string, client: string) =>
-  void counts.get(`${budget} ${client}`)?.pop();

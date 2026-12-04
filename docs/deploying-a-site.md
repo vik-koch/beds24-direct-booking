@@ -154,9 +154,10 @@ host does by hand.
 
 **After an outage of more than a day,** the timer no longer finds the sessions that ended while the
 site was down, nor one a guest started just before it and paid during it. In Beds24, look at every
-booking made through the API that is still `new`, from the day before the outage on. Check its
-payment in Stripe first: a paid one is settled as the alert "the timer has stopped trying to settle
-it" says, and only an unpaid one is cancelled.
+booking made through the API that is still `new`, made from the day before the outage until the site
+was back. Check its payment in Stripe first: a paid one is settled as the alert "the timer has
+stopped trying to settle it" says, one whose session is still open is left alone, as its guest may
+be paying, and only an unpaid one whose session has expired is cancelled.
 
 <!-- prettier-ignore -->
 | The mail begins | It ends with | What to do |
