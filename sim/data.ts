@@ -44,5 +44,22 @@ interface Seed {
   properties: Property[];
 }
 
+export const day = 86_400_000;
+export const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
+
 // Firn & Farn does not exist: the houses, their positions, the prices and the tax are invented.
 export const { bookingPageMultiplier, leadTimeDays, tax, properties }: Seed = seed;
+
+// The rooms a query names by their property's ID and their own, each with its property; without
+// either, every one.
+export const roomsAsked = (query: URLSearchParams) => {
+  const propertyIds = query.getAll('propertyId').map(Number);
+  const roomIds = query.getAll('roomId').map(Number);
+  return properties
+    .filter((property) => !propertyIds.length || propertyIds.includes(property.id))
+    .flatMap((property) =>
+      property.rooms
+        .filter((room) => !roomIds.length || roomIds.includes(room.id))
+        .map((room) => ({ property, room })),
+    );
+};

@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import Mail from 'nodemailer/lib/mailer';
 import { sim } from '../../sim/server.ts';
+import { addDays } from '../app/texts';
 import { listingOf, loadInventory, multiplier, questionsOf } from './client';
 import { guestFields } from './questions';
 
@@ -452,7 +453,7 @@ describe('the token and the bookings', () => {
     return {
       roomId: 9001012,
       arrival,
-      departure: client.addDays(arrival, 7),
+      departure: addDays(arrival, 7),
       adults: 2,
       children: 0,
     };
@@ -605,9 +606,7 @@ describe('the token and the bookings', () => {
     const price = await client.offerPrice(stay);
     expect(price).toBeGreaterThan(0);
     expect(await client.offerPrice({ ...stay, adults: 9 })).toBeNull();
-    expect(
-      await client.offerPrice({ ...stay, departure: client.addDays(stay.arrival, 3) }),
-    ).toBeNull();
+    expect(await client.offerPrice({ ...stay, departure: addDays(stay.arrival, 3) })).toBeNull();
   });
 
   it('answers that a week is taken when Beds24 holds it already', async () => {

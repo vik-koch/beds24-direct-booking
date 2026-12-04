@@ -1,5 +1,5 @@
 import type { Held } from './bookings.ts';
-import { properties, type Property, type Room } from './data.ts';
+import { day, iso, roomsAsked, type Property, type Room } from './data.ts';
 
 type Level = 'off' | keyof Room['prices'];
 
@@ -15,8 +15,6 @@ const periods: [month: number, day: number, level: Level][] = [
   [12, 20, 'peak'],
 ];
 
-const day = 86_400_000;
-const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
 const saturdayOnOrAfter = (time: number) => time + ((6 - new Date(time).getUTCDay()) % 7) * day;
 const saturdayOnOrBefore = (time: number) => time - ((new Date(time).getUTCDay() + 1) % 7) * day;
 
@@ -103,24 +101,16 @@ export const roomCalendars = (query: URLSearchParams, held: Held) => {
   const start = Date.parse(query.get('startDate') ?? '');
   const end = Date.parse(query.get('endDate') ?? '');
   if (Number.isNaN(start) || Number.isNaN(end)) return null;
-  const propertyIds = query.getAll('propertyId').map(Number);
-  const roomIds = query.getAll('roomId').map(Number);
-  return properties
-    .filter((property) => !propertyIds.length || propertyIds.includes(property.id))
-    .flatMap((property) =>
-      property.rooms
-        .filter((room) => !roomIds.length || roomIds.includes(room.id))
-        .map((room) => {
-          const calendar: ({ from: string; to: string } & ReturnType<typeof dayOf>)[] = [];
-          let last = '';
-          for (let time = start; time <= end; time += day) {
-            const values = dayOf(room, time, has, held);
-            const key = JSON.stringify(values);
-            if (key === last && key !== '{}') calendar.at(-1)!.to = iso(time);
-            else if (key !== '{}') calendar.push({ from: iso(time), to: iso(time), ...values });
-            last = key;
-          }
-          return { roomId: room.id, propertyId: property.id, name: room.name, calendar };
-        }),
-    );
+  return roomsAsked(query).map(({ property, room }) => {
+    const calendar: ({ from: string; to: string } & ReturnType<typeof dayOf>)[] = [];
+    let last = '';
+    for (let time = start; time <= end; time += day) {
+      const values = dayOf(room, time, has, held);
+      const key = JSON.stringify(values);
+      if (key === last && key !== '{}') calendar.at(-1)!.to = iso(time);
+      else if (key !== '{}') calendar.push({ from: iso(time), to: iso(time), ...values });
+      last = key;
+    }
+    return { roomId: room.id, propertyId: property.id, name: room.name, calendar };
+  });
 };

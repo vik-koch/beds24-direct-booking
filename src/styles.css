@@ -345,13 +345,6 @@
       color: var(--color-on-accent);
     }
 
-    /* The radios are the labels round them, which draw their rings. */
-    input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
-    }
-
     label:has(:focus-visible) {
       outline: var(--focus-ring);
       outline-offset: 4px;
@@ -499,7 +492,9 @@
     flex: none;
   }
 
-  .season-switch input {
+  /* The radios are the labels round them, which draw their rings: the view toggles, the season
+     switch, the map's apartments. */
+  :is(.views, .season-switch, .map-choices) input {
     position: absolute;
     opacity: 0;
     pointer-events: none;
@@ -728,10 +723,10 @@
     padding-top: var(--space-section);
   }
 
-  /* A card: the hero's text, the free weeks, the booking panel and the summaries of the booking
-     step and the confirmation. On a phone below 22.5rem those on the page's ground run edge to edge,
-     past the column's gutter; the hero's lies over its photo and stays a card. */
-  :is(.hero-copy, .sheet, .panel, .summary) {
+  /* A card: the hero's text, the free weeks, the booking panel, the summaries of the booking step
+     and the confirmation, and the map's panel. On a phone below 22.5rem those on the page's ground
+     run edge to edge, past the column's gutter; the hero's lies over its photo and stays a card. */
+  :is(.hero-copy, .sheet, .panel, .summary, .map-panel) {
     border-radius: var(--radius-card);
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
@@ -1054,14 +1049,7 @@
     border-radius: var(--radius-control);
     color: var(--color-accent);
     font-weight: var(--font-weight-medium);
-    text-decoration: underline transparent;
-    text-underline-offset: 0.3em;
-    transition: text-decoration-color 0.2s;
     cursor: pointer;
-
-    &:hover {
-      text-decoration-color: currentColor;
-    }
 
     &:focus-visible {
       outline-offset: var(--focus-offset-text);
@@ -1119,10 +1107,6 @@
       gap: 0.5rem;
       padding: calc((var(--size-control) - 1lh) / 2) var(--air);
       border-radius: var(--radius-control);
-      text-decoration: underline;
-      text-decoration-color: transparent;
-      text-underline-offset: 0.3em;
-      transition: text-decoration-color 0.2s;
     }
 
     &:focus-visible > span {
@@ -1130,18 +1114,26 @@
       outline-offset: var(--focus-offset-text);
     }
 
-    &:hover > span {
-      text-decoration-color: currentcolor;
-    }
-
     /* On the narrowest screens a smaller size keeps the longer label on one line. */
-    @media (max-width: 22.4375rem) {
+    @media (width < 22.5rem) {
       font-size: 0.9375rem;
     }
 
     @media (min-width: 48rem) {
       justify-items: end;
     }
+  }
+
+  /* An underline that shows on hover: a text button's, the way to the other season's, and that of
+     the booking bar's button, on whose accent a shadow would not show. */
+  :is(.text-button, .other-season > span, .booking-bar .button) {
+    text-decoration: underline transparent;
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color 0.2s;
+  }
+
+  :is(.text-button:hover, .other-season:hover > span, .booking-bar .button:hover) {
+    text-decoration-color: currentColor;
   }
 
   /* Names chosen as words, a pill once chosen: the map's apartments. */
@@ -1156,11 +1148,6 @@
       min-height: var(--size-control-small);
       padding: 0 0.75rem;
       border-radius: var(--radius-control);
-    }
-
-    input {
-      position: absolute;
-      opacity: 0;
     }
 
     :focus-visible + span {
@@ -1196,7 +1183,7 @@
     grid-template-columns: repeat(var(--columns), minmax(min-content, 1fr));
 
     /* As the booking panel's rows on the narrowest screens. */
-    @media (max-width: 22.4375rem) {
+    @media (width < 22.5rem) {
       font-size: 1rem;
     }
   }
@@ -1303,7 +1290,7 @@
   :where(.weeks-grid) [role='rowheader'] {
     white-space: nowrap;
 
-    @media (max-width: 22.4375rem) {
+    @media (width < 22.5rem) {
       .weekday {
         display: none;
       }
@@ -1477,7 +1464,7 @@
       margin-inline: 10%;
     }
 
-    @media (max-height: 29.9375rem) {
+    @media (height < 30rem) {
       position: static;
     }
   }

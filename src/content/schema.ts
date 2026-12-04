@@ -77,7 +77,7 @@ const day = z
   }, 'not a day of every year');
 
 // What was done to a credited picture; each language's texts name them.
-export const changeNames = ['cropped', 'scaled'] as const;
+const changeNames = ['cropped', 'scaled'] as const;
 
 // An SVG file, such as the browser tab's icon while the season is shown.
 const svg = z.string().regex(/^pictures\/[\w.-]+\.svg$/, 'not an SVG file in pictures/');
@@ -671,7 +671,7 @@ type Files = Pick<Picture, 'width' | 'height' | 'sources'>;
 type Seasons = z.infer<typeof siteSchema>['seasons'];
 // A season's hero photo as converted files, its centre crop of 3:4 too unless it is that narrow,
 // its previews' addresses (the link preview first, then its 1:1 and 4:3 crops), and its credit.
-export type Hero = Files & {
+type Hero = Files & {
   alt: Record<string, string>;
   portrait?: Files;
   previews: string[];
@@ -711,7 +711,7 @@ export interface ContentPage {
   map?: { title: string; places: Place[] };
 }
 // A fold under "Good to know": its icon's name, its title and its text as HTML by address prefix.
-export interface Note {
+interface Note {
   icon: string;
   title: Record<string, string>;
   html: Record<string, string>;

@@ -1,13 +1,12 @@
 import { createTransport } from 'nodemailer';
 import site from './content/generated/site';
+import { processWide } from './process-wide';
 
 // Every alert has its row in the table of docs/deploying-a-site.md, "Alerts to the host".
 
 // The standing failures told, by key. Kept in memory, so a restart tells a failure that still
-// stands once more. Express's bundle and Angular's take the one map the first made, as the
-// inventory's cache is (inventory.ts).
-const shared = globalThis as Record<symbol, Map<string, string> | undefined>;
-const standing = (shared[Symbol.for('alerts')] ??= new Map());
+// stands once more.
+const standing = processWide('alerts', () => new Map<string, string>());
 
 // To the host, where SMTP_URL and ALERT_TO are set, from the SMTP login where it is an address, as
 // a mailbox's is, or else from alerts@ the site's host. Only what the log says, never guest data.

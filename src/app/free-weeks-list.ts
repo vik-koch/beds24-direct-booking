@@ -29,15 +29,17 @@ import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
 import { babiesIn, Choice, mostBabies, seasonOf, tooSmall } from './choice';
 import { GuestCounts } from './guest-counts';
-import { Season } from './season';
+import { otherSeason, Season } from './season';
 import { swapper } from './swap';
 import {
   addDays,
   address,
+  dated,
   fill,
   formatMoney,
   formatStay,
   LANGUAGE,
+  plural,
   replaceQuery,
   TEXTS,
 } from './texts';
@@ -87,7 +89,7 @@ const linkedWeek = new InjectionToken('linked week', {
         @if (weeks()?.seasons?.[0]?.years) {
           <span class="weeks-season stack">
             @for (season of weeks()!.seasons; track season.name) {
-              <span [attr.data-for]="season.name">{{ dated(season) }}</span>
+              <span [attr.data-for]="season.name">{{ dated(texts, season) }}</span>
             }
           </span>
         }
@@ -98,11 +100,11 @@ const linkedWeek = new InjectionToken('linked week', {
           @for (season of weeks()!.seasons; track season.name) {
             <span [attr.data-for]="season.name">
               @if ($first) {
-                {{ fill(texts.weeks.next, { season: dated(other(season.name)) }) }}
+                {{ fill(texts.weeks.next, { season: dated(texts, other(season.name)) }) }}
                 <ng-icon name="lucideArrowRight" aria-hidden="true" />
               } @else {
                 <ng-icon name="lucideArrowLeft" aria-hidden="true" />
-                {{ fill(texts.weeks.current, { season: dated(other(season.name)) }) }}
+                {{ fill(texts.weeks.current, { season: dated(texts, other(season.name)) }) }}
               }
             </span>
           }
@@ -246,7 +248,7 @@ const linkedWeek = new InjectionToken('linked week', {
                     <div class="weeks-month" role="rowgroup">
                       <div class="weeks-row" role="row">
                         <span class="weeks-empty" role="gridcell">
-                          {{ fill(texts.weeks[season.state], { season: dated(season) }) }}
+                          {{ fill(texts.weeks[season.state], { season: dated(texts, season) }) }}
                         </span>
                       </div>
                     </div>
@@ -276,6 +278,7 @@ export class FreeWeeksList implements OnInit {
   private readonly language = inject(LANGUAGE);
   private readonly season = inject(Season);
   protected readonly fill = fill;
+  protected readonly dated = dated;
   // On a phone the list shows one apartment, which its header's buttons change.
   protected readonly tab = inject(shownTab);
   protected readonly chosen = inject(chosenWeek);
@@ -361,7 +364,7 @@ export class FreeWeeksList implements OnInit {
     year: 'numeric',
     timeZone: 'UTC',
   });
-  private readonly plural = new Intl.PluralRules(this.language.tag);
+  private readonly plural = plural(this.language.tag);
   // Set by the list's button: the next season comes from the right, the current from the left.
   private direction: 1 | -1 | 0 = 0;
   private readonly swap = swapper();
@@ -487,20 +490,12 @@ export class FreeWeeksList implements OnInit {
     return tax ? `${note} ${fill(taxes[tax.per], { amount: this.money(tax.amount) })}` : note;
   }
 
-  // A site with one season has no dated seasons: its name stands alone.
-  protected dated(season: SeasonWeeks) {
-    const name = this.texts.seasons[season.name]!;
-    return season.years ? `${name} ${season.years}` : name;
-  }
-
-  // The season the list's button leads to from the given one.
   protected other(name: SeasonName) {
-    return this.weeks()!.seasons.find((season) => season.name !== name)!;
+    return otherSeason(this.weeks()!.seasons, name);
   }
 
   protected guests({ guests }: FreeWeeks['apartments'][number]) {
-    const { one, other } = this.texts.apartment.guests;
-    return fill(this.plural.select(guests) === 'one' ? one : other, { count: guests });
+    return this.plural(this.texts.apartment.guests, guests);
   }
 
   // A screen reader reads the unit's sign as it is written, "m superscript 2".
@@ -686,10 +681,9 @@ export class FreeWeeksList implements OnInit {
   private fades: Animation[] = [];
 
   protected slide() {
-    const [first, second] = this.weeks()!.seasons;
-    const to = this.season.current() === first.name ? second : first;
-    this.direction = to === second ? 1 : -1;
-    this.announced.set(`${this.texts.weeks.title} ${this.dated(to)}`);
+    const to = this.other(this.season.current());
+    this.direction = to === this.weeks()!.seasons[1] ? 1 : -1;
+    this.announced.set(`${this.texts.weeks.title} ${dated(this.texts, to)}`);
     this.season.switch(to.name);
   }
 

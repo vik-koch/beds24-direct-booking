@@ -1,6 +1,6 @@
 import { languages, type Text } from './data.ts';
 
-export const stripeKey = 'simulator';
+const stripeKey = 'simulator';
 export const checkoutPath = '/simulated-checkout/';
 
 interface Fields {

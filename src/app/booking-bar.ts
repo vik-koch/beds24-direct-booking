@@ -122,20 +122,15 @@ export interface BarLine {
           }
         }
 
-        /* On the accent the primary button's shadow would not show: it is underlined instead.
-           Its words keep to one line; the bar's other words wrap. */
+        /* On the accent the primary button's shadow would not show: it is underlined instead
+           (styles.css). Its words keep to one line; the bar's other words wrap. */
         .button {
           background: var(--color-surface);
           color: var(--color-accent);
           white-space: nowrap;
-          text-decoration: underline;
-          text-decoration-color: transparent;
-          text-underline-offset: 0.3em;
-          transition: text-decoration-color 0.2s;
 
           &:hover {
             box-shadow: none;
-            text-decoration-color: currentcolor;
           }
         }
 
@@ -158,7 +153,7 @@ export interface BarLine {
           }
         }
 
-        @media (max-width: 22.4375rem) {
+        @media (width < 22.5rem) {
           font-size: 1rem;
 
           .button {

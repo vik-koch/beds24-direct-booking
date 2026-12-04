@@ -32,7 +32,7 @@ import { Gallery } from './gallery';
 import { Html } from './html';
 import { LocationMap } from './location-map';
 import { handover } from './map-handover';
-import { address, fill, LANGUAGE, TEXTS } from './texts';
+import { address, fill, LANGUAGE, plural, TEXTS } from './texts';
 
 // A room or an area of amenities: its icon, its name and what it holds; a code shown alone has
 // no items.
@@ -75,27 +75,13 @@ type Fold = ReturnType<typeof fold>;
               <ul class="facts">
                 <li>
                   <ng-icon name="lucideUsers" aria-hidden="true" />{{
-                    fill(
-                      texts.apartment.guests[
-                        plural.select(listing.maxPeople) === 'one' ? 'one' : 'other'
-                      ],
-                      {
-                        count: listing.maxPeople,
-                      }
-                    )
+                    plural(texts.apartment.guests, listing.maxPeople)
                   }}
                 </li>
                 @if (listing.bedrooms; as bedrooms) {
                   <li>
                     <ng-icon name="lucideBedDouble" aria-hidden="true" />{{
-                      fill(
-                        texts.apartment.bedrooms[
-                          plural.select(bedrooms) === 'one' ? 'one' : 'other'
-                        ],
-                        {
-                          count: bedrooms,
-                        }
-                      )
+                      plural(texts.apartment.bedrooms, bedrooms)
                     }}
                   </li>
                 }
@@ -438,7 +424,7 @@ export class Apartment {
     description: '',
     houseRules: '',
   };
-  protected readonly plural = new Intl.PluralRules(this.language.tag);
+  protected readonly plural = plural(this.language.tag);
   // The arrival's wording by the bounds Beds24 sets.
   protected readonly checkIn = (() => {
     const { from, until } = this.listing?.checkIn ?? { from: null, until: null };

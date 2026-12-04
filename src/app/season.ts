@@ -8,7 +8,7 @@ import { replaceQuery } from './texts';
 export type Starts = Partial<Record<SeasonName, string | null>>;
 
 // One season of one year: winter-2026 runs from 2026-09-01 to 2027-03-31.
-export interface Dated {
+interface Dated {
   name: SeasonName;
   id: string;
   start: string;
@@ -16,7 +16,7 @@ export interface Dated {
   years: string;
 }
 
-export interface SeasonState {
+interface SeasonState {
   season: SeasonName;
   // The current season and the next one; empty with a single season.
   shown: Dated[];
@@ -27,12 +27,17 @@ export interface SeasonState {
 }
 
 // What is stored after an explicit switch.
-export interface Stored {
+interface Stored {
   season: string;
   on: string;
 }
 
-export const STORAGE_KEY = 'season';
+const STORAGE_KEY = 'season';
+
+// Of a site's two seasons, the one that is not the given one: where the button to the other season
+// leads.
+export const otherSeason = <T extends { name: SeasonName }>(seasons: T[], name: SeasonName) =>
+  seasons.find((season) => season.name !== name)!;
 
 // The visitor's calendar day as YYYY-MM-DD.
 export const dayOf = (now: Date) =>

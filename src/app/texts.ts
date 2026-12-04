@@ -1,6 +1,7 @@
 import type { Location } from '@angular/common';
 import { InjectionToken } from '@angular/core';
 import site from '../content/generated/site';
+import type { SeasonName } from '../content/names';
 import type { Language, Texts } from '../content/schema';
 
 // Provided on a language's routes: the texts and the address parts of the page's language.
@@ -58,18 +59,27 @@ export const addDays = (date: string, days: number) =>
 export const isDay = (text: string) =>
   /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(Date.parse(text)) && addDays(text, 0) === text;
 
+// A season's name with its years; a site with one season has no dated seasons, so its name stands
+// alone.
+export const dated = (texts: Texts, { name, years }: { name: SeasonName; years: string | null }) =>
+  years ? `${texts.seasons[name]} ${years}` : texts.seasons[name]!;
+
 // Puts values into a text's {placeholders}.
 export const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 
-// A count and its noun, by the language's plural rules, on one line.
-export function count(tag: string) {
-  const plural = new Intl.PluralRules(tag);
+// A count and its noun, by the language's plural rules.
+export function plural(tag: string) {
+  const rules = new Intl.PluralRules(tag);
   return (forms: { one: string; other: string }, count: number) =>
-    fill(plural.select(count) === 'one' ? forms.one : forms.other, { count }).replaceAll(
-      ' ',
-      '\u00a0',
-    );
+    fill(rules.select(count) === 'one' ? forms.one : forms.other, { count });
+}
+
+// The same on one line.
+export function count(tag: string) {
+  const counted = plural(tag);
+  return (forms: { one: string; other: string }, count: number) =>
+    counted(forms, count).replaceAll(' ', '\u00a0');
 }
 
 // A week from its first day to its last, which may break only after the dash. Not formatRange:

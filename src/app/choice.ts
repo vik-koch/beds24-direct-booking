@@ -14,7 +14,7 @@ import type { Capacity, FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
 import type { Texts } from '../content/schema';
 import { Season } from './season';
-import { count, fill, isDay, replaceQuery } from './texts';
+import { count, fill, isDay, plural, replaceQuery } from './texts';
 
 // A child's age, null until it is chosen.
 export type Age = number | null;
@@ -65,8 +65,7 @@ export function tooSmall(texts: Texts, tag: string, room: Capacity, slug: string
   const most = babiesIn(slug);
   if (babiesOf(group.ages) <= most) return null;
   // A sentence, so its spaces may break, unlike a count's.
-  const form = new Intl.PluralRules(tag).select(most) === 'one' ? 'one' : 'other';
-  return most ? fill(tooSmall.babies[form], { count: most }) : tooSmall.baby;
+  return most ? plural(tag)(tooSmall.babies, most) : tooSmall.baby;
 }
 
 // The group as a room may take it once its unset ages are chosen: each a baby while the room
@@ -93,7 +92,7 @@ export function seasonOf({ seasons }: FreeWeeks, arrival: string) {
 }
 
 // A chosen week, with the home page's address and its apartment's page.
-export interface ChosenWeek {
+interface ChosenWeek {
   home: string;
   page: string;
   slug: string;

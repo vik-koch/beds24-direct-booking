@@ -24,13 +24,14 @@ import type { Picture, Plan } from '../content/schema';
 import { Files } from './files';
 import { PlanView } from './plan-view';
 import { Season } from './season';
-import { fill, LANGUAGE, TEXTS } from './texts';
+import { SeasonPictures } from './season-pictures';
+import { fill, LANGUAGE, plural, TEXTS } from './texts';
 
 @Component({
   encapsulation: ViewEncapsulation.None,
   selector: 'app-gallery',
   host: { '(document:keydown)': 'key($event)' },
-  imports: [Files, NgIcon, PlanView],
+  imports: [Files, NgIcon, PlanView, SeasonPictures],
   providers: [
     provideIcons({
       lucideChevronLeft,
@@ -51,33 +52,13 @@ import { fill, LANGUAGE, TEXTS } from './texts';
             [attr.data-beyond]="cell($index) < shown() ? null : ''"
             (click)="open($index, $event.currentTarget)"
           >
-            <!-- A season's picture, and its label, are fetched and shown in their season only:
-                 the first cell's too waits for its layout, when the hidden one has none. -->
-            @for (shown of place; track $index) {
-              @let picture = shown.picture;
-              <img
-                class="season-picture"
-                [attr.data-for]="shown.season"
-                [appFiles]="{
-                  sizes: first
-                    ? '(min-width: 64rem) 33rem, 100vw'
-                    : '(min-width: 48rem) 13rem, 100vw',
-                  srcset: srcset(picture),
-                  src: picture.sources[0].url,
-                }"
-                [width]="picture.width"
-                [height]="picture.height"
-                [alt]="picture.alt[language.code]"
-                [attr.loading]="first && !shown.season ? null : 'lazy'"
-              />
-              @if (picture.generated) {
-                <span class="ai-label season-picture" [attr.data-for]="shown.season"
-                  ><ng-icon name="lucideSparkles" aria-hidden="true" />{{
-                    texts.apartment.generated
-                  }}</span
-                >
-              }
-            }
+            <app-season-pictures
+              [place]="place"
+              [widths]="
+                first ? '(min-width: 64rem) 33rem, 100vw' : '(min-width: 48rem) 13rem, 100vw'
+              "
+              [eager]="first"
+            />
             @if (cell($index) === shown() - 1 && rest() > 0) {
               <span class="more">{{ more() }}</span>
             }
@@ -289,19 +270,23 @@ import { fill, LANGUAGE, TEXTS } from './texts';
         }
       }
 
-      /* Low in its cell, so that the picture behind it stays recognisable. */
-      .more {
+      /* A white pill on a picture: the mosaic's count of the rest, the way to the plan. */
+      :is(.more, .plan-pill) {
         position: absolute;
         bottom: 0.75rem;
-        left: 50%;
-        translate: -50%;
-        padding: 0.25rem 0.875rem;
         border-radius: var(--radius-control);
         background: var(--color-surface);
         font-size: 0.9375rem;
         font-weight: var(--font-weight-medium);
-        white-space: nowrap;
         box-shadow: var(--shadow-card);
+      }
+
+      /* Low in its cell, so that the picture behind it stays recognisable. */
+      .more {
+        left: 50%;
+        translate: -50%;
+        padding: 0.25rem 0.875rem;
+        white-space: nowrap;
       }
 
       /* Taps and swipes go through it to the strip. */
@@ -331,18 +316,11 @@ import { fill, LANGUAGE, TEXTS } from './texts';
 
       /* Opposite the strip's count, and on a mosaic of one picture. */
       .plan-pill {
-        position: absolute;
-        bottom: 0.75rem;
         left: 0.75rem;
         display: inline-flex;
         gap: 0.375rem;
         padding: calc((var(--size-control-small) - 1lh) / 2) 0.875rem
           calc((var(--size-control-small) - 1lh) / 2) 0.625rem;
-        border-radius: var(--radius-control);
-        background: var(--color-surface);
-        font-size: 0.9375rem;
-        font-weight: var(--font-weight-medium);
-        box-shadow: var(--shadow-card);
         cursor: pointer;
         transition: color 0.2s;
 
@@ -358,7 +336,7 @@ import { fill, LANGUAGE, TEXTS } from './texts';
       /* Beside a 4:3 picture, columns of two squares. The picture's width is solved from the
          gallery's, so that a square plus a gap is half its height. Square cells, so that a ring
          around one fits it; the gaps leave it room. */
-      @media (width >= 48rem) {
+      @media (min-width: 48rem) {
         .tiles {
           --gap: 0.5rem;
           --lead: calc(
@@ -523,7 +501,7 @@ import { fill, LANGUAGE, TEXTS } from './texts';
       /* The switch and the close button in the screen's top corners, the same in every viewer; the
          count between them, or in the switch's corner without a plan. On a phone they stay in the
          bar, which both views share. */
-      @media (width >= 48rem) {
+      @media (min-width: 48rem) {
         /* Without a grid area, so that their box is the stage's, not a cell's. */
         .viewer :is(.viewer-views, .viewer-close),
         .viewer:not([data-plan]) .viewer-count {
@@ -547,7 +525,7 @@ import { fill, LANGUAGE, TEXTS } from './texts';
 
       /* The plan's view: the plan left of the pictures' buttons and frame, each half of the room
          they leave. */
-      @media (width >= 48rem) {
+      @media (min-width: 48rem) {
         .viewer[data-view='plan'] {
           .viewer-stage {
             --half: calc((100cqw - var(--beside) - 2.5rem) / 2);
@@ -743,7 +721,7 @@ import { fill, LANGUAGE, TEXTS } from './texts';
       }
 
       /* On a short screen the thumbnails would leave the picture no room. */
-      @media (width >= 48rem) and (height < 30rem) {
+      @media (min-width: 48rem) and (height < 30rem) {
         .viewer-thumbs {
           display: none;
         }
@@ -844,12 +822,9 @@ export class Gallery {
   protected readonly rest = computed(
     () => this.places().length - this.shown() + (this.mosaicPlan() ? 1 : 0),
   );
-  protected readonly more = computed(() => {
-    const plural = new Intl.PluralRules(this.language.tag).select(this.rest());
-    return fill(this.texts.gallery.more[plural === 'one' ? 'one' : 'other'], {
-      count: this.rest(),
-    });
-  });
+  protected readonly more = computed(() =>
+    plural(this.language.tag)(this.texts.gallery.more, this.rest()),
+  );
 
   // The viewer shows the pictures alone, or the plan beside them: the same pictures in the same
   // order, each in the plan's view named by its room: the one chosen on the plan if it shows it,

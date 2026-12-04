@@ -31,15 +31,17 @@ import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
 import { atBest, Choice, seasonOf, taxed, taxFor, tooSmall, type View } from './choice';
 import { GuestCounts } from './guest-counts';
-import { Season } from './season';
+import { otherSeason, Season } from './season';
 import { swapper } from './swap';
 import {
   addDays,
   address,
+  dated,
   fill,
   formatMoney,
   formatStay,
   LANGUAGE,
+  plural,
   replaceQuery,
   TEXTS,
 } from './texts';
@@ -98,7 +100,7 @@ const shownMonths = new InjectionToken('booking panel months', {
     <section id="booking" aria-labelledby="booking-title booking-season">
       <h2 id="booking-title" tabindex="-1">{{ texts.panel.title }}</h2>
       @if (shownSeason(); as shown) {
-        <span id="booking-season" hidden>{{ dated(shown) }}</span>
+        <span id="booking-season" hidden>{{ dated(texts, shown) }}</span>
       }
       <div class="panel" [attr.data-blocked]="blocked() ? '' : null">
         @if (weeks && limits) {
@@ -109,11 +111,11 @@ const shownMonths = new InjectionToken('booking panel months', {
                 @for (season of weeks.seasons; track season.name) {
                   <span [attr.data-for]="season.name">
                     @if ($first) {
-                      {{ dated(other(season.name)) }}
+                      {{ dated(texts, other(season.name)) }}
                       <ng-icon name="lucideArrowRight" aria-hidden="true" />
                     } @else {
                       <ng-icon name="lucideArrowLeft" aria-hidden="true" />
-                      {{ dated(other(season.name)) }}
+                      {{ dated(texts, other(season.name)) }}
                     }
                   </span>
                 }
@@ -290,7 +292,7 @@ const shownMonths = new InjectionToken('booking panel months', {
                   </div>
                 } @else {
                   <p class="panel-empty">
-                    {{ fill(texts.weeks[season.state], { season: dated(season) }) }}
+                    {{ fill(texts.weeks[season.state], { season: dated(texts, season) }) }}
                   </p>
                 }
               </div>
@@ -570,7 +572,7 @@ const shownMonths = new InjectionToken('booking panel months', {
         }
 
         /* On the narrowest screens a smaller size keeps both on one line. */
-        @media (max-width: 22.4375rem) {
+        @media (width < 22.5rem) {
           font-size: 1rem;
         }
       }
@@ -768,6 +770,7 @@ export class BookingPanel {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly route = inject(ActivatedRoute).snapshot;
   protected readonly fill = fill;
+  protected readonly dated = dated;
   protected readonly views = ['list', 'calendar'] as const;
 
   protected readonly weeks: FreeWeeks | null = this.route.data['weeks'];
@@ -804,7 +807,7 @@ export class BookingPanel {
     month: 'long',
     timeZone: 'UTC',
   });
-  private readonly plural = new Intl.PluralRules(this.language.tag);
+  private readonly plural = plural(this.language.tag);
   // Monday first; a short weekday's full stop, as in "Mo.", is left out.
   protected readonly weekdays = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(Date.UTC(2024, 0, 1 + i));
@@ -848,7 +851,7 @@ export class BookingPanel {
     if (!tax || !this.limits) return null;
     const count = taxed(this.limits, this.choice.group());
     const forms = this.limits.asksChildren ? this.texts.panel.adults : this.texts.weeks.guests;
-    const guests = fill(this.plural.select(count) === 'one' ? forms.one : forms.other, { count });
+    const guests = this.plural(forms, count);
     return {
       text: fill(this.texts.panel.tax[tax.per], {
         guests,
@@ -1017,13 +1020,8 @@ export class BookingPanel {
       : undefined,
   );
 
-  protected dated(season: SeasonWeeks) {
-    const name = this.texts.seasons[season.name]!;
-    return season.years ? `${name} ${season.years}` : name;
-  }
-
   protected other(name: SeasonName) {
-    return this.weeks!.seasons.find((season) => season.name !== name)!;
+    return otherSeason(this.weeks!.seasons, name);
   }
 
   protected range(from: number, to: number) {
@@ -1244,10 +1242,9 @@ export class BookingPanel {
   }
 
   protected slide() {
-    const [first, second] = this.weeks!.seasons;
-    const to = this.season.current() === first.name ? second : first;
-    this.direction = to === second ? 1 : -1;
-    this.announced.set(`${this.texts.panel.title} ${this.dated(to)}`);
+    const to = this.other(this.season.current());
+    this.direction = to === this.weeks!.seasons[1] ? 1 : -1;
+    this.announced.set(`${this.texts.panel.title} ${dated(this.texts, to)}`);
     this.season.switch(to.name);
   }
 

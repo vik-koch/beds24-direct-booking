@@ -1,5 +1,5 @@
 import { taken } from './calendar.ts';
-import { properties } from './data.ts';
+import { day, iso, properties } from './data.ts';
 
 export type Held = (room: number, date: string) => boolean;
 
@@ -29,8 +29,7 @@ export interface Booking {
 // details.
 type Saved = Required<Omit<Booking, 'id' | 'actions'>> & { notified: number };
 
-const day = 86_400_000;
-const next = (date: string) => new Date(Date.parse(date) + day).toISOString().slice(0, 10);
+const next = (date: string) => iso(Date.parse(date) + day);
 const rooms = properties.flatMap((property) => property.rooms);
 
 export const bookings = () => {

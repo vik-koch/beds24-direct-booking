@@ -11,6 +11,7 @@ import { seasonState, starts } from './app/season';
 import { address, fallback, indexed } from './app/texts';
 import { bookingStep, cancelled } from './booking-step';
 import site from './content/generated/site';
+import { languages } from './inventory';
 import { startSettling } from './settle';
 
 const app = express();
@@ -41,7 +42,6 @@ if (password) {
   });
 }
 
-const languages = site.languages.map(({ code }) => code);
 // With the address's query, which may carry the visitor's guests.
 app.get('/', (req, res) => {
   const language = req.acceptsLanguages(languages) || languages[0];

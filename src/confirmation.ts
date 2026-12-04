@@ -5,6 +5,7 @@ import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import type { Language } from './content/schema';
 import { inventory, languages } from './inventory';
+import { processWide } from './process-wide';
 import { holdOf, majorUnits, markSession, readSession, type Session } from './stripe';
 
 // A paid session whose payment Beds24 may not have, told the host by booking until it has: `state`
@@ -41,17 +42,10 @@ export const markSeen = (booking: number) =>
 
 // The returns being answered, by session: a second one waits for the first, so that both read the
 // session after the first has marked it. And the sessions whose payment Beds24 has but whose mark
-// failed. One process serves the site, and Express's bundle and Angular's take the one state the
-// first made: the timer confirms from the one, the confirmation page from the other.
-interface Confirming {
-  running: Map<string, Promise<Booked | 'unknown'>>;
-  unmarked: Set<string>;
-}
-const shared = globalThis as Record<symbol, Confirming | undefined>;
-const { running, unmarked }: Confirming = (shared[Symbol.for('confirming')] ??= {
-  running: new Map(),
-  unmarked: new Set(),
-});
+// failed. One process serves the site: the timer confirms from Express's bundle, the confirmation
+// page from Angular's.
+const running = processWide('running', () => new Map<string, Promise<Booked | 'unknown'>>());
+const unmarked = processWide('unmarked', () => new Set<string>());
 
 // The return from Stripe Checkout (ADR 18, decision 4). A session paid for a hold the server made
 // is recorded the first time it is asked for: the payment and `confirmed` in Beds24, then the
