@@ -3,9 +3,10 @@ import type { Request, Response } from 'express';
 import Mail from 'nodemailer/lib/mailer';
 import { sim } from '../sim/server.ts';
 import { addDays } from './app/texts';
-import { bookingStep, returning } from './booking-step';
+import type { FreeWeeks } from './beds24/weeks';
+import { bookingStep, holdLimit, returning } from './booking-step';
 import site from './content/generated/site';
-import { inventory } from './inventory';
+import { inventory, shownWeeks } from './inventory';
 import { counted } from './limit';
 
 // The form's post against the simulator, where Beds24 or Stripe fail on the way.
@@ -103,10 +104,22 @@ describe('the booking step when a call fails', () => {
   });
 
   it('books no week the calendar does not offer, as one arriving midweek', async () => {
+    await shownWeeks();
     const fetched = vi.spyOn(globalThis, 'fetch');
     const { to } = await post((arrival) => addDays(arrival, 3));
     expect(to).not.toContain('problem=');
-    expect(fetched).not.toHaveBeenCalled();
+    expect(fetched.mock.calls.map(([url]) => String(url))).not.toContainEqual(
+      expect.stringMatching(/offers|bookings/),
+    );
+  });
+
+  it('counts the free weeks of the apartments it can book, a third of them', () => {
+    const column = (prices: (number | null)[]) => prices.map((price) => ({ prices: [price, 9] }));
+    const weeks = {
+      apartments: [{ bookable: true }, { bookable: false }],
+      seasons: [{ weeks: column([1, 2, null, 3]) }, { weeks: column([4, 5, 6, 7, null]) }],
+    } as unknown as FreeWeeks;
+    expect(holdLimit(weeks)).toBe(3);
   });
 
   it('lets a client return from Stripe Checkout 30 times an hour', () => {
@@ -126,14 +139,21 @@ describe('the booking step when a call fails', () => {
   });
 
   // Last, as it spends the property's budget for the hour.
-  it('holds at most a quarter of the free weeks in an hour, and tells the host', async () => {
-    while (counted('holds', '', 1e4));
-    const { to } = await post();
-    expect(to).toContain('problem=busy');
-    expect(mailed()).toContain(
+  it('holds at most a third of the weeks shown free in an hour, a post that holds none not counted', async () => {
+    // The weeks the tests before hold are shown as such.
+    await inventory.renew();
+    const most = holdLimit(await shownWeeks());
+    while (counted('holds', '', most - 1));
+    failing((url) => url.includes('/offers'));
+    expect((await post()).to).toContain('problem=busy');
+    vi.mocked(globalThis.fetch).mockRestore();
+    expect((await post()).to).not.toContain('problem=');
+    const alerted =
       'Bookings are being started for a quarter of the free weeks within an hour, and the ' +
-        'booking step takes no more: if the starts do not come from guests, ask the developer ' +
-        'for a check that they are people',
-    );
+      'booking step takes no more: if the starts do not come from guests, ask the developer ' +
+      'for a check that they are people';
+    expect(mailed()).not.toContain(alerted);
+    expect((await post()).to).toContain('problem=busy');
+    expect(mailed()).toContain(alerted);
   });
 });

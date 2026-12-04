@@ -1,4 +1,4 @@
-import { clientOf, counted } from './limit';
+import { clientOf, counted, uncount } from './limit';
 
 describe('the request limits', () => {
   it('counts an IPv6 client by its /64, and any other by its address', () => {
@@ -19,5 +19,12 @@ describe('the request limits', () => {
     vi.advanceTimersByTime(36e5);
     expect(counted('a', 'x', 2)).toBe(true);
     vi.useRealTimers();
+  });
+
+  it('takes back the last count', () => {
+    expect(counted('c', 'x', 1)).toBe(true);
+    uncount('c', 'x');
+    expect(counted('c', 'x', 1)).toBe(true);
+    expect(counted('c', 'x', 1)).toBe(false);
   });
 });

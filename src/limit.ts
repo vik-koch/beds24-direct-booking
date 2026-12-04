@@ -1,12 +1,14 @@
 import { isIPv6 } from 'node:net';
 
 const hour = 36e5;
-// The times of each budget's counted requests per client. Kept in memory, and forgotten after the
-// hour.
+// The times of each budget's counted requests per client, kept in memory for an hour.
 const counts = new Map<string, number[]>();
 const forget = () => {
-  for (const [key, times] of counts)
-    if (times.every((time) => Date.now() - time >= hour)) counts.delete(key);
+  for (const [key, times] of counts) {
+    const recent = times.filter((time) => Date.now() - time < hour);
+    if (recent.length) counts.set(key, recent);
+    else counts.delete(key);
+  }
 };
 
 // A client by its address; by its /64 for IPv6, as one connection is given a whole /64. One that
@@ -24,10 +26,14 @@ export const clientOf = (ip = '') => {
 export const counted = (budget: string, client: string, limit: number) => {
   forget();
   const key = `${budget} ${client}`;
-  const recent = counts.get(key)?.filter((time) => Date.now() - time < hour) ?? [];
+  const recent = counts.get(key) ?? [];
   if (recent.length >= limit) return false;
   counts.set(key, [...recent, Date.now()]);
-  // A client is forgotten an hour after its last request, also where none comes after it.
+  // Each time is forgotten an hour after it, also where no request comes after it.
   setTimeout(forget, hour + 1000).unref();
   return true;
 };
+
+// Takes back the client's last count of the budget.
+export const uncount = (budget: string, client: string) =>
+  void counts.get(`${budget} ${client}`)?.pop();

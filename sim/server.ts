@@ -107,8 +107,10 @@ export const sim = (publicUrl = 'http://localhost:4300') => {
     const expires = tokens.get(String(request.headers['token']));
     if (!expires || expires <= Date.now()) return fail(401, 'Token not valid');
     if (url.pathname === '/v2/bookings' && request.method === 'POST') {
-      const items = await body(request)
-        .then((text) => JSON.parse(text) as Booking[])
+      const text = await body(request).catch(() => null);
+      if (text === null) return fail(413, 'The body is too large');
+      const items = await Promise.resolve(text)
+        .then((json) => JSON.parse(json) as Booking[])
         .catch(() => null);
       if (!Array.isArray(items)) return fail(400, 'A list of bookings is required');
       return send(201, book.post(items), 1.1);

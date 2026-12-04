@@ -2,36 +2,31 @@ import type { NextFunction, Request, Response } from 'express';
 import { alert, alertState } from './alerts';
 import { answerRules, keptAnswers, type Answers } from './app/answers';
 import { babiesOf, fits, groupOf, guestsOf, taxed } from './app/choice';
-import { dayOf } from './app/season';
 import { addDays, address, fill, formatStay } from './app/texts';
-import {
-  cancelBooking,
-  createBooking,
-  offerPrice,
-  type Charge,
-  type Inventory,
-  type Room,
-} from './beds24/client';
-import { offeredWeeks } from './beds24/weeks';
+import { cancelBooking, createBooking, offerPrice, type Charge } from './beds24/client';
+import type { FreeWeeks } from './beds24/weeks';
 import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import type { Language } from './content/schema';
-import { inventory } from './inventory';
-import { clientOf, counted } from './limit';
+import { inventory, shownWeeks } from './inventory';
+import { clientOf, counted, uncount } from './limit';
 import { free } from './settle';
 import { createCheckout, heldSession, holdOf } from './stripe';
 
 // Every post that reaches Beds24 holds a week until its session expires, so a client makes only a
-// few in an hour, and all clients together hold at most a quarter of the weeks.
+// few in an hour, and all clients together hold at most a quarter of the weeks shown free: a third
+// of the rest.
 const limit = 5;
-const offered = (room: Room, days: Inventory['days']) =>
-  offeredWeeks(room, days[room.id] ?? [], addDays(dayOf(new Date()), room.leadDays));
-const holding = ({ rooms, days }: Inventory) => {
-  const open = rooms
-    .filter(({ id }) => site.apartments.some(({ roomId }) => roomId === id))
-    .flatMap((room) => offered(room, days))
-    .filter(({ price }) => price !== null).length;
-  const held = counted('holds', '', Math.ceil(open / 3));
+export const holdLimit = ({ apartments, seasons }: FreeWeeks) =>
+  Math.ceil(
+    seasons
+      .flatMap(({ weeks }) => weeks)
+      .flatMap(({ prices }) =>
+        prices.filter((price, i) => price !== null && apartments[i].bookable),
+      ).length / 3,
+  );
+const holding = (weeks: FreeWeeks) => {
+  const held = counted('holds', '', holdLimit(weeks));
   alertState(
     'holds',
     held
@@ -107,15 +102,18 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     response.redirect(303, `${step}?${query}`);
   };
   const arrival = query.get('arrival') ?? '';
-  const known = await inventory().catch(() => null);
-  if (!known) return back('busy');
-  const room = known.rooms.find((one) => one.id === apartment?.roomId);
   // The step itself says why it takes no booking.
+  if (!apartment) return back();
+  const known = await Promise.all([inventory(), shownWeeks(), shownWeeks(apartment.slug)]).catch(
+    () => null,
+  );
+  if (!known) return back('busy');
+  const [{ rooms }, all, shown] = known;
+  const room = rooms.find((one) => one.id === apartment.roomId);
   const group = groupOf(query);
   if (
-    !apartment ||
     !room?.questions ||
-    !offered(room, known.days).some((week) => week.arrival === arrival) ||
+    !shown.seasons.some(({ weeks }) => weeks.some((week) => week.arrival === arrival)) ||
     group.ages.includes(null) ||
     !fits(room, apartment.slug, group)
   )
@@ -139,7 +137,7 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   const rules = answerRules(questions, texts, language);
   if (questions.some(({ key }) => rules[key](answers[key], answers))) return back('answers');
   if (!counted('posts', clientOf(request.ip), limit)) return back('limit');
-  if (!holding(known)) return back('busy');
+  if (!holding(all)) return back('busy');
 
   // Babies are left out; where the room asks for no children, Beds24 counts them as adults.
   const guests = guestsOf(group);
@@ -155,6 +153,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   await release(attempt).catch((error: unknown) =>
     console.error(`${what}: ${(error as Error).message}`),
   );
+  // The property's budget takes back a post that leaves no week held.
+  let holds = false;
   try {
     const price = await offerPrice(stay);
     if (price === null) return back('taken');
@@ -195,6 +195,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       );
       return null;
     });
+    // Without Beds24's answer, the booking may have been made.
+    holds = id !== 'taken';
     if (id === null) return back('busy');
     if (id === 'taken') return back('taken');
     const origin = `${request.protocol}://${request.get('host')}`;
@@ -218,8 +220,12 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       cancel: `${origin}${step}?${cancel}`,
     }).catch(async (error: unknown) => {
       console.error(`${what}: ${(error as Error).message}`);
-      await cancelBooking(id).catch(() =>
-        alert(`Booking ${id} is held without a checkout: cancel it in Beds24`),
+      holds = await cancelBooking(id).then(
+        () => false,
+        () => {
+          alert(`Booking ${id} is held without a checkout: cancel it in Beds24`);
+          return true;
+        },
       );
       return null;
     });
@@ -230,5 +236,7 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   } catch (error) {
     console.error(`${what}: ${(error as Error).message}`);
     back('busy');
+  } finally {
+    if (!holds) uncount('holds', '');
   }
 };
