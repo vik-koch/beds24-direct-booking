@@ -85,9 +85,10 @@ repository publishes. Nothing about the real business goes into the public repos
 
 ## Open decisions
 
-- **The real site's logo.** Its name and domain are decided, outside this repository; `.com` as the
-  main domain, the national domain redirecting to its language. The production token's IP allowlist
-  is set up as ADR 18 and `setting-up-booking.md` say.
+- **The real site's logo.** The wordmark stands in for it at the start. Its name and domain are
+  decided, outside this repository; `.com` as the main domain, the national domain redirecting to
+  its language. The production token's IP allowlist is set up as ADR 18 and `setting-up-booking.md`
+  say.
 
 ## Later phases
 
