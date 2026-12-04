@@ -103,14 +103,15 @@ nothing is built or tested for it.
 - **Every e2e test runs on three engines:** Chromium desktop, WebKit with an iPhone device and
   Firefox desktop. The suite is small, the visitors are tourists on phones, and most
   browser-specific breakage is Safari's.
-- **A test whose result no engine could change is tagged `@any-engine`** and skips WebKit, whose
-  headless frames make every test slow. That is a test of the server's answers, the address, what is
-  stored, wording and numbers, or an axe scan at a width the test sets itself. A test stays in
-  WebKit when it relies on the phone's own width or its menu sheet, on touch, focus, scrolling,
+- **A test whose result no engine could change is tagged `@any-engine`** and runs in Chromium alone.
+  That is a test of the server's answers, the address, what is stored, wording and numbers, or an
+  axe scan at a width the test sets itself. WebKit's headless frames make every test slow, and
+  Firefox runs the whole suite on one runner, so neither repeats them. A test stays in WebKit and
+  Firefox when it relies on the phone's own width or its menu sheet, on touch, focus, scrolling,
   motion, layout, date formats or decoding a picture. When in doubt, it stays.
 - **The e2e suite runs against the simulator,** never against Beds24.
 - **A new or changed e2e test runs once locally in Chromium before its push.** CI runs the whole
-  suite on all three engines in about five minutes and is the gate. `npm run e2e:webkit` runs WebKit
+  suite on all three engines in under ten minutes and is the gate. `npm run e2e:webkit` runs WebKit
   in the Playwright image CI uses, to reproduce a WebKit failure from CI.
 - **A test reads only what an `expect` waits for,** never the page straight after a step. Such a
   read passes on a developer machine and fails in CI now and then, and repeating it locally does not
