@@ -478,9 +478,9 @@ talks to Stripe directly; Beds24 is told afterwards.
 
 ## What follows for the site
 
-- **One process with an in-memory cache is enough:** it serves the last good answer while Beds24
-  cannot be reached (ADR 6). Keeping that answer on disk would let a start without Beds24 show the
-  site, as listings come from it; that is not built.
+- **One process with an in-memory cache is enough:** it serves the last good answer for up to 24
+  hours while Beds24 cannot be reached, then the page answers 503 (ADR 6). Keeping that answer on
+  disk would let a start without Beds24 show the site, as listings come from it; that is not built.
 - **The grid is built from `calendar` and `properties`** by the rules above, and a test compares it
   with `offers`, edge of the lead time included.
 - **The content files keep what the API lacks:** per listing the room ID, a slug and the pictures

@@ -325,8 +325,9 @@ narrowest is in px (see Width).
 | 72rem       | The season switch names the chosen season again, and the language button names the language instead of its code.                                                                                                                                                                                                                                                                                                      |
 
 Heights: below 30rem the bars that stay in view go back into the page, and the viewer leaves out its
-thumbnails; the booking step's summary stays in view from 52rem. Shape: a screen narrower than 3:4,
-such as a phone held upright, shows the hero's portrait crop (content.md).
+thumbnails; the booking step's summary stays in view from 52rem. Shape: a screen of 3:4 or narrower,
+such as a phone held upright, shows the hero's portrait crop where the photo is wider than that
+(content.md).
 
 ## Elevation & Depth
 

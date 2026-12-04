@@ -126,8 +126,9 @@ nothing is built or tested for it.
   maintainer has no Apple hardware, and no emulator stands in for it. WebKit is the signal for
   Safari's engine, NVDA on Windows the manual screen-reader check. What only Apple devices show was
   checked once on a real iPhone before the first release guests rely on, Apple Pay included
-  ([issue 100](https://github.com/vik-koch/beds24-direct-booking/issues/100), recorded in ADR 4).
-  The Mac and VoiceOver were not tried, a risk the maintainer accepted there.
+  ([issue 100](https://github.com/vik-koch/beds24-direct-booking/issues/100), recorded in ADR 4,
+  Apple Pay in [the Beds24 findings](beds24-findings.md#paying-through-stripe-checkout)). The Mac
+  and VoiceOver were not tried, a risk the maintainer accepted there.
 
 ## Accessibility
 

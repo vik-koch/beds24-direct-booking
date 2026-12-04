@@ -31,7 +31,8 @@ a commit gets from `main` onto the demo's machine. What weighs on it:
 4. **A `v*.*.*` tag gives the images of that commit the version as a second tag.** Nothing is
    rebuilt, and the tag does not deploy: the demo follows `main`.
 5. **No Terraform, no observability stack.** The machine exists; an external uptime check is enough
-   for a site of this size. ADR 22 adds mails to the host for the failures such a check cannot see.
+   for a site of this size. [ADR 22](0022-alerts-to-the-host-by-e-mail.md) adds mails to the host
+   for the failures such a check cannot see.
 
 ## How a commit reaches the machine: options
 

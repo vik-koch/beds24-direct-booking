@@ -71,7 +71,8 @@ on it:
 - **A booking made elsewhere shows on the site within about 2 minutes,** later while Beds24 cannot
   be reached. Beds24's own booking step decides whether the stay can still be booked; that Beds24
   refuses a taken week was seen through `offers` in the spike, not yet through the booking page.
-  Since ADR 18 the site books through the API, where `checkAvailability` refuses a taken week.
+  Since [ADR 18](0018-booking-through-the-api-and-stripe-checkout.md) the site books through the
+  API, where `checkAvailability` refuses a taken week.
 - **A new kind of Beds24 data is a function in `src/beds24/`,** a token for it in the server's
   configuration and a resolver.
 - **A page with such a resolver is rendered per request,** and is listed so in the server's routes;
