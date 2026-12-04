@@ -28,6 +28,10 @@ async function accentPixels(page: Page, color = 'accent') {
   return count;
 }
 
+// A screenshot of the map's canvas can take seconds in WebKit, more than a poll's usual 5 s.
+const pollPixels = (page: Page, color?: string) =>
+  expect.poll(() => accentPixels(page, color), { timeout: 20000 });
+
 const panel = (page: Page) => page.locator('.map-panel');
 // A walk's distance as the page writes it, English unless given, from the committed routes, which
 // the weekly map data run may change; to a content page's place, by the page.
@@ -104,14 +108,15 @@ test('the map draws from the site alone, and loads only once in view', async ({ 
 });
 
 test("a pin or the panel chooses an apartment, whose routes' distances show", async ({ page }) => {
+  test.slow();
   // Wide enough that no pin lies under the panel, which there lies over the map's left side.
   await page.setViewportSize({ width: 1280, height: 900 });
   await openMap(page);
   await expect(places(page)).toHaveCount(2);
   await expect(places(page).first()).not.toContainText(' m');
-  await expect.poll(() => accentPixels(page)).toBeLessThan(50);
+  await pollPixels(page).toBeLessThan(50);
   await page.getByRole('button', { name: 'Ahorn' }).click();
-  await expect.poll(() => accentPixels(page)).toBeGreaterThan(500);
+  await pollPixels(page).toBeGreaterThan(500);
   await expect(panel(page).getByRole('radio', { name: 'Ahorn' })).toBeChecked();
   await expect(places(page).first()).toContainText(walk('ahorn'));
   await expect(
@@ -136,7 +141,7 @@ test('a second click on the chosen apartment clears the choice', async ({ page }
   await expect(radio).not.toBeChecked();
   // Only the apartments' names stand beside the pins.
   await expect(page.locator('.map-label')).toHaveCount(3);
-  await expect.poll(() => accentPixels(page)).toBeLessThan(50);
+  await pollPixels(page).toBeLessThan(50);
   const pin = page.getByRole('button', { name: 'Lärche' });
   await pin.click();
   await expect(pin).toHaveAttribute('aria-pressed', 'true');
@@ -408,10 +413,11 @@ test("a place's pin chooses it and zooms to it; again clears it", async ({ page,
 test("a place's line chooses it by keyboard, and with an apartment its route stands out", async ({
   page,
 }) => {
+  test.slow();
   await page.setViewportSize({ width: 1280, height: 900 });
   await openMap(page);
   await panel(page).getByText('Ahorn').click();
-  await expect.poll(() => accentPixels(page)).toBeGreaterThan(500);
+  await pollPixels(page).toBeGreaterThan(500);
   const line = places(page).first().getByRole('button');
   await expect(line).toHaveAccessibleName(new RegExp(`Schattberg X-press.*${walk('ahorn')}`));
   await line.focus();
@@ -422,7 +428,7 @@ test("a place's line chooses it by keyboard, and with an apartment its route sta
   ).toHaveAttribute('aria-pressed', 'true');
   // The chosen route keeps the accent. That the others fade is not measured: the view moves with
   // the choice, and their faded colour is close to the map's water in WebKit.
-  await expect.poll(() => accentPixels(page)).toBeGreaterThan(500);
+  await pollPixels(page).toBeGreaterThan(500);
   // Counting the pixels hides the panel for a moment, which takes the focus away.
   await line.focus();
   await page.keyboard.press('Space');
@@ -519,6 +525,7 @@ test('a chosen place among the other places is cleared when they fold', async ({
 });
 
 test('the lifts are drawn in ink, and every point of interest finds its icon', async ({ page }) => {
+  test.slow();
   const missing: string[] = [];
   page.on('console', (message) => {
     if (message.text().includes('could not be loaded')) missing.push(message.text());
@@ -526,13 +533,13 @@ test('the lifts are drawn in ink, and every point of interest finds its icon', a
   await page.setViewportSize({ width: 1280, height: 900 });
   await openMap(page);
   // Without the lifts about 30 pixels are ink, with them over 700.
-  await expect.poll(() => accentPixels(page, 'ink')).toBeGreaterThan(300);
+  await pollPixels(page, 'ink').toBeGreaterThan(300);
   // Close enough for the points of interest, which show from zoom 16 or later.
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Zoom in' }).click();
   await places(page).first().getByRole('button').click();
   await expect(page.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
   // The restaurants beside the gondola draw their icons' rust: the places' icons are drawn.
-  await expect.poll(() => accentPixels(page, 'poi-food')).toBeGreaterThan(20);
+  await pollPixels(page, 'poi-food').toBeGreaterThan(20);
   expect(missing).toEqual([]);
 });
 
@@ -806,9 +813,10 @@ test('without JavaScript the panel names the places and their seasonal texts, an
 });
 
 test("an apartment's page shows its map with it alone, chosen for good", async ({ page }) => {
+  test.slow();
   await page.setViewportSize({ width: 1280, height: 900 });
   await openMap(page, '/en/apartments/ahorn');
-  await expect.poll(() => accentPixels(page)).toBeGreaterThan(500);
+  await pollPixels(page).toBeGreaterThan(500);
   await expect(panel(page).getByRole('radio')).toHaveCount(0);
   await expect(panel(page)).not.toContainText('Routes from');
   await expect(places(page).first()).toContainText(walk('ahorn'));
@@ -820,7 +828,7 @@ test("an apartment's page shows its map with it alone, chosen for good", async (
     .filter({ hasText: /^Ahorn$/ })
     .click();
   await expect(places(page).first()).toContainText(walk('ahorn'));
-  await expect.poll(() => accentPixels(page)).toBeGreaterThan(500);
+  await pollPixels(page).toBeGreaterThan(500);
   const results = await new AxeBuilder({ page }).include('app-location-map').analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });
@@ -961,6 +969,7 @@ test("an apartment's panel lists its distances in every engine, without the map 
 test("a site page's map follows its text, loads once in view and marks the page's places", async ({
   page,
 }) => {
+  test.slow();
   // Low enough that the map starts below the window.
   await page.setViewportSize({ width: 1280, height: 400 });
   const asked: string[] = [];
@@ -992,9 +1001,9 @@ test("a site page's map follows its text, loads once in view and marks the page'
   await expect(places(page)).toHaveText(['Parkhaus Zentrum', 'Schattberg car park']);
   await expect(page.locator('.map-place')).toHaveCount(2);
   await expect(panel(page).getByRole('button', { name: 'More places' })).toHaveCount(0);
-  await expect.poll(() => accentPixels(page)).toBeLessThan(50);
+  await pollPixels(page).toBeLessThan(50);
   await panel(page).getByText('Lärche').click();
-  await expect.poll(() => accentPixels(page)).toBeGreaterThan(500);
+  await pollPixels(page).toBeGreaterThan(500);
   const line = places(page).first().getByRole('button');
   await expect(line).toHaveAccessibleName(
     new RegExp(`Parkhaus Zentrum.*${walk('laerche', 'zentrum', 'parking')}`),
@@ -1013,6 +1022,7 @@ test("a site page's map follows its text, loads once in view and marks the page'
 test("an apartment's page's map shows that apartment alone, its one place chosen for good, and goes with a change of language", async ({
   page,
 }) => {
+  test.slow();
   await page.setViewportSize({ width: 1280, height: 900 });
   await countLost(page);
   await openMap(page, '/de/wohnungen/zirbe/anfahrt', scrollToPageMap);
@@ -1032,7 +1042,7 @@ test("an apartment's page's map shows that apartment alone, its one place chosen
   await expect(page.locator('.location-map .map-place')).toHaveCount(1);
   await expect(panel(page).locator('.map-places').getByRole('button')).toHaveCount(0);
   // Chosen, its route is solid: cleared, it would be dashed, about half as many pixels.
-  await expect.poll(() => accentPixels(page)).toBeGreaterThan(500);
+  await pollPixels(page).toBeGreaterThan(500);
   const solid = await accentPixels(page);
   await page.locator('.map-label').filter({ hasNotText: 'Zirbe' }).click();
   await page.evaluate(

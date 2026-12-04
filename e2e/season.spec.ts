@@ -441,11 +441,16 @@ test('the hero fills the first screen, and the jump to the weeks ends it behind 
   await expect(header).not.toHaveAttribute('data-over');
   expect(await faded()).toBe(true);
   // The header covers the hero's last strip: the photo ends within it, its heading below it.
+  // Once the jump has ended: an instant scroll during its glide would leave its last step to it.
   const behind = () =>
-    page.evaluate(() => {
+    page.evaluate(async () => {
+      const y = scrollY;
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      await frame();
+      await frame();
       const hero = document.querySelector('.hero')!.getBoundingClientRect().bottom;
       const { top, bottom } = document.querySelector('app-header')!.getBoundingClientRect();
-      return hero > top && hero <= bottom + 1;
+      return scrollY === y && hero > top && hero <= bottom + 1;
     });
   await expect.poll(behind).toBe(true);
 

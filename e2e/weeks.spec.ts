@@ -444,15 +444,21 @@ test('on a phone a turn during a season’s slide, or a slide during a turn, end
     page.evaluate(
       async ([first, begun, then, leaving, fading]) => {
         const frame = () => new Promise((done) => requestAnimationFrame(done));
+        // Slowed tenfold, so that neither move can end before the read on a slow engine.
+        const slow = () => document.getAnimations().forEach((one) => (one.playbackRate = 0.1));
         document.querySelector<HTMLElement>(first)!.click();
         while (!document.querySelector(begun)) await frame();
         document.querySelector<HTMLElement>(then)!.click();
+        slow();
         await frame();
+        slow();
         await frame();
-        return {
+        const read = {
           leaving: document.querySelectorAll(leaving).length,
           fading: document.querySelectorAll(fading).length > 0,
         };
+        document.getAnimations().forEach((one) => (one.playbackRate = 1));
+        return read;
       },
       [first, begun, then, leaving, fading],
     );
