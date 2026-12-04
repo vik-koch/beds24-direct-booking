@@ -1,18 +1,12 @@
 import { Component, computed, inject, input, ViewEncapsulation } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  lucideBedDouble,
-  lucideInfo,
-  lucideSparkles,
-  lucideSquareDimensions,
-  lucideUsers,
-} from '@ng-icons/lucide';
+import { lucideBedDouble, lucideInfo, lucideSquareDimensions, lucideUsers } from '@ng-icons/lucide';
 import type { FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
-import { placesOf, srcset } from '../content/names';
+import { placesOf } from '../content/names';
 import { Choice, tooSmall } from './choice';
-import { Files } from './files';
 import { Season } from './season';
+import { SeasonPictures } from './season-pictures';
 import { address, fill, formatMoney, LANGUAGE, plural, TEXTS } from './texts';
 
 type SeasonWeeks = FreeWeeks['seasons'][number];
@@ -22,12 +16,11 @@ type SeasonWeeks = FreeWeeks['seasons'][number];
 @Component({
   encapsulation: ViewEncapsulation.None,
   selector: 'app-teasers',
-  imports: [Files, NgIcon],
+  imports: [NgIcon, SeasonPictures],
   providers: [
     provideIcons({
       lucideBedDouble,
       lucideInfo,
-      lucideSparkles,
       lucideSquareDimensions,
       lucideUsers,
     }),
@@ -37,29 +30,10 @@ type SeasonWeeks = FreeWeeks['seasons'][number];
       @for (card of cards(); track card.slug) {
         <li class="teaser">
           <div class="teaser-picture">
-            @for (shown of card.place; track $index) {
-              @let picture = shown.picture;
-              <img
-                class="season-picture"
-                [attr.data-for]="shown.season"
-                [appFiles]="{
-                  sizes: '(min-width: 64rem) 32rem, (min-width: 40rem) 50vw, 100vw',
-                  srcset: srcset(picture),
-                  src: picture.sources[0].url,
-                }"
-                [width]="picture.width"
-                [height]="picture.height"
-                [alt]="picture.alt[language.code]"
-                loading="lazy"
-              />
-              @if (picture.generated) {
-                <span class="ai-label season-picture" [attr.data-for]="shown.season"
-                  ><ng-icon name="lucideSparkles" aria-hidden="true" />{{
-                    texts.apartment.generated
-                  }}</span
-                >
-              }
-            }
+            <app-season-pictures
+              [place]="card.place"
+              widths="(min-width: 64rem) 32rem, (min-width: 40rem) 50vw, 100vw"
+            />
           </div>
           <div class="teaser-text">
             <h3>
@@ -219,7 +193,6 @@ export class Teasers {
   private readonly choice = inject(Choice);
   private readonly seasons = inject(Season).names;
 
-  protected readonly srcset = srcset;
   protected readonly cards = computed(() => {
     const weeks = this.weeks();
     const listed = weeks?.apartments ?? [];

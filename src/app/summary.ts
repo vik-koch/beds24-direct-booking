@@ -1,12 +1,12 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBedDouble, lucideSparkles, lucideSquareDimensions } from '@ng-icons/lucide';
+import { lucideBedDouble, lucideSquareDimensions } from '@ng-icons/lucide';
 import type { Listing } from '../beds24/client';
 import site from '../content/generated/site';
-import { placesOf, srcset } from '../content/names';
+import { placesOf } from '../content/names';
 import { guestsOf, isBaby, type Age } from './choice';
-import { Files } from './files';
 import { Season } from './season';
+import { SeasonPictures } from './season-pictures';
 import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
 
 // A stay as a card: the apartment's picture, name and facts, the days with the hours Beds24 sets,
@@ -14,34 +14,15 @@ import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
 // confirmation's; what follows the amounts is the page's own.
 @Component({
   selector: 'app-summary',
-  imports: [NgIcon, Files],
-  providers: [provideIcons({ lucideBedDouble, lucideSparkles, lucideSquareDimensions })],
+  imports: [NgIcon, SeasonPictures],
+  providers: [provideIcons({ lucideBedDouble, lucideSquareDimensions })],
   host: { class: 'summary' },
   template: `
     <div class="summary-picture">
-      @for (shown of place(); track $index) {
-        @let picture = shown.picture;
-        <img
-          class="season-picture"
-          [attr.data-for]="shown.season"
-          [appFiles]="{
-            sizes: '(min-width: 64rem) 20rem, (min-width: 40rem) 50vw, 100vw',
-            srcset: srcset(picture),
-            src: picture.sources[0].url,
-          }"
-          [width]="picture.width"
-          [height]="picture.height"
-          [alt]="picture.alt[language.code]"
-          loading="lazy"
-        />
-        @if (picture.generated) {
-          <span class="ai-label season-picture" [attr.data-for]="shown.season"
-            ><ng-icon name="lucideSparkles" aria-hidden="true" />{{
-              texts.apartment.generated
-            }}</span
-          >
-        }
-      }
+      <app-season-pictures
+        [place]="place()"
+        widths="(min-width: 64rem) 20rem, (min-width: 40rem) 50vw, 100vw"
+      />
     </div>
     <div class="summary-text">
       <div class="summary-stay">
@@ -183,7 +164,6 @@ export class Summary {
   protected readonly texts = inject(TEXTS);
   protected readonly language = inject(LANGUAGE);
   protected readonly fill = fill;
-  protected readonly srcset = srcset;
   protected readonly count = count(this.language.tag);
   private readonly seasons = inject(Season).names;
 

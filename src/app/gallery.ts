@@ -24,13 +24,14 @@ import type { Picture, Plan } from '../content/schema';
 import { Files } from './files';
 import { PlanView } from './plan-view';
 import { Season } from './season';
+import { SeasonPictures } from './season-pictures';
 import { fill, LANGUAGE, plural, TEXTS } from './texts';
 
 @Component({
   encapsulation: ViewEncapsulation.None,
   selector: 'app-gallery',
   host: { '(document:keydown)': 'key($event)' },
-  imports: [Files, NgIcon, PlanView],
+  imports: [Files, NgIcon, PlanView, SeasonPictures],
   providers: [
     provideIcons({
       lucideChevronLeft,
@@ -51,33 +52,13 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
             [attr.data-beyond]="cell($index) < shown() ? null : ''"
             (click)="open($index, $event.currentTarget)"
           >
-            <!-- A season's picture, and its label, are fetched and shown in their season only:
-                 the first cell's too waits for its layout, when the hidden one has none. -->
-            @for (shown of place; track $index) {
-              @let picture = shown.picture;
-              <img
-                class="season-picture"
-                [attr.data-for]="shown.season"
-                [appFiles]="{
-                  sizes: first
-                    ? '(min-width: 64rem) 33rem, 100vw'
-                    : '(min-width: 48rem) 13rem, 100vw',
-                  srcset: srcset(picture),
-                  src: picture.sources[0].url,
-                }"
-                [width]="picture.width"
-                [height]="picture.height"
-                [alt]="picture.alt[language.code]"
-                [attr.loading]="first && !shown.season ? null : 'lazy'"
-              />
-              @if (picture.generated) {
-                <span class="ai-label season-picture" [attr.data-for]="shown.season"
-                  ><ng-icon name="lucideSparkles" aria-hidden="true" />{{
-                    texts.apartment.generated
-                  }}</span
-                >
-              }
-            }
+            <app-season-pictures
+              [place]="place"
+              [widths]="
+                first ? '(min-width: 64rem) 33rem, 100vw' : '(min-width: 48rem) 13rem, 100vw'
+              "
+              [eager]="first"
+            />
             @if (cell($index) === shown() - 1 && rest() > 0) {
               <span class="more">{{ more() }}</span>
             }
