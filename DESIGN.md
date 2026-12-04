@@ -296,10 +296,14 @@ amounts can be compared down a column.
   inside the application and on a full load alike; with reduced motion it changes at once.
 - **Header:** sticky, a light frosted bar (the ground colour at 72% with a blur). Over the hero at
   the top of the home page it has no ground of its own until the page scrolls or the menu opens.
-  Below 66rem, and on a screen without hover such as a tablet, it holds the wordmark, the season
+  Below 64rem, and on a screen without hover such as a tablet, it holds the wordmark, the season
   switch and a menu button that opens a sheet from the right with the links and the languages. From
-  66rem up with a pointer that hovers, everything is in one line, measured with the demo's German
-  links and the name at full size. The page shown is in the accent among the links.
+  64rem up with a pointer that hovers, everything is in one line. The page shown is in the accent
+  among the links. The wordmark takes the room the rest leaves it: the build measures the name in
+  the theme's font, and it shrinks from 24 px where that width, with 8% to spare for a fallback font
+  as wide as Arial, does not fit. The demo's name is 21.8 px at 320 px, 17.1 px at 360 px, where the
+  season switch first shows a name, full size again from about 400 px, and 23.9 px at 1,024 px
+  beside the German links.
 - **List:** from 48rem up one price column per apartment. Below that one apartment at a time, turned
   by buttons in the list's header row.
 - **Low windows:** under 30rem of height, bars that stay in view go back into the page.
@@ -309,16 +313,14 @@ amounts can be compared down a column.
 Widths are in rem, so that a larger font moves the layout as a narrower screen would; only the
 narrowest is in px (see Width).
 
-| From         | What changes                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 300 px       | The narrowest layout; narrower, the page scrolls sideways. From 320 px the page keeps a scrollbar's gutter.                                                                                                                                                                                                                                   |
-| 22.5rem      | Below it the week lists, the booking panel's weeks and the booking bar take 1rem instead of body size, the button to the other season a smaller label, and the free weeks leave out the weekday. Cards on the page's ground and the map's panel are cards in the column; below, they run edge to edge. A side card 1.5rem inside, 1rem below. |
-| 24rem        | The season switch names the chosen season; below, both show their icon only.                                                                                                                                                                                                                                                                  |
-| 40rem        | The booking step's short fields (names, phone, country, a place, a date or a time) take half a row, two to a row in Beds24's order; the guests' pills above the free weeks are as wide as their words; two or four teasers stand in two columns, one or three with the picture beside the text. A summary in two columns.                     |
-| 48rem        | The column's gutter 2rem; sections further apart; the hero's card beside the column's edge; the free weeks one column per apartment, without the header's buttons; the gallery's grid and its viewer's thumbnails; the map's panel over the map; the booking panel's weeks beside its guests and total; the footer in two columns.            |
-| 48rem–56rem  | Four apartments' columns in the free weeks take the narrow text step.                                                                                                                                                                                                                                                                         |
-| 64rem        | The side column beside the content, the panel staying in view; three teasers in three columns.                                                                                                                                                                                                                                                |
-| 66rem, hover | The header in one line; below, or without hover, its menu button opens a sheet.                                                                                                                                                                                                                                                               |
+| From        | What changes                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 300 px      | The narrowest layout; narrower, the page scrolls sideways. From 320 px the page keeps a scrollbar's gutter.                                                                                                                                                                                                                                                                                                           |
+| 22.5rem     | The season switch names the chosen season. Below it the switch shows icons only, the week lists, the booking panel's weeks and the booking bar take 1rem instead of body size, the button to the other season a smaller label, and the free weeks leave out the weekday. Cards on the page's ground and the map's panel are cards in the column; below, they run edge to edge. A side card 1.5rem inside, 1rem below. |
+| 40rem       | The booking step's short fields (names, phone, country, a place, a date or a time) take half a row, two to a row in Beds24's order; the guests' pills above the free weeks are as wide as their words; two or four teasers stand in two columns, one or three with the picture beside the text. A summary in two columns.                                                                                             |
+| 48rem       | The column's gutter 2rem; sections further apart; the hero's card beside the column's edge; the free weeks one column per apartment, without the header's buttons; the gallery's grid and its viewer's thumbnails; the map's panel over the map; the booking panel's weeks beside its guests and total; the footer in two columns.                                                                                    |
+| 48rem–56rem | Four apartments' columns in the free weeks take the narrow text step.                                                                                                                                                                                                                                                                                                                                                 |
+| 64rem       | The side column beside the content, the panel staying in view; three teasers in three columns. With a pointer that hovers, the header in one line; below, or without hover, its menu button opens a sheet.                                                                                                                                                                                                            |
 
 Heights: below 30rem the bars that stay in view go back into the page, and the viewer leaves out its
 thumbnails; the booking step's summary stays in view from 52rem.
@@ -420,13 +422,10 @@ text button.
 - **One width:** both names share one hidden cell, so the pill is as wide as the longer name in the
   page's language and does not change when the season does. The accent part is as wide as the chosen
   season's icon and name, so beside the shorter name the white part grows.
-- **Icons only below 24rem:** on the narrowest phones both seasons show their icon alone, each in a
-  round slot, so the wordmark keeps its size and one line beside it. The names stay the radios'
-  names for screen readers. From 24rem up there is room for the chosen season's name, and it says
-  what the icon only suggests. With the demo's name the row has 13 px to spare at both 320 px and
-  384 px. Nothing limits a site name yet: #107 sets its limit by both widths. A name too long at 384
-  px needs a higher breakpoint; one too long at 320 px has no room to gain here, since the icons
-  already stand alone.
+- **Icons only below 22.5rem:** on the narrowest phones both seasons show their icon alone, each in
+  a round slot, so the wordmark keeps more of its size beside it. The names stay the radios' names
+  for screen readers. From 22.5rem up the chosen season's name says what the icon only suggests.
+  There the wordmark has the least room of any width, which sets the name's limit (content.md).
 - **The glide:** on a change the accent part moves to the other side by its two edges, the leading
   edge first and the trailing one 0.09 s later, so it stretches as it goes (0.32 s, ease in and
   out). The accent colour of the whole page fades to the other season's over 0.45 s, the names fade,

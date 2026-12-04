@@ -11,11 +11,13 @@ import {
 } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import * as lucide from '@ng-icons/lucide';
+import { openSync } from 'fontkit';
 import { JSDOM } from 'jsdom';
 import { marked } from 'marked';
 import postcss from 'postcss';
 import { groups } from '../src/content/map-kinds.ts';
 import { channels as mapChannels, palette } from '../src/content/map-palette.ts';
+import { letters } from '../src/content/names.ts';
 import {
   anchor,
   apartmentSchema,
@@ -591,6 +593,22 @@ export function readContent(dir) {
   for (const name of ['normal', 'medium'])
     if (!Object.hasOwn(root, `--font-weight-${name}`))
       throw new Error(`${file}\n  --font-weight-${name}: missing`);
+  // The header sizes the name by its width in em: in the theme's font at the medium weight, less
+  // the wordmark's 0.01em tracking a letter; a system font cannot be read, so 0.55em is guessed.
+  const characters = letters(site.name);
+  let nameWidth = 0.55 * characters;
+  if (font) {
+    const typeface = openSync(join(dir, font));
+    const face = typeface.variationAxes.wght
+      ? typeface.getVariation({ wght: Number(root['--font-weight-medium']) })
+      : typeface;
+    nameWidth = face.layout(site.name).advanceWidth / face.unitsPerEm - 0.01 * characters;
+  }
+  nameWidth = Math.round(nameWidth * 1000) / 1000;
+  if (nameWidth > 5.5)
+    throw new Error(
+      `${join(dir, 'site.json')}\n  name: ${nameWidth}em wide in ${font ? "the theme's font" : 'a system font, at 0.55em a character'}, at most 5.5em`,
+    );
   for (const season of listed) {
     const colors = declared(season);
     const channels = (name) => {
@@ -878,6 +896,7 @@ export function readContent(dir) {
       ...site,
       header: site.header.map(keyOf),
       footer: site.footer.map(keyOf),
+      nameWidth,
       languages,
       apartments,
       ...(map && { map }),

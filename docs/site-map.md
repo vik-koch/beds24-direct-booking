@@ -99,7 +99,7 @@ slug is the same in both languages and comes from the deployment's content.
 
 ## Header
 
-Sticky on every page. From 66rem, with a pointer that hovers, its items stand in one line; below,
+Sticky on every page. From 64rem, with a pointer that hovers, its items stand in one line; below,
 and on a touch screen, all but the wordmark and the season switch fold into a sheet.
 
 - **The wordmark,** linking to the home page.

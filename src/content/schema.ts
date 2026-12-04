@@ -236,7 +236,7 @@ const links = z
 
 // The limits docs/content.md lists, each with its reason there.
 export const siteSchema = z.strictObject({
-  name: text.refine((value) => letters(value) <= 15, 'at most 15 characters'),
+  name: text,
   // The site's own address, for canonical links, link previews and the sitemap: the pages are
   // prerendered, when no request names the host.
   url: z
@@ -749,6 +749,8 @@ export type Site = Omit<
   // The pages the header and the footer link to, by their keys.
   header: string[];
   footer: string[];
+  // The name's width in em, as the header sets it (content.mjs).
+  nameWidth: number;
   // The tiles' address, /map/tiles/<build>, by the Protomaps build they were cut from, and the
   // theme's font file, in which the map writes its labels.
   map?: Omit<Map, 'places'> & { tiles: string; font: string };
