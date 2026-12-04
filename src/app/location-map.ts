@@ -583,9 +583,6 @@ function flavor(p: ReturnType<typeof palette>): Flavor {
         gap: 1rem;
         margin: 1rem 1rem 0;
         padding: 1.25rem;
-        border-radius: var(--radius-card);
-        background: var(--color-surface);
-        box-shadow: var(--shadow-card);
 
         /* On a phone it joins the map, edge to edge, as the cards on the page's ground do. */
         @media (width < 22.5rem) {

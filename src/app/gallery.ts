@@ -270,19 +270,23 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
         }
       }
 
-      /* Low in its cell, so that the picture behind it stays recognisable. */
-      .more {
+      /* A white pill on a picture: the mosaic's count of the rest, the way to the plan. */
+      :is(.more, .plan-pill) {
         position: absolute;
         bottom: 0.75rem;
-        left: 50%;
-        translate: -50%;
-        padding: 0.25rem 0.875rem;
         border-radius: var(--radius-control);
         background: var(--color-surface);
         font-size: 0.9375rem;
         font-weight: var(--font-weight-medium);
-        white-space: nowrap;
         box-shadow: var(--shadow-card);
+      }
+
+      /* Low in its cell, so that the picture behind it stays recognisable. */
+      .more {
+        left: 50%;
+        translate: -50%;
+        padding: 0.25rem 0.875rem;
+        white-space: nowrap;
       }
 
       /* Taps and swipes go through it to the strip. */
@@ -312,18 +316,11 @@ import { fill, LANGUAGE, plural, TEXTS } from './texts';
 
       /* Opposite the strip's count, and on a mosaic of one picture. */
       .plan-pill {
-        position: absolute;
-        bottom: 0.75rem;
         left: 0.75rem;
         display: inline-flex;
         gap: 0.375rem;
         padding: calc((var(--size-control-small) - 1lh) / 2) 0.875rem
           calc((var(--size-control-small) - 1lh) / 2) 0.625rem;
-        border-radius: var(--radius-control);
-        background: var(--color-surface);
-        font-size: 0.9375rem;
-        font-weight: var(--font-weight-medium);
-        box-shadow: var(--shadow-card);
         cursor: pointer;
         transition: color 0.2s;
 
