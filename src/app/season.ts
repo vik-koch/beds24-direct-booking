@@ -34,6 +34,11 @@ interface Stored {
 
 const STORAGE_KEY = 'season';
 
+// Of a site's two seasons, the one that is not the given one: where the button to the other season
+// leads.
+export const otherSeason = <T extends { name: SeasonName }>(seasons: T[], name: SeasonName) =>
+  seasons.find((season) => season.name !== name)!;
+
 // The visitor's calendar day as YYYY-MM-DD.
 export const dayOf = (now: Date) =>
   `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;

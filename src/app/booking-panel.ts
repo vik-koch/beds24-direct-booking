@@ -31,7 +31,7 @@ import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
 import { atBest, Choice, seasonOf, taxed, taxFor, tooSmall, type View } from './choice';
 import { GuestCounts } from './guest-counts';
-import { Season } from './season';
+import { otherSeason, Season } from './season';
 import { swapper } from './swap';
 import {
   addDays,
@@ -1021,7 +1021,7 @@ export class BookingPanel {
   );
 
   protected other(name: SeasonName) {
-    return this.weeks!.seasons.find((season) => season.name !== name)!;
+    return otherSeason(this.weeks!.seasons, name);
   }
 
   protected range(from: number, to: number) {

@@ -29,7 +29,7 @@ import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
 import { babiesIn, Choice, mostBabies, seasonOf, tooSmall } from './choice';
 import { GuestCounts } from './guest-counts';
-import { Season } from './season';
+import { otherSeason, Season } from './season';
 import { swapper } from './swap';
 import {
   addDays,
@@ -490,9 +490,8 @@ export class FreeWeeksList implements OnInit {
     return tax ? `${note} ${fill(taxes[tax.per], { amount: this.money(tax.amount) })}` : note;
   }
 
-  // The season the list's button leads to from the given one.
   protected other(name: SeasonName) {
-    return this.weeks()!.seasons.find((season) => season.name !== name)!;
+    return otherSeason(this.weeks()!.seasons, name);
   }
 
   protected guests({ guests }: FreeWeeks['apartments'][number]) {
