@@ -148,8 +148,10 @@ export interface BarLine {
             outline-color: var(--color-accent);
           }
 
-          .bar-clear:hover {
-            background: var(--color-surface);
+          @media (hover: hover) {
+            .bar-clear:hover {
+              background: var(--color-surface);
+            }
           }
         }
 
@@ -180,8 +182,10 @@ export interface BarLine {
       .bar-clear {
         transition: background-color 0.2s;
 
-        &:hover {
-          background: color-mix(in srgb, var(--color-on-accent) 15%, transparent);
+        @media (hover: hover) {
+          &:hover {
+            background: color-mix(in srgb, var(--color-on-accent) 15%, transparent);
+          }
         }
 
         ng-icon {

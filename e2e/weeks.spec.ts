@@ -65,6 +65,7 @@ test('the next season lists its weeks with a price or "booked" per apartment', a
 
 test('only the price chooses its week, and only the price reacts to the mouse', async ({
   page,
+  isMobile,
 }) => {
   // The columns share the card's width here, so the cell is wider than its price.
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -79,11 +80,14 @@ test('only the price chooses its week, and only the price reacts to the mouse', 
   await expect(stay).toHaveCSS('cursor', 'auto');
   await expect(price).toHaveCSS('cursor', 'pointer');
   await expect(panel(page).locator('.booked').first()).toHaveCSS('cursor', 'auto');
-  // Lit first, so that unlit beside it is not the start of the pill's transition.
-  await price.hover();
-  await expect(price).not.toHaveCSS('background-color', unlit);
-  await page.mouse.move(beside.x, beside.y);
-  await expect(price).toHaveCSS('background-color', unlit);
+  // Lit first, so that unlit beside it is not the start of the pill's transition. A touch screen
+  // has no hover to light it.
+  if (!isMobile) {
+    await price.hover();
+    await expect(price).not.toHaveCSS('background-color', unlit);
+    await page.mouse.move(beside.x, beside.y);
+    await expect(price).toHaveCSS('background-color', unlit);
+  }
   await page.mouse.click(beside.x, beside.y);
   await expect(stay).toHaveAttribute('aria-selected', 'false');
   await expect(page.locator('.pick')).toHaveCount(0);

@@ -501,10 +501,12 @@ function flavor(p: ReturnType<typeof palette>): Flavor {
           cursor: pointer;
         }
 
-        &:is(button):hover::before {
-          box-shadow:
-            0 0 0 1.5px var(--outline),
-            0.375rem 0.375rem 1rem -0.25rem var(--color-ink);
+        @media (hover: hover) {
+          &:is(button):hover::before {
+            box-shadow:
+              0 0 0 1.5px var(--outline),
+              0.375rem 0.375rem 1rem -0.25rem var(--color-ink);
+          }
         }
 
         &:focus-visible {

@@ -107,8 +107,10 @@ import { LANGUAGE } from './texts';
           fill-opacity 0.2s,
           stroke-opacity 0.2s;
 
-        &:hover {
-          fill-opacity: 0.1;
+        @media (hover: hover) {
+          &:hover {
+            fill-opacity: 0.1;
+          }
         }
 
         &[data-chosen] {

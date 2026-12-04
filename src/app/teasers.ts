@@ -152,8 +152,10 @@ type SeasonWeeks = FreeWeeks['seasons'][number];
           }
         }
 
-        &:hover h3 a {
-          color: var(--color-accent);
+        @media (hover: hover) {
+          &:hover h3 a {
+            color: var(--color-accent);
+          }
         }
       }
 

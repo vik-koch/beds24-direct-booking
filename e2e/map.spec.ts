@@ -319,6 +319,30 @@ test('the zoom buttons zoom the map, and stop at its widest view', async ({ page
   }).toPass({ timeout: 15000 });
 });
 
+test('a zoom button lights under a mouse, and a tap leaves it unlit', async ({
+  page,
+  isMobile,
+}) => {
+  await openMap(page);
+  const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+  // Two frames after the tap a hover's transition would still be running.
+  const ground = () =>
+    zoomIn.evaluate(async (button) => {
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      return button.getAnimations().length ? 'changing' : getComputedStyle(button).backgroundColor;
+    });
+  const unlit = 'rgba(0, 0, 0, 0)';
+  if (isMobile) {
+    await zoomIn.tap();
+    expect(await ground()).toBe(unlit);
+  } else {
+    await zoomIn.hover();
+    await expect(zoomIn).not.toHaveCSS('background-color', unlit);
+    await page.mouse.move(0, 0);
+    await expect(zoomIn).toHaveCSS('background-color', unlit);
+  }
+});
+
 for (const [width, path] of [
   [320, '/de'],
   [359, '/en'],

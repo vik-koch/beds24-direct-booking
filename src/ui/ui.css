@@ -229,8 +229,14 @@
   transition: border-color 0.2s;
 }
 
-:is(.spartan-input, .spartan-textarea, .spartan-checkbox):is(:hover, :focus) {
+:is(.spartan-input, .spartan-textarea, .spartan-checkbox):focus {
   border-color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  :is(.spartan-input, .spartan-textarea, .spartan-checkbox):hover {
+    border-color: var(--color-accent);
+  }
 }
 
 /* An example in a field, in soft ink so that it does not read as an answer. */
