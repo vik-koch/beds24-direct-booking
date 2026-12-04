@@ -1600,6 +1600,10 @@ test('a content page opens with its title and holds only what a page shows', () 
     ['# Title\n\n<p>Text <summary>Q</summary></p>', /a <summary> that does not open a <details>/],
     ['# Title\n\n<summary>Q</summary>', /a <summary> that does not open a <details>/],
     [
+      '# Title\n\n<details id="a">\n<summary>Q <a href="/x">here</a></summary>\n\nA.\n\n</details>',
+      /a link in a question's <summary>/,
+    ],
+    [
       '# Title\n\n<details id="a">\n<summary></summary>\n\nA.\n\n</details>',
       /a question without text/,
     ],

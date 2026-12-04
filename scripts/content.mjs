@@ -277,6 +277,9 @@ export function readPage(file, markdown, base) {
       throw fail('has a <details> that does not open with a <summary>');
     if (name === 'summary' && !element.textContent.trim())
       throw fail('has a question without text');
+    // A press on the question opens it (text-page.ts), and a screen reader reads it as one button.
+    if (name === 'a' && element.closest('summary'))
+      throw fail("has a link in a question's <summary>: put it in the answer");
     if (name === 'h2') element.id = idOf(element.textContent);
     if (name === 'details' || name === 'h2') {
       const id = element.id;

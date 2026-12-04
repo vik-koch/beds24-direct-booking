@@ -100,11 +100,12 @@ content. The application has no wording, no colour and no typeface of its own. T
   Its `id` is lower-case words joined by hyphens, once on the page beside the questions' and the
   headings' ids and not one the pages hold (see the address parts), and kept the same in every
   language. The page's address with it, `/en/faq#check-in`, opens the question: printed in a QR
-  code, it must not change. The address names its language, so a code opens the page in that
-  language; the page in another language holds the same `id` at its own path, and the language
-  switch does not carry the `id` along. A table wider than the column scrolls on its own. A note to
-  the page's editors is an HTML comment, `<!-- TODO: the opening hours -->`, anywhere in the file,
-  also above the title: it stays in the file and never reaches the page. How a page is built is
+  code, it must not change. A link goes in the answer, not in the `<summary>`. The address names its
+  language, so a code opens the page in that language; the page in another language holds the same
+  `id` at its own path, and the language switch does not carry the `id` along. A table wider than
+  the column scrolls on its own. A note to the page's editors is an HTML comment,
+  `<!-- TODO: the opening hours -->`, anywhere in the file, also above the title: it stays in the
+  file and never reaches the page. How a page is built is
   [ADR 17](adr/0017-content-pages-in-markdown.md).
 
   A `##` or `###` heading, a question's `<summary>` and a quote may open with an icon: its Lucide
@@ -569,14 +570,14 @@ with a place outside the box, a page key the site lists too, a fold without its 
 language, with an icon that is not Lucide's, an element its text does not show or a link to no
 apartment's page, a header or footer link to no page, a footer link the header has, two pages at one
 address, a page that does not open with its title or holds an element, an attribute, a link or a
-question's `id` the pages do not take, a `##` heading whose text gives no `id` or one the page has
-already, a `#` link to no `id` on its page, an icon Lucide lacks, a page's picture without its file
-or alternative text or beside other text, a credited picture no page shows, a public page without
-its description or a description of no page, and a part beyond its boundary stop the build with the
-file and the key named; for the tiles and the routes, with the script to run. The schema, not the
-demo's files, defines the keys, so the compiler checks every template against the same keys for
-every site. Every language has the same keys, so every language renders the same elements and a
-change of language finds the reader's place.
+question's `id` the pages do not take, a link in a question's `<summary>`, a `##` heading whose text
+gives no `id` or one the page has already, a `#` link to no `id` on its page, an icon Lucide lacks,
+a page's picture without its file or alternative text or beside other text, a credited picture no
+page shows, a public page without its description or a description of no page, and a part beyond its
+boundary stop the build with the file and the key named; for the tiles and the routes, with the
+script to run. The schema, not the demo's files, defines the keys, so the compiler checks every
+template against the same keys for every site. Every language has the same keys, so every language
+renders the same elements and a change of language finds the reader's place.
 
 ## Another folder
 
