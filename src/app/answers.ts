@@ -56,7 +56,7 @@ export const countries = (
 
 // How each of Beds24's guest fields is asked, what the browser may fill in, and the form a given
 // answer must have.
-export const guestFields: Record<
+export const guestInputs: Record<
   GuestField,
   { input: string; autocomplete: string; valid?: (value: string, answers: Answers) => boolean }
 > = {
@@ -98,7 +98,7 @@ export const inputOf = (question: Question) =>
         tickBox: 'checkbox',
         dateSelector: 'date',
       }[question.type]
-    : guestFields[question.key].input;
+    : guestInputs[question.key].input;
 
 export const blank = (questions: Question[]): Answers =>
   Object.fromEntries(
@@ -136,7 +136,7 @@ export function answerRules(questions: Question[], texts: Texts, { code, tag }: 
       return answer(
         question.required,
         words.missing,
-        guestFields[question.key].valid,
+        guestInputs[question.key].valid,
         'invalid' in words
           ? (answers) => fill(words.invalid, { example: phoneExample(answers, tag) })
           : undefined,
@@ -170,7 +170,7 @@ export function keptAnswers(questions: Question[], answers: Answers, code: strin
       const text =
         'type' in question
           ? (question.choices?.[code][Number(value)] ?? value.trim())
-          : guestFields[question.key].input === 'tel'
+          : guestInputs[question.key].input === 'tel'
             ? parsePhoneNumberWithError(value, chosen(answers)).formatInternational()
             : value.trim();
       return [[question.key, text]];

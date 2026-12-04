@@ -26,7 +26,7 @@ import type { Texts } from '../content/schema';
 import {
   answerRules,
   countries,
-  guestFields,
+  guestInputs,
   inputOf,
   keepInTab,
   keptInTab,
@@ -447,7 +447,7 @@ export class Book {
   }
 
   protected autocompleteOf(question: Question) {
-    return 'type' in question ? 'off' : guestFields[question.key].autocomplete;
+    return 'type' in question ? 'off' : guestInputs[question.key].autocomplete;
   }
 
   protected choicesOf(question: Question) {
