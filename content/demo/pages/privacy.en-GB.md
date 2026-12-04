@@ -28,10 +28,11 @@ directly.
 ## When you visit the website
 
 With every request your browser sends its IP address and technical details such as its language. Our
-server needs them to deliver the page and does not store them: it keeps no access log. It records
-only error messages, for example when Beds24 does not answer, and these hold nothing about visitors.
-The legal basis is our legitimate interest in running the website securely and reliably (Art.
-6(1)(f) GDPR).
+server needs them to deliver the page and keeps no access log. To limit how often bookings can be
+started, and the return from payment, it keeps the IP address and the times of these requests in
+memory for an hour, and then forgets them. It records only error messages, for example when Beds24
+does not answer, and these hold nothing about visitors. The legal basis is our legitimate interest
+in running the website securely and reliably (Art. 6(1)(f) GDPR).
 
 The server is rented from a hosting provider, which acts for us as a processor.
 

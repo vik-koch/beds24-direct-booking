@@ -152,6 +152,13 @@ and not tried again. The timer tries a session for 23.5 hours and then hands it 
 then on neither the timer nor the guest's return writes for it, so that nothing crosses what the
 host does by hand.
 
+**After an outage of more than a day,** the timer no longer finds the sessions that ended while the
+site was down, nor one a guest started just before it and paid during it. In Beds24, look at every
+booking made through the API that is still `new`, made from the day before the outage until the site
+was back. Check its payment in Stripe first: a paid one is settled as the alert "the timer has
+stopped trying to settle it" says, one whose session is still open is left alone, as its guest may
+be paying, and only an unpaid one whose session has expired is cancelled.
+
 <!-- prettier-ignore -->
 | The mail begins | It ends with | What to do |
 |---|---|---|
@@ -167,6 +174,7 @@ host does by hand.
 | Booking 5 is confirmed in Beds24, but its session in Stripe is not marked | Booking 5's session in Stripe is marked as recorded now; or: … has its mark after all, so its confirmation was not sent | Wait: the timer marks it and has Beds24 send the confirmation. Where the mail says the mark may have been saved, or it ends with "after all", send the confirmation from Beds24. |
 | The booking step for room 2 from a date: Beds24 did not answer … | — | If Beds24 has a new booking of that stay from the API, without a payment and over an hour old, cancel it; a younger one may be a guest who is paying. |
 | Booking 6 is held without a checkout | — | Cancel it in Beds24. |
+| Bookings are being started for a quarter of the free weeks within an hour, and the booking step takes no more | The booking step takes bookings again | Look in Beds24 at the new API bookings: if they are not from guests, a script is holding the weeks, and the site needs a check that a visitor is a person. The weeks free themselves as their payments expire, within an hour. |
 | Beds24 answered … to the confirmation of booking 7 | — | Send its confirmation from Beds24. |
 
 ## The machine afterwards

@@ -29,10 +29,12 @@ schreiben Sie uns direkt.
 ## Wenn Sie die Website besuchen
 
 Ihr Browser schickt bei jedem Aufruf seine IP-Adresse und technische Angaben wie die Sprache. Unser
-Server braucht sie, um die Seite auszuliefern, und speichert sie nicht: Er führt kein
-Zugriffsprotokoll. Er schreibt nur Fehlermeldungen mit, etwa wenn Beds24 nicht antwortet, und die
-enthalten keine Angaben über Besucher. Rechtsgrundlage ist unser berechtigtes Interesse, die Website
-sicher und zuverlässig zu betreiben (Art. 6 Abs. 1 lit. f DSGVO).
+Server braucht sie, um die Seite auszuliefern, und führt kein Zugriffsprotokoll. Um zu begrenzen,
+wie oft Buchungen begonnen werden und wie oft man von der Zahlung zurückkehrt, behält er die
+IP-Adresse und die Zeiten dieser Aufrufe eine Stunde lang im Arbeitsspeicher und vergisst sie dann.
+Er schreibt nur Fehlermeldungen mit, etwa wenn Beds24 nicht antwortet, und die enthalten keine
+Angaben über Besucher. Rechtsgrundlage ist unser berechtigtes Interesse, die Website sicher und
+zuverlässig zu betreiben (Art. 6 Abs. 1 lit. f DSGVO).
 
 Der Server ist bei einem Hosting-Anbieter gemietet, der für uns als Auftragsverarbeiter tätig ist.
 

@@ -1,34 +1,46 @@
 import type { NextFunction, Request, Response } from 'express';
-import { alert } from './alerts';
+import { alert, alertState } from './alerts';
 import { answerRules, keptAnswers, type Answers } from './app/answers';
 import { babiesOf, fits, groupOf, guestsOf, taxed } from './app/choice';
-import { addDays, address, fill, formatStay, isDay } from './app/texts';
+import { addDays, address, fill, formatStay } from './app/texts';
 import { cancelBooking, createBooking, offerPrice, type Charge } from './beds24/client';
+import type { FreeWeeks } from './beds24/weeks';
 import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import type { Language } from './content/schema';
-import { inventory } from './inventory';
+import { inventory, shownWeeks } from './inventory';
+import { clientOf, counted } from './limit';
 import { free } from './settle';
 import { createCheckout, heldSession, holdOf } from './stripe';
 
-const hour = 36e5;
-// Every post that reaches Beds24 holds a week until its session expires, so a client address
-// makes only a few in an hour. Kept in memory, and forgotten after the hour.
+// Every post that reaches Beds24 holds a week until its session expires, so a client makes only a
+// few in an hour, and all clients together hold at most a quarter of the weeks shown free: a third
+// of the rest.
 const limit = 5;
-const posts = new Map<string, number[]>();
-const forget = () => {
-  for (const [address, times] of posts)
-    if (times.every((time) => Date.now() - time >= hour)) posts.delete(address);
+export const holdLimit = ({ apartments, seasons }: FreeWeeks) =>
+  Math.ceil(
+    seasons
+      .flatMap(({ weeks }) => weeks)
+      .flatMap(({ prices }) =>
+        prices.filter((price, i) => price !== null && apartments[i].bookable),
+      ).length / 3,
+  );
+const holding = (weeks: FreeWeeks) => {
+  const held = counted('holds', '', holdLimit(weeks));
+  alertState(
+    'holds',
+    held
+      ? null
+      : 'Bookings are being started for a quarter of the free weeks within an hour, and the ' +
+          'booking step takes no more: if the starts do not come from guests, ask the developer ' +
+          'for a check that they are people',
+    'The booking step takes bookings again',
+  );
+  return held;
 };
-const counted = (client: string) => {
-  forget();
-  const recent = posts.get(client)?.filter((time) => Date.now() - time < hour) ?? [];
-  if (recent.length >= limit) return false;
-  posts.set(client, [...recent, Date.now()]);
-  // An address is forgotten an hour after its last post, also where no post comes after it.
-  setTimeout(forget, hour + 1000).unref();
-  return true;
-};
+
+// The token the guest's tab sends with each post, and names on the way back from Stripe.
+const token = /^[\w-]{8,64}$/;
 
 // The hosts Angular answers for, by the rules it reads NG_ALLOWED_HOSTS with: the post names its
 // host in the payment's return addresses, so it answers for no other. Unset, as in development,
@@ -44,10 +56,18 @@ const allowed = (host: string) =>
 
 // Frees the week that the tab's last post holds.
 const release = async (attempt: string) => {
+  if (!token.test(attempt)) return;
   const session = await heldSession(attempt);
   const hold = session && holdOf(session);
   if (hold) await free(session, hold);
 };
+
+// Each way back from Stripe Checkout asks Stripe, so a client returns only so often in an hour.
+export const returning = (request: Request, response: Response, next: NextFunction) =>
+  (request.query['cancelled'] || request.query['session']) &&
+  !counted('returns', clientOf(request.ip), 30)
+    ? void response.sendStatus(429)
+    : next();
 
 // Stripe Checkout's way back. Stripe fills in the session's ID only on the way to the confirmation,
 // so this address names the tab's attempt instead: the week is freed, and the guest finds the step
@@ -82,17 +102,18 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     response.redirect(303, `${step}?${query}`);
   };
   const arrival = query.get('arrival') ?? '';
-  const room = await inventory().then(
-    ({ rooms }) => rooms.find((one) => one.id === apartment?.roomId),
+  // The step itself says why it takes no booking.
+  if (!apartment) return back();
+  const known = await Promise.all([inventory(), shownWeeks(), shownWeeks(apartment.slug)]).catch(
     () => null,
   );
-  if (room === null) return back('busy');
-  // The step itself says why it takes no booking.
+  if (!known) return back('busy');
+  const [{ rooms }, all, shown] = known;
+  const room = rooms.find((one) => one.id === apartment.roomId);
   const group = groupOf(query);
   if (
-    !apartment ||
     !room?.questions ||
-    !isDay(arrival) ||
+    !shown.seasons.some(({ weeks }) => weeks.some((week) => week.arrival === arrival)) ||
     group.ages.includes(null) ||
     !fits(room, apartment.slug, group)
   )
@@ -102,10 +123,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   const texts = await loadTexts[language.code]();
   const { questions } = room;
   const fields = request.body as Record<string, string | undefined>;
-  // The token the guest's tab sends with each post; a post without one frees nothing.
-  const attempt = /^[\w-]{8,64}$/.test(fields['attempt'] ?? '')
-    ? fields['attempt']!
-    : crypto.randomUUID();
+  // A post without the tab's token frees nothing.
+  const attempt = token.test(fields['attempt'] ?? '') ? fields['attempt']! : crypto.randomUUID();
   const answers: Answers = Object.fromEntries(
     questions.map((question) => {
       const value = fields[`answers.${question.key}`];
@@ -117,7 +136,9 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   );
   const rules = answerRules(questions, texts, language);
   if (questions.some(({ key }) => rules[key](answers[key], answers))) return back('answers');
-  if (!counted(request.ip ?? '')) return back('limit');
+  if (!counted('posts', clientOf(request.ip), limit)) return back('limit');
+  const reserved = holding(all);
+  if (!reserved) return back('busy');
 
   // Babies are left out; where the room asks for no children, Beds24 counts them as adults.
   const guests = guestsOf(group);
@@ -133,6 +154,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   await release(attempt).catch((error: unknown) =>
     console.error(`${what}: ${(error as Error).message}`),
   );
+  // The property's budget takes back a post that leaves no week held.
+  let holds = false;
   try {
     const price = await offerPrice(stay);
     if (price === null) return back('taken');
@@ -173,6 +196,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       );
       return null;
     });
+    // Without Beds24's answer, the booking may have been made.
+    holds = id !== 'taken';
     if (id === null) return back('busy');
     if (id === 'taken') return back('taken');
     const origin = `${request.protocol}://${request.get('host')}`;
@@ -196,8 +221,12 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       cancel: `${origin}${step}?${cancel}`,
     }).catch(async (error: unknown) => {
       console.error(`${what}: ${(error as Error).message}`);
-      await cancelBooking(id).catch(() =>
-        alert(`Booking ${id} is held without a checkout: cancel it in Beds24`),
+      holds = await cancelBooking(id).then(
+        () => false,
+        () => {
+          alert(`Booking ${id} is held without a checkout: cancel it in Beds24`);
+          return true;
+        },
       );
       return null;
     });
@@ -208,5 +237,7 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   } catch (error) {
     console.error(`${what}: ${(error as Error).message}`);
     back('busy');
+  } finally {
+    if (!holds) reserved();
   }
 };

@@ -1,8 +1,9 @@
-import { dayOf } from './app/season';
+import { dayOf, seasonState, starts } from './app/season';
 import { addDays } from './app/texts';
 import { cached } from './beds24/cache';
 import { loadInventory } from './beds24/client';
 import { guestFields } from './beds24/questions';
+import { freeWeeks, type Period } from './beds24/weeks';
 import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
 import { processWide } from './process-wide';
@@ -29,3 +30,18 @@ const load = () =>
   );
 // One for the process, so the booking step's renewal reaches the pages.
 export const inventory = processWide('inventory', load);
+
+// The two dated seasons, or a year from today for a site with a single season.
+const periods = (now: Date): Period[] => {
+  const { season, shown } = seasonState(starts, '', null, now);
+  const today = dayOf(now);
+  return shown.length
+    ? shown.map(({ name, years, start, end }) => ({ name, years, start, end }))
+    : [{ name: season, years: null, start: today, end: addDays(today, 364) }];
+};
+
+// The weeks the calendar shows, of every apartment or of one; the booking step takes no other.
+export const shownWeeks = async (slug?: string) => {
+  const now = new Date();
+  return freeWeeks(await inventory(), site.apartments, periods(now), dayOf(now), languages, slug);
+};

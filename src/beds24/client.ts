@@ -182,7 +182,8 @@ const get = async <T>(path: string): Promise<T> => {
     signal: AbortSignal.timeout(5000),
   });
   refused(sent, response);
-  if (!response.ok) throw new Error(`Beds24 answered ${response.status} to ${path}`);
+  // Without the query, which may name a guest's stay.
+  if (!response.ok) throw new Error(`Beds24 answered ${response.status} to ${path.split('?')[0]}`);
   return response.json();
 };
 
