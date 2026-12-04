@@ -945,9 +945,20 @@ test("a section's anchor in the other language leads to the section where its ow
     await page.goto('about:blank');
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-started');
-    return page.evaluate(
-      () => document.getElementById(location.hash.slice(1))?.getBoundingClientRect().top,
-    );
+    // Read once still over two frames: WebKit moves the page along a growth above only at its
+    // next update, so a read in between finds the section lower.
+    return page.evaluate(async () => {
+      const top = () =>
+        document.getElementById(location.hash.slice(1))?.getBoundingClientRect().top;
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      let last;
+      do {
+        last = top();
+        await frame();
+        await frame();
+      } while (top() !== last);
+      return last;
+    });
   };
   for (const [own, other] of [
     ['/de#freie-wochen', '/de#free-weeks'],
