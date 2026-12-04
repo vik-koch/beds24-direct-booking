@@ -1683,7 +1683,8 @@
         margin-bottom: var(--row-padding);
       }
 
-      /* Opens as the accordion's rows do, where the browser eases a height to auto. */
+      /* Opens as the accordion's rows do, where the browser eases a height to auto; elsewhere by
+         script (text-page.ts). */
       @media (prefers-reduced-motion: no-preference) {
         @supports (interpolate-size: allow-keywords) {
           interpolate-size: allow-keywords;
@@ -1733,7 +1734,7 @@
       }
     }
 
-    [open] > summary::after {
+    [open]:not([data-closing]) > summary::after {
       rotate: 180deg;
     }
   }

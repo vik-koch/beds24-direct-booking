@@ -226,19 +226,75 @@ test("the FAQ's groups and its note open with an icon the heading's name leaves 
   }
 });
 
-test('a question opens with a transition where the browser eases to auto, at once with reduced motion', async ({
+test('a question eases open and closed in every engine, and without JavaScript, at once with reduced motion', async ({
   page,
+  browser,
 }) => {
-  const durations = () =>
-    page.locator('details#price').evaluate((details) => ({
-      answer: getComputedStyle(details, '::details-content').transitionDuration,
-      arrow: getComputedStyle(details.querySelector('summary')!, '::after').transitionDuration,
-    }));
   await page.goto('/en/faq');
-  if (await page.evaluate(() => CSS.supports('interpolate-size: allow-keywords')))
-    await expect.poll(durations).toMatchObject({ answer: '0.3s, 0.3s' });
+  await expect(page.locator('html')).toHaveAttribute('data-started', '');
+  const price = page.locator('details#price');
+  const height = () => price.evaluate((details) => details.getBoundingClientRect().height);
+  // Chromium eases by the stylesheet and lists no transition of ::details-content, so there its
+  // duration stands for the motion; elsewhere the script's own is held a third of the way.
+  const css = await page.evaluate(() => CSS.supports('interpolate-size: allow-keywords'));
+  const answer = () =>
+    price.evaluate((details) => getComputedStyle(details, '::details-content').transitionDuration);
+  const press = () =>
+    price.evaluate((details) => {
+      const summary = details.querySelector('summary')!;
+      summary.click();
+      const animations = document.getAnimations();
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = 100;
+      }
+      const held = {
+        height: details.getBoundingClientRect().height,
+        arrow: parseFloat(getComputedStyle(summary, '::after').rotate),
+      };
+      animations.forEach((animation) => animation.finish());
+      return { ...held, moving: animations.length > 0 };
+    });
+  // With reduced motion it opens and closes at once, which also gives both heights.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(durations).toEqual({ answer: '0s', arrow: '0s' });
+  if (css) await expect.poll(answer).toBe('0s');
+  const closed = await height();
+  expect(await press()).toMatchObject({ moving: false, arrow: 180 });
+  const open = await height();
+  expect(await press()).toMatchObject({ moving: false, height: closed });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  if (css) await expect.poll(answer).toBe('0.3s, 0.3s');
+  const opening = await press();
+  await expect.poll(height).toBe(open);
+  const closing = await press();
+  await expect.poll(height).toBe(closed);
+  await expect(price).not.toHaveAttribute('open');
+  for (const held of [opening, closing]) {
+    expect(held.arrow).toBeGreaterThan(0);
+    expect(held.arrow).toBeLessThan(180);
+    if (css) continue;
+    expect(held.height).toBeGreaterThan(closed + 1);
+    expect(held.height).toBeLessThan(open - 1);
+  }
+  // Pressed again on its way closed, it turns back from where it stands.
+  await press();
+  const turned = await price.evaluate((details) => {
+    const summary = details.querySelector('summary')!;
+    summary.click();
+    details.getAnimations().forEach((animation) => (animation.currentTime = 100));
+    const before = details.getBoundingClientRect().height;
+    summary.click();
+    return [before, details.getBoundingClientRect().height];
+  });
+  expect(turned[1]).toBeCloseTo(turned[0]);
+  await expect.poll(height).toBe(open);
+  await expect(price).toHaveAttribute('open');
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const still = await context.newPage();
+  await still.goto('/en/faq');
+  await still.locator('details#price summary').click();
+  await expect(still.getByText(/^The week's price is for the apartment/)).toBeVisible();
+  await context.close();
 });
 
 test("an apartment's page a fold links to is public, with the visitor's choice, in both languages", async ({

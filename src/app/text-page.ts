@@ -100,6 +100,31 @@ export class TextPage {
         const modified = event.ctrlKey || event.metaKey || event.shiftKey;
         if (link?.href === window.location.href && !modified) setTimeout(open);
       });
+      // Where the browser cannot ease a height to auto (styles.css), a question eases by script;
+      // a closing one stays open until its height is down.
+      if (!CSS.supports('interpolate-size: allow-keywords'))
+        prose.addEventListener('click', (event) => {
+          const details = (event.target as Element).closest('summary')?.parentElement;
+          const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!(details instanceof HTMLDetailsElement) || still) return;
+          event.preventDefault();
+          const close = details.open && !details.hasAttribute('data-closing');
+          const from = details.getBoundingClientRect().height;
+          details.getAnimations().forEach((animation) => animation.cancel());
+          details.open = false;
+          const closed = details.getBoundingClientRect().height;
+          details.open = true;
+          const to = close ? closed : details.getBoundingClientRect().height;
+          details.toggleAttribute('data-closing', close);
+          const animation = details.animate(
+            { height: [`${from}px`, `${to}px`], overflow: 'clip' },
+            { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+          );
+          animation.onfinish = () => {
+            details.open = !close;
+            details.removeAttribute('data-closing');
+          };
+        });
       // The site's own links carry the visitor's choice, as every link between the pages does.
       for (const link of prose.querySelectorAll('a'))
         link.setAttribute('href', choice.link(link.getAttribute('href')!));
