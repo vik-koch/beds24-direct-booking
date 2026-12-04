@@ -1575,6 +1575,11 @@
        column or at its set width. */
     p:has(> img, > a > img) {
       margin-block: 1.25rem;
+
+      /* First, its margin would add to the gap above: under flow-root no margin collapses. */
+      &:first-child {
+        margin-top: 0;
+      }
     }
 
     img {
