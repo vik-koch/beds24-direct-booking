@@ -77,8 +77,9 @@ and pushes it to the site repository's own registry, tagged with the commit. It 
 machine in to the registry with the run's own token, calls the release's `scripts/deploy.sh` and
 logs the machine out again. The script copies `compose.yml` and the settings to `/srv/site`, pulls
 and starts the image, removes the site's older images from the machine and checks the address. A
-failure at any step ends the run red, with what runs on the machine in the log; the version that ran
-before keeps running if the new image cannot be pulled.
+failure at any step ends the run red, with what runs on the machine and the command that reads the
+site's log there, which stays on the machine; the version that ran before keeps running if the new
+image cannot be pulled.
 
 Only the head of `main` is deployed: a run for an older commit, also one that is started again
 later, ends without deploying.
@@ -175,10 +176,10 @@ be paying, and only an unpaid one whose session has expired is cancelled.
 | A booking is not paid, and Beds24 has not cancelled it | A booking is cancelled now, and its week free | Wait: the timer tries again. |
 | A booking is not paid, and the timer has stopped trying to free it | — | Check in Beds24 that it is cancelled, and cancel it if not. |
 | A booking is confirmed in Beds24, but its session in Stripe is not marked | A booking's session in Stripe is marked as recorded now; or: … has its mark after all, so its confirmation was not sent | Wait: the timer marks it and has Beds24 send the confirmation. Where the mail says the mark may have been saved, or it ends with "after all", send the confirmation from Beds24. |
-| Beds24 refused a new booking, or its answer was lost | — | The log names the room and the stay. If Beds24 has a new booking of that stay from the API, without a payment and over an hour old, cancel it; a younger one may be a guest who is paying. |
+| Beds24 refused a new booking, or its answer was lost | — | The log names the room and the arrival. If Beds24 has a new booking of that stay from the API, without a payment and over an hour old, cancel it; a younger one may be a guest who is paying. |
 | A booking is held without a checkout | — | Cancel it in Beds24. |
 | Bookings are being started for a quarter of the free weeks within an hour, and the booking step takes no more | The booking step takes bookings again | Look in Beds24 at the new API bookings: if they are not from guests, a script is holding the weeks, and the site needs a check that a visitor is a person. The weeks free themselves as their payments expire, within an hour. |
-| A booking is confirmed, but Beds24 did not send its confirmation | — | Send its confirmation from Beds24. |
+| A booking is confirmed, but Beds24 may not have sent its confirmation | — | The answer to it was refused or lost, so it may have gone out: make sure the guest has it, and send it from Beds24 if not. |
 
 ## The machine afterwards
 

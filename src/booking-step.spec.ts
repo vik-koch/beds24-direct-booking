@@ -82,9 +82,9 @@ describe('the booking step when a call fails', () => {
     const { arrival, to } = await post();
     expect(to).toContain('problem=busy');
     const message =
-      'Beds24 refused a new booking, or its answer was lost: if Beds24 has a new booking from ' +
-      'the API without a payment and over an hour old, cancel it: a younger one may be a guest ' +
-      'who is paying';
+      'Beds24 refused a new booking, or its answer was lost: the log names the room and ' +
+      'arrival. If Beds24 has a new booking of that stay from the API, without a payment and ' +
+      'over an hour old, cancel it: a younger one may be a guest who is paying';
     // Beside the demo's property whose booking is closed, mailed on the first load.
     expect(mailed()).toContain(message);
     expect(console.error).toHaveBeenCalledWith(
@@ -103,7 +103,9 @@ describe('the booking step when a call fails', () => {
     expect(to).toContain('problem=busy');
     const message = 'A booking is held without a checkout: cancel it in Beds24';
     expect(mailed()).toContain(message);
-    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(`^${message}\nBooking \\d+$`));
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringMatching(`^${message}\nBooking \\d+: Beds24 did not answer .+$`),
+    );
   });
 
   it('books no week the calendar does not offer, as one arriving midweek', async () => {

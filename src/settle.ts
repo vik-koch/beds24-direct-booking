@@ -82,6 +82,7 @@ export async function settle() {
                 booking,
                 'but the payment is not recorded in Beds24: its room is on no page: ' +
                   'record the payment in Beds24 by hand',
+                `room ${hold.roomId} is on no page`,
               );
           })
         : free(session, hold)

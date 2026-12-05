@@ -14,7 +14,7 @@ export const paymentAlert = (
   session: Session,
   booking: number,
   state: string | null,
-  error?: string,
+  detail?: string,
 ) =>
   alertState(
     `payment ${booking}`,
@@ -23,7 +23,7 @@ export const paymentAlert = (
       'try whose answer was lost may have recorded it too',
     `Booking ${booking}, payment ${session.payment_intent} of ` +
       `${majorUnits(session.amount_total, session.currency)} ${session.currency.toUpperCase()}` +
-      (error ? `: ${error}` : ''),
+      (detail ? `: ${detail}` : ''),
   );
 
 // A session the timer has handed to the host (settle.ts): no return writes for it any more either,
@@ -136,7 +136,8 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
   unmarked.delete(id);
   await sendConfirmation(booking).catch((error: unknown) =>
     alert(
-      'A booking is confirmed, but Beds24 did not send its confirmation: send it from Beds24',
+      'A booking is confirmed, but Beds24 may not have sent its confirmation: its answer was ' +
+        'refused or lost. Make sure the guest has it, and send it from Beds24 if not',
       `Booking ${booking}: ${(error as Error).message}`,
     ),
   );

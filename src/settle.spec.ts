@@ -174,7 +174,6 @@ describe('the timer that settles payments', () => {
       new RegExp(`\\nBooking ${paid.booking}, payment pi_\\w+ of 1290 EUR: .+$`),
     );
     expect(logged(unpaid.booking)[0]).toMatch(new RegExp(`\\nBooking ${unpaid.booking}: .+$`));
-    expect(mailed().join('\n')).not.toMatch(/\d{4}|pi_|EUR/);
     expect([...vi.mocked(console.error).mock.calls, ...mailed()].join('\n')).not.toMatch(
       /Anna|Muster|anna@|cs_/,
     );
@@ -187,6 +186,15 @@ describe('the timer that settles payments', () => {
       "A booking's payment is recorded in Beds24 now: check that its invoice holds it once, as " +
         'a try whose answer was lost may have recorded it too',
     ]);
+    // Each was mailed, the failures and their ends, and no mail names the booking or the payment.
+    expect(mailed()).toEqual(
+      expect.arrayContaining(
+        told(paid.booking, unpaid.booking).map((one) => `${one}\n\nSent by ${site.url}\n`),
+      ),
+    );
+    expect(mailed().join('\n')).not.toMatch(
+      new RegExp(`${paid.booking}|${unpaid.booking}|pi_|EUR`),
+    );
   });
 
   it('tells the host to check the invoice where Beds24 saved a payment whose answer was lost', async () => {
@@ -327,6 +335,7 @@ describe('the timer that settles payments', () => {
       'A booking is paid in Stripe, but the payment is not recorded in Beds24: its room is on no ' +
         'page: record the payment in Beds24 by hand',
     ]);
+    expect(logged(booking)[0]).toMatch(/: room 1 is on no page$/);
     expect(
       vi.mocked(console.error).mock.calls.filter(([one]) => String(one).includes(String(booking))),
     ).toHaveLength(1);
@@ -345,7 +354,8 @@ describe('the timer that settles payments', () => {
     await settle();
     expect(saved(booking).status).toBe('confirmed');
     expect(logged(booking)).toEqual([
-      'A booking is confirmed, but Beds24 did not send its confirmation: send it from Beds24\n' +
+      'A booking is confirmed, but Beds24 may not have sent its confirmation: its answer was ' +
+        'refused or lost. Make sure the guest has it, and send it from Beds24 if not\n' +
         `Booking ${booking}: Beds24 answered 500 to the confirmation of booking ${booking}`,
     ]);
   });
