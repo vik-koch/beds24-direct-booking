@@ -20,11 +20,14 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowLeft,
   lucideArrowRight,
+  lucideChevronDown,
   lucideChevronLeft,
   lucideChevronRight,
+  lucideChevronUp,
   lucideInfo,
 } from '@ng-icons/lucide';
 import type { FreeWeeks } from '../beds24/weeks';
+import site from '../content/generated/site';
 import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
 import { babiesIn, Choice, mostBabies, seasonOf, tooSmall } from './choice';
@@ -45,6 +48,7 @@ import {
 } from './texts';
 
 type SeasonWeeks = FreeWeeks['seasons'][number];
+type Side = 'earlier' | 'later';
 interface Week {
   season: SeasonName;
   apartment: number;
@@ -58,6 +62,11 @@ const chosenWeek = new InjectionToken('chosen week', {
   factory: () => signal<Week | null>(null),
 });
 const shownTab = new InjectionToken('shown tab', { providedIn: 'root', factory: () => signal(0) });
+// The sides of a season's main weeks the visitor has opened, such as summer-earlier.
+const openedSides = new InjectionToken('opened sides', {
+  providedIn: 'root',
+  factory: () => signal(new Set<string>()),
+});
 // The last week the address named, whose row stays once it is booked and cleared, also after a
 // change of language.
 const linkedWeek = new InjectionToken('linked week', {
@@ -75,8 +84,10 @@ const linkedWeek = new InjectionToken('linked week', {
     provideIcons({
       lucideArrowLeft,
       lucideArrowRight,
+      lucideChevronDown,
       lucideChevronLeft,
       lucideChevronRight,
+      lucideChevronUp,
       lucideInfo,
     }),
   ],
@@ -190,11 +201,27 @@ const linkedWeek = new InjectionToken('linked week', {
               @for (season of weeks.seasons; track season.name) {
                 <div class="weeks-body" [attr.data-for]="season.name">
                   @if (season.state === 'open') {
-                    @for (month of months(season); track month.key) {
+                    @let list = months(season);
+                    @if (list.earlier.length) {
+                      <div class="weeks-row weeks-more" role="row" aria-rowindex="2">
+                        <span role="gridcell">
+                          <button
+                            type="button"
+                            class="text-button"
+                            (click)="open(season.name, 'earlier', list.earlier)"
+                            (keydown)="$event.stopPropagation()"
+                          >
+                            {{ more(list.earlier)
+                            }}<ng-icon name="lucideChevronUp" aria-hidden="true" />
+                          </button>
+                        </span>
+                      </div>
+                    }
+                    @for (month of list.months; track month.key) {
                       <div class="weeks-month" role="rowgroup">
                         <span class="weeks-month-name" aria-hidden="true">{{ month.name }}</span>
                         @for (week of month.weeks; track week.arrival) {
-                          <div class="weeks-row" ngGridRow [rowIndex]="week.line + 2">
+                          <div class="weeks-row" ngGridRow [rowIndex]="week.line + list.offset">
                             @let span = days(week);
                             <span
                               role="rowheader"
@@ -244,6 +271,25 @@ const linkedWeek = new InjectionToken('linked week', {
                         }
                       </div>
                     }
+                    @if (list.later.length) {
+                      <div
+                        class="weeks-row weeks-more"
+                        role="row"
+                        [attr.aria-rowindex]="list.offset + list.count"
+                      >
+                        <span role="gridcell">
+                          <button
+                            type="button"
+                            class="text-button"
+                            (click)="open(season.name, 'later', list.later)"
+                            (keydown)="$event.stopPropagation()"
+                          >
+                            {{ more(list.later)
+                            }}<ng-icon name="lucideChevronDown" aria-hidden="true" />
+                          </button>
+                        </span>
+                      </div>
+                    }
                   } @else {
                     <div class="weeks-month" role="rowgroup">
                       <div class="weeks-row" role="row">
@@ -283,6 +329,7 @@ export class FreeWeeksList implements OnInit {
   protected readonly tab = inject(shownTab);
   protected readonly chosen = inject(chosenWeek);
   private readonly linked = inject(linkedWeek);
+  private readonly opened = inject(openedSides);
   private readonly choice = inject(Choice);
   private readonly location = inject(Location);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -364,6 +411,7 @@ export class FreeWeeksList implements OnInit {
     year: 'numeric',
     timeZone: 'UTC',
   });
+  private readonly list = new Intl.ListFormat(this.language.tag);
   private readonly plural = plural(this.language.tag);
   // Set by the list's button: the next season comes from the right, the current from the left.
   private direction: 1 | -1 | 0 = 0;
@@ -458,30 +506,64 @@ export class FreeWeeksList implements OnInit {
 
   // The weeks by the month they arrive in, from the first in which an apartment is free or the
   // address's week; a week keeps its row in the season, its line in the grid counts from the
-  // first shown. The year is named where the list starts and where a new one begins.
+  // first shown. The year is named where the list starts and where a new one begins. Where the
+  // season names its main weeks, the weeks before and after them are left out until the visitor
+  // opens that side, unless no main week is free or the side holds the chosen or linked week.
   protected months(season: SeasonWeeks) {
-    const months: {
-      key: string;
-      name: string;
-      weeks: (SeasonWeeks['weeks'][number] & { row: number; line: number })[];
-    }[] = [];
-    const link = this.linked();
+    type Row = SeasonWeeks['weeks'][number] & { row: number };
+    const months: { key: string; name: string; weeks: (Row & { line: number })[] }[] = [];
+    const picks = [this.chosen(), this.linked()].filter((pick) => pick?.season === season.name);
     const first = season.weeks.findIndex(
       ({ arrival, prices }) =>
-        prices.some((price) => price !== null) ||
-        (link?.season === season.name && link.arrival === arrival),
+        prices.some((price) => price !== null) || picks.some((pick) => pick!.arrival === arrival),
     );
-    season.weeks.slice(first).forEach((week, line) => {
-      const row = first + line;
+    const rows: Row[] = season.weeks.map((week, row) => ({ ...week, row })).slice(first);
+    const main = site.seasons[season.name]?.main;
+    // The main weeks' first and last day in this season's years; without them every week.
+    const on = (day: string) =>
+      `${+season.start.slice(0, 4) + +(day < season.start.slice(5))}-${day}`;
+    const [from, to] = main ? [on(main.from), on(main.to)] : ['', '9'];
+    const inMain = rows.filter(({ arrival }) => arrival >= from && arrival <= to);
+    const all = !inMain.some(({ prices }) => prices.some((price) => price !== null));
+    const side = (name: Side, list: Row[]) =>
+      all ||
+      this.opened().has(`${season.name}-${name}`) ||
+      list.some(({ arrival }) => picks.some((pick) => pick!.arrival === arrival))
+        ? []
+        : list;
+    const earlier = side(
+      'earlier',
+      rows.filter(({ arrival }) => arrival < from),
+    );
+    const later = side(
+      'later',
+      rows.filter(({ arrival }) => arrival > to),
+    );
+    const shown = rows.filter((week) => !earlier.includes(week) && !later.includes(week));
+    shown.forEach((week, line) => {
       const key = week.arrival.slice(0, 7);
       if (months.at(-1)?.key !== key) {
         const date = new Date(week.arrival);
         const format = !months.length || date.getUTCMonth() === 0 ? this.monthYear : this.monthName;
         months.push({ key, name: format.format(date), weeks: [] });
       }
-      months.at(-1)!.weeks.push({ ...week, row, line });
+      months.at(-1)!.weeks.push({ ...week, line });
     });
-    return months;
+    // The header is the grid's first row, the earlier side's button the second.
+    return { months, earlier, later, offset: earlier.length ? 3 : 2, count: shown.length };
+  }
+
+  // A side's button names the months it shows.
+  protected more(weeks: { arrival: string }[]) {
+    const names = new Set(weeks.map(({ arrival }) => this.monthName.format(new Date(arrival))));
+    return fill(this.texts.weeks.more, { months: this.list.format(names) });
+  }
+
+  // The focus goes to the first week the button shows, in the column that is shown or the first.
+  protected open(season: SeasonName, side: Side, weeks: { arrival: string }[]) {
+    this.opened.update((sides) => new Set(sides).add(`${season}-${side}`));
+    const pick = { season, apartment: this.wide() ? 0 : this.tab(), arrival: weeks[0].arrival };
+    afterNextRender({ read: () => this.cell(pick)?.focus() }, { injector: this.injector });
   }
 
   protected get note() {
@@ -567,7 +649,7 @@ export class FreeWeeksList implements OnInit {
     if (!season) return;
     event.preventDefault();
     const [apartment, row] = cell.dataset['pick']!.split('-').map(Number);
-    const months = this.months(season);
+    const { months } = this.months(season);
     const from = months.findIndex(({ weeks }) => weeks.some((week) => week.row === row));
     const to = months[from + by];
     if (!to) return;
@@ -591,7 +673,8 @@ export class FreeWeeksList implements OnInit {
     const pick = this.chosen();
     const panels = this.panels()?.nativeElement;
     const from = event.target as HTMLElement;
-    if (!panels?.contains(from)) return;
+    // The buttons to the weeks around the main weeks lie in the panels but are no cells.
+    if (!panels?.contains(from) || !from.matches('[data-pick]')) return;
     // A cell of the column fading out stays the tab stop until the grid's next render.
     if (from.hasAttribute('data-fading')) {
       event.stopPropagation();
@@ -602,7 +685,7 @@ export class FreeWeeksList implements OnInit {
       return;
     }
     const to = pick && this.shown(pick.season, pick.apartment) && this.cell(pick);
-    const outside = !panels.contains(event.relatedTarget as Node);
+    const outside = !(event.relatedTarget as Element | null)?.matches('[data-pick]');
     if (to && to !== from && outside && from.matches(':focus-visible')) {
       event.stopPropagation();
       to.focus();
