@@ -1348,12 +1348,15 @@
       text-align: start;
     }
 
-    /* The last word and the icon, centred on each other as in the other text buttons. */
+    /* The last word and the icon, centred on each other as in the other text buttons. An
+       underline does not reach into such a box: it draws the button's own. */
     .glue {
       display: inline-flex;
       gap: 0.375rem;
       align-items: center;
       white-space: nowrap;
+      text-decoration: inherit;
+      transition: inherit;
     }
 
     + .weeks-month .weeks-month-name {
