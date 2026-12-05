@@ -564,8 +564,8 @@ export class FreeWeeksList implements OnInit {
   protected more(weeks: { arrival: string }[]) {
     const names = new Set(weeks.map(({ arrival }) => this.monthName.format(new Date(arrival))));
     const label = fill(this.texts.weeks.more, { months: this.list.format(names) });
-    const space = label.lastIndexOf(' ');
-    return { head: label.slice(0, space), last: label.slice(space + 1) };
+    const space = label.lastIndexOf(' ') + 1;
+    return { head: label.slice(0, space), last: label.slice(space) };
   }
 
   // The focus goes to the first week the button shows, in the column that is shown or the first.

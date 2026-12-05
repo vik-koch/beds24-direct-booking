@@ -6,10 +6,10 @@ import { LANGUAGE, TEXTS } from './texts';
 
 describe('FreeWeeksList', () => {
   // The demo's summer runs from 1 April to 31 August, its main weeks from 1 May to 31 July.
-  const summer = async (prices: Record<string, number | null>) => {
+  const summer = async (prices: Record<string, number | null>, more = texts.weeks.more) => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: TEXTS, useValue: texts },
+        { provide: TEXTS, useValue: { ...texts, weeks: { ...texts.weeks, more } } },
         { provide: LANGUAGE, useValue: site.languages.find(({ code }) => code === 'en') },
       ],
     });
@@ -73,6 +73,11 @@ describe('FreeWeeksList', () => {
       (row: Element) => row.getAttribute('aria-rowindex'),
     );
     expect(indexes).toEqual(['2', '3', '4', '5', '6']);
+  });
+
+  it('keeps a label of one word whole', async () => {
+    const { buttons } = await summer(weeks, '{months}');
+    expect(buttons().map((button) => button.textContent?.trim())).toEqual(['April', 'August']);
   });
 
   it('shows every week of a season whose main weeks have none free', async () => {
