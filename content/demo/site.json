@@ -6,7 +6,7 @@
   "seasons": {
     "winter": {
       "start": "09-01",
-      "main": { "from": "12-01", "to": "02-28" },
+      "main": { "from": "12-01", "to": "02-29" },
       "hero": {
         "file": "pictures/hero-winter.webp",
         "alt": {

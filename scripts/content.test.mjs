@@ -634,6 +634,7 @@ test('main weeks lie inside their season, also across the new year', () => {
     ['summer', '06-01', '08-15'],
     ['winter', '12-01', '03-31'],
     ['winter', '09-01', '09-01'],
+    ['winter', '12-01', '02-29'],
   ])
     assert.doesNotThrow(() => readContent(main(name, from, to)));
   for (const [name, from, to] of [

@@ -67,14 +67,16 @@ const country = z
     'not a known two-letter country code, such as AT',
   );
 
-// A day of the year as MM-DD. 29 February is refused: a season would start only in leap years.
-const day = z
+// A day of the year as MM-DD, 29 February included: main weeks may end on it.
+const anyDay = z
   .string()
   .regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'not a day as MM-DD')
   .refine((value) => {
     const [month, date] = value.split('-').map(Number);
-    return value !== '02-29' && date <= new Date(Date.UTC(2025, month, 0)).getUTCDate();
-  }, 'not a day of every year');
+    return date <= new Date(Date.UTC(2024, month, 0)).getUTCDate();
+  }, 'not a day of the year');
+// A season would start on 29 February only in leap years.
+const day = anyDay.refine((value) => value !== '02-29', 'not a day of every year');
 
 // What was done to a credited picture; each language's texts name them.
 const changeNames = ['cropped', 'scaled'] as const;
@@ -181,7 +183,7 @@ export const pageHeadSchema = z.strictObject({
 // opens on.
 const season = z.strictObject({
   start: day.optional(),
-  main: z.strictObject({ from: day, to: day }).optional(),
+  main: z.strictObject({ from: anyDay, to: anyDay }).optional(),
   hero,
   icon: svg,
 });
