@@ -190,9 +190,10 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       charges,
     ).catch((error: unknown) => {
       alert(
-        `${what}: ${(error as Error).message}: ` +
-          'if Beds24 has a new booking of this stay from the API, without a payment and over an ' +
-          'hour old, cancel it: a younger one may be a guest who is paying',
+        'Beds24 refused a new booking, or its answer was lost: the log names the room and ' +
+          'arrival. If Beds24 has a new booking of that stay from the API, without a payment ' +
+          'and over an hour old, cancel it: a younger one may be a guest who is paying',
+        `${what}: ${(error as Error).message}`,
       );
       return null;
     });
@@ -223,8 +224,11 @@ export const bookingStep = (language: Language) => async (request: Request, resp
       console.error(`${what}: ${(error as Error).message}`);
       holds = await cancelBooking(id).then(
         () => false,
-        () => {
-          alert(`Booking ${id} is held without a checkout: cancel it in Beds24`);
+        (cancelError: unknown) => {
+          alert(
+            'A booking is held without a checkout: cancel it in Beds24',
+            `Booking ${id}: ${(cancelError as Error).message}`,
+          );
           return true;
         },
       );

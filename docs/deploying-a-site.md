@@ -77,8 +77,9 @@ and pushes it to the site repository's own registry, tagged with the commit. It 
 machine in to the registry with the run's own token, calls the release's `scripts/deploy.sh` and
 logs the machine out again. The script copies `compose.yml` and the settings to `/srv/site`, pulls
 and starts the image, removes the site's older images from the machine and checks the address. A
-failure at any step ends the run red, with what runs on the machine in the log; the version that ran
-before keeps running if the new image cannot be pulled.
+failure at any step ends the run red, with what runs on the machine and the command that reads the
+site's log there, which stays on the machine; the version that ran before keeps running if the new
+image cannot be pulled.
 
 Only the head of `main` is deployed: a run for an older commit, also one that is started again
 later, ends without deploying.
@@ -123,9 +124,11 @@ branch belongs to the workflow: a commit added to it by hand is gone after the n
 
 Some failures leave the site up while booking stops, a page loses its weeks or prices, or a booking
 needs settling by hand. The server logs them, and with `SMTP_URL` and `ALERT_TO` set it also mails
-them to the host ([ADR 22](adr/0022-alerts-to-the-host-by-e-mail.md)). A mail names the room, the
-stay or the booking's ID, Stripe's payment ID and amount where a payment is concerned, and what to
-do, never guest data, and is in English.
+them to the host ([ADR 22](adr/0022-alerts-to-the-host-by-e-mail.md)). A mail says what happened and
+what to do, in English. One about a booking names no booking, as its ID could be traced to the
+guest: the log's line below the message names it, with Stripe's payment ID and amount where a
+payment is concerned, and the error at hand. Read it with `docker compose logs web` in `/srv/site`
+on the machine.
 
 1. **Take an SMTP login that opens no guest mail:** a mailbox of its own for the alerts, for example
    at the provider the business's mail is with, or a sending service's send-only key. Never the
@@ -138,19 +141,20 @@ do, never guest data, and is in English.
 3. **Set the secret `SMTP_URL`** to `smtps://<login>:<password>@<host>:465`, with a character such
    as `@` or `/` in the login or password written percent-encoded (`%40`, `%2F`), and the variable
    `ALERT_TO` to the host's address. Then deploy.
-4. **Check the site's privacy policy:** a booking's ID in a mail can be traced to its guest, so a
-   provider the policy does not name yet is named there as a processor.
+4. **Check the site's privacy policy:** it names the server's log as holding a booking's number,
+   never a guest's name or contact details. The mail holds neither, so its provider need not be
+   named for the alerts.
 
 Closing booking before going live, as [setting up booking](setting-up-booking.md#going-live)
 describes, sends the first mail: the check that alerts arrive.
 
 **Every alert,** as the mail's subject begins. A failure the site can see end is mailed and logged
-when it begins, when its message changes and when it ends; the error at hand is in the mail's text.
-One the site cannot follow, as it reads no booking, is mailed and logged each time it happens. A
-restart tells a failure that still stands once more. A mail that cannot be sent is logged as such
-and not tried again. The timer tries a session for 23.5 hours and then hands it to the host; from
-then on neither the timer nor the guest's return writes for it, so that nothing crosses what the
-host does by hand.
+when it begins, when its message changes and when it ends; the error at hand is only logged. One the
+site cannot follow, as it reads no booking, is mailed and logged each time it happens. A restart
+tells a failure that still stands once more. A mail that cannot be sent is logged as such and not
+tried again. The timer tries a session for 23.5 hours and then hands it to the host; from then on
+neither the timer nor the guest's return writes for it, so that nothing crosses what the host does
+by hand.
 
 **After an outage of more than a day,** the timer no longer finds the sessions that ended while the
 site was down, nor one a guest started just before it and paid during it. In Beds24, look at every
@@ -167,15 +171,15 @@ be paying, and only an unpaid one whose session has expired is cancelled.
 | Beds24 has no room 2 for an apartment | Beds24 has room 2 for the apartment again | The site offers none of the apartment's weeks: correct `roomId` in the apartment's file, or the room in Beds24. |
 | The booking page multiplier of an apartment in Beds24 is unreadable | … is read again | Its page shows no prices: write it in Beds24 as `*` and a number, such as `*0.9`, or leave it empty. |
 | Beds24 opens an apartment other than by the week, arriving on the days it names | Beds24 opens the apartment by the week again | Those weeks are not offered: set the period up by the week, as step 3 of [setting up booking](setting-up-booking.md) says, or leave it if shorter stays there are meant for other channels. |
-| Booking 3 is paid in Stripe, payment `pi_…` of an amount, but the payment is not recorded in Beds24 | Booking 3's payment `pi_…` is recorded in Beds24 now | Wait: Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile, and the timer tries again. Where the room is on no page, record the payment in Beds24 by hand. When it is recorded, check that the invoice holds the payment once: a try whose answer was lost may have recorded it too, and the second is removed. |
-| Booking 3 is paid in Stripe, …, and the timer has stopped trying to settle it | — | To keep the stay: make sure in Beds24 that the booking is confirmed, holds this payment once on its invoice, and has had its confirmation sent. To give it up: refund the guest in Stripe and cancel the booking in Beds24. |
-| Booking 4 is not paid, and Beds24 has not cancelled it | Booking 4 is cancelled now, and its week free | Wait: the timer tries again. |
-| Booking 4 is not paid, and the timer has stopped trying to free it | — | Check in Beds24 that it is cancelled, and cancel it if not. |
-| Booking 5 is confirmed in Beds24, but its session in Stripe is not marked | Booking 5's session in Stripe is marked as recorded now; or: … has its mark after all, so its confirmation was not sent | Wait: the timer marks it and has Beds24 send the confirmation. Where the mail says the mark may have been saved, or it ends with "after all", send the confirmation from Beds24. |
-| The booking step for room 2 from a date: Beds24 did not answer … | — | If Beds24 has a new booking of that stay from the API, without a payment and over an hour old, cancel it; a younger one may be a guest who is paying. |
-| Booking 6 is held without a checkout | — | Cancel it in Beds24. |
+| A booking is paid in Stripe, but the payment is not recorded in Beds24 | A booking's payment is recorded in Beds24 now | Wait: Beds24 may be unreachable or refuse it, as for a booking deleted meanwhile, and the timer tries again. Where the room is on no page, record the payment in Beds24 by hand. When it is recorded, check that the invoice holds the payment once: a try whose answer was lost may have recorded it too, and the second is removed. |
+| A booking is paid in Stripe, and the timer has stopped trying to settle it | — | To keep the stay: make sure in Beds24 that the booking is confirmed, holds this payment once on its invoice, and has had its confirmation sent. To give it up: refund the guest in Stripe and cancel the booking in Beds24. |
+| A booking is not paid, and Beds24 has not cancelled it | A booking is cancelled now, and its week free | Wait: the timer tries again. |
+| A booking is not paid, and the timer has stopped trying to free it | — | Check in Beds24 that it is cancelled, and cancel it if not. |
+| A booking is confirmed in Beds24, but its session in Stripe is not marked | A booking's session in Stripe is marked as recorded now; or: … has its mark after all, so its confirmation was not sent | Wait: the timer marks it and has Beds24 send the confirmation. Where the mail says the mark may have been saved, or it ends with "after all", send the confirmation from Beds24. |
+| Beds24 refused a new booking, or its answer was lost | — | The log names the room and the arrival. If Beds24 has a new booking of that stay from the API, without a payment and over an hour old, cancel it; a younger one may be a guest who is paying. |
+| A booking is held without a checkout | — | Cancel it in Beds24. |
 | Bookings are being started for a quarter of the free weeks within an hour, and the booking step takes no more | The booking step takes bookings again | Look in Beds24 at the new API bookings: if they are not from guests, a script is holding the weeks, and the site needs a check that a visitor is a person. The weeks free themselves as their payments expire, within an hour. |
-| Beds24 answered … to the confirmation of booking 7 | — | Send its confirmation from Beds24. |
+| A booking is confirmed, but Beds24 may not have sent its confirmation | — | The answer to it was refused or lost, so it may have gone out: make sure the guest has it, and send it from Beds24 if not. |
 
 ## The machine afterwards
 

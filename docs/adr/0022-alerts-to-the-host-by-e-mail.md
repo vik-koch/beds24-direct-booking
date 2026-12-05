@@ -31,9 +31,12 @@ The host must learn of each without guest data leaving the server, at a few doze
 3. **The login opens no guest mail:** a mailbox of its own for the alerts, or a sending service's
    send-only key, never the login of a mailbox that guests write to. Leaked, either lets someone
    send as the site's domain, and reads no guest's mail.
-4. **A mail says what the log says,** in English, not translated: the room, the stay or the
-   booking's ID, Stripe's payment ID and amount where a payment is concerned, and what to do. No
-   guest data, and not the Checkout session's ID, which opens the confirmation page.
+4. **A mail says what happened and what to do, and names no booking,** in English, not translated.
+   Its log line adds what can be traced to a guest, and the error at hand: the booking's ID,
+   Stripe's payment ID and amount where a payment is concerned, the room and the stay of a new
+   booking. A mail about a room, a property or the token names them, as nothing there leads to a
+   guest. Neither holds guest data, nor the Checkout session's ID, which opens the confirmation
+   page.
 5. **A failure the site can see end stands under a key** and is logged and mailed when it begins,
    when its message changes and when it ends: the refresh token Beds24 refuses with 401, a
    property's closed booking, an apartment's room or multiplier, a payment Beds24 has not recorded,
@@ -56,7 +59,7 @@ The host must learn of each without guest data leaving the server, at a few doze
 <!-- prettier-ignore -->
 | Option | For | Against | Result |
 |---|---|---|---|
-| E-mail over SMTP | Reaches the host where they already work; names the booking and what to do. | A dependency and a credential on the server; the mail provider sees what it sends. | Chosen. |
+| E-mail over SMTP | Reaches the host where they already work; says what happened and what to do. | A dependency and a credential on the server; finding the booking takes the log. | Chosen. |
 | A status address the uptime check watches | No new secret or service: the check is already there. | Says only that something is wrong; someone must then read the log for the booking. An event, such as a confirmation not sent, has no state to answer for. | Rejected. |
 | A webhook to a push service | One URL, no dependency. | A second place the host must watch, and the URL is a secret too. | Rejected. |
 | A flag on the booking in Beds24, mailed by an auto action | The host's own templates and mailbox. | Untried, and it cannot report a token that no longer renews, since the site then cannot write to Beds24. | Rejected. |
@@ -64,8 +67,8 @@ The host must learn of each without guest data leaving the server, at a few doze
 ## What this rests on
 
 - **Verified by the unit tests:** each alert begins, stands, changes and ends as decided, driven by
-  the simulator where it has the failure, and the sender follows the login. Mail goes to a spy on
-  `nodemailer`'s `sendMail`.
+  the simulator where it has the failure, no mail names a booking while its log line does, and the
+  sender follows the login. Mail goes to a spy on `nodemailer`'s `sendMail`.
 - **Verified on the built server** (2026-12-03): with the simulator and `SMTP_URL` on a closed port,
   the demo's closed property makes one try at the first page, logged as not sent, and none at the
   next page.
@@ -76,9 +79,10 @@ The host must learn of each without guest data leaving the server, at a few doze
 
 ## Consequences
 
-- **The mail provider processes the alerts:** a booking ID can be traced to a guest. A provider that
-  already handles the business's mail adds no new processor; another one is named in the site's
-  privacy policy.
+- **The mail provider sees no personal data:** a booking's ID could be traced to its guest, so only
+  the server's log holds it, and a privacy policy names the log, not the provider. The log stays on
+  the machine: a failed deployment's report gives the command that reads it. Whoever settles a
+  booking by hand reads the log, or asks someone who can, to find it.
 - **The sender's domain needs the provider's DNS records** where they are not set already.
 - **The log is quieter:** a standing failure is logged when it begins, changes and ends, not on
   every refresh, run or page. An optional question left out and a room's guest limits ignored are

@@ -77,16 +77,19 @@ describe('the booking step when a call fails', () => {
   });
   afterAll(() => server.close());
 
-  it('tells the host of a booking whose answer was lost, naming the room and the stay', async () => {
+  it('tells the host of a booking whose answer was lost, the room and the stay in the log only', async () => {
     failing((url, body) => url.endsWith('/bookings') && body.includes('"status":"new"'));
     const { arrival, to } = await post();
     expect(to).toContain('problem=busy');
+    const message =
+      'Beds24 refused a new booking, or its answer was lost: the log names the room and ' +
+      'arrival. If Beds24 has a new booking of that stay from the API, without a payment and ' +
+      'over an hour old, cancel it: a younger one may be a guest who is paying';
     // Beside the demo's property whose booking is closed, mailed on the first load.
-    expect(mailed()).toContain(
-      `The booking step for room ${apartment.roomId} from ${arrival}: ` +
-        `Beds24 did not answer a booking of room ${apartment.roomId}: ` +
-        'if Beds24 has a new booking of this stay from the API, without a payment and over an ' +
-        'hour old, cancel it: a younger one may be a guest who is paying',
+    expect(mailed()).toContain(message);
+    expect(console.error).toHaveBeenCalledWith(
+      `${message}\nThe booking step for room ${apartment.roomId} from ${arrival}: ` +
+        `Beds24 did not answer a booking of room ${apartment.roomId}`,
     );
   });
 
@@ -98,8 +101,10 @@ describe('the booking step when a call fails', () => {
     );
     const { to } = await post();
     expect(to).toContain('problem=busy');
-    expect(mailed()).toContainEqual(
-      expect.stringMatching(/^Booking \d+ is held without a checkout: cancel it in Beds24$/),
+    const message = 'A booking is held without a checkout: cancel it in Beds24';
+    expect(mailed()).toContain(message);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringMatching(`^${message}\nBooking \\d+: Beds24 did not answer .+$`),
     );
   });
 

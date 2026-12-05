@@ -26,11 +26,13 @@ fi
 # shellcheck disable=SC2086,SC2029
 run() { ssh ${SSH_OPTS:-} "deploy@$host" "$@"; }
 
-# Whatever step fails, the run ends by saying what is on the machine now.
+# Whatever step fails, the run ends by saying what is on the machine now. The log stays there: an
+# alert's line in it names a booking.
 report() {
   [ $? -eq 0 ] && return
   echo "FAILED. On $host now:" >&2
-  run "cd $dir && docker compose ps -a --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}' && docker compose logs --tail 20" >&2 || true
+  run "cd $dir && docker compose ps -a --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'" >&2 || true
+  echo "Its log: ssh deploy@$host 'cd $dir && docker compose logs --tail 50'" >&2
 }
 trap report EXIT
 
