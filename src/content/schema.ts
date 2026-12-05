@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { contactParts, letters, seasonNames, type SeasonName } from './names.ts';
+import { contactParts, inSeason, letters, seasonNames, type SeasonName } from './names.ts';
 
 export { lucideName, seasonNames, type SeasonName } from './names.ts';
 
@@ -67,14 +67,16 @@ const country = z
     'not a known two-letter country code, such as AT',
   );
 
-// A day of the year as MM-DD. 29 February is refused: a season would start only in leap years.
-const day = z
+// A day of the year as MM-DD, 29 February included: main weeks may end on it.
+const anyDay = z
   .string()
   .regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'not a day as MM-DD')
   .refine((value) => {
     const [month, date] = value.split('-').map(Number);
-    return value !== '02-29' && date <= new Date(Date.UTC(2025, month, 0)).getUTCDate();
-  }, 'not a day of every year');
+    return date <= new Date(Date.UTC(2024, month, 0)).getUTCDate();
+  }, 'not a day of the year');
+// A season would start on 29 February only in leap years.
+const day = anyDay.refine((value) => value !== '02-29', 'not a day of every year');
 
 // What was done to a credited picture; each language's texts name them.
 const changeNames = ['cropped', 'scaled'] as const;
@@ -177,13 +179,17 @@ export const pageHeadSchema = z.strictObject({
 });
 
 // With two seasons each starts on its day and lasts until the other starts; a single season
-// covers the year and has no start.
+// covers the year and has no start. Main weeks, by arrival day, are what the free-weeks list
+// opens on.
+const season = z.strictObject({
+  start: day.optional(),
+  main: z.strictObject({ from: anyDay, to: anyDay }).optional(),
+  hero,
+  icon: svg,
+});
 const seasons = z
   .strictObject(
-    {
-      winter: z.strictObject({ start: day.optional(), hero, icon: svg }).optional(),
-      summer: z.strictObject({ start: day.optional(), hero, icon: svg }).optional(),
-    },
+    { winter: season.optional(), summer: season.optional() },
     {
       error: (issue) =>
         issue.code === 'unrecognized_keys' ? 'only winter and summer, one or both' : undefined,
@@ -193,18 +199,29 @@ const seasons = z
     const listed = seasonNames.filter((name) => value[name]);
     if (listed.length === 0) context.addIssue({ code: 'custom', message: 'no season is listed' });
     for (const name of listed) {
-      const start = value[name]?.start;
+      const { start, main } = value[name]!;
+      const end = value[listed.find((other) => other !== name)!]?.start;
       if (listed.length === 2 && !start)
         context.addIssue({
           code: 'custom',
           path: [name, 'start'],
           message: 'two seasons need a start each',
         });
-      if (listed.length === 1 && start)
+      if (listed.length === 1 && (start || main))
         context.addIssue({
           code: 'custom',
-          path: [name, 'start'],
-          message: 'a single season covers the year and has no start',
+          path: [name, start ? 'start' : 'main'],
+          message: start
+            ? 'a single season covers the year and has no start'
+            : 'a single season has no main weeks',
+        });
+      if (!main || !start || !end) continue;
+      const [from, to, next] = [main.from, main.to, end].map((day) => inSeason(day, start));
+      if (from > to || to >= next)
+        context.addIssue({
+          code: 'custom',
+          path: [name, 'main'],
+          message: 'main weeks run from a day to a later one inside their season',
         });
     }
     if (listed.length === 2 && value.winter?.start === value.summer?.start)
@@ -466,6 +483,8 @@ export const textsSchema = z.strictObject({
     apartment: text,
     next: text,
     current: text,
+    // A button that shows the weeks before or after a season's main weeks: {months} is filled in.
+    more: text.refine((value) => value.split('{months}').length === 2, 'needs {months} once'),
     notOpen: text,
     // Its first sentence alone, for the home page's cards.
     notOpenShort: text,

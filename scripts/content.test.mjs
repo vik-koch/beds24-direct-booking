@@ -116,6 +116,7 @@ test("a picture's season is one the site lists, and each season has as many pict
     (site) => {
       delete site.seasons.winter;
       delete site.seasons.summer.start;
+      delete site.seasons.summer.main;
     },
     'texts.de-AT.json',
     withoutWinter,
@@ -626,10 +627,39 @@ test('two seasons need a start each, a single season none', () => {
   assert.throws(() => readContent(one), /seasons\.winter\.start: a single season covers/);
 });
 
+test('main weeks lie inside their season, also across the new year', () => {
+  const main = (name, from, to) =>
+    changed('site.json', (site) => (site.seasons[name].main = { from, to }));
+  for (const [name, from, to] of [
+    ['summer', '06-01', '08-15'],
+    ['winter', '12-01', '03-31'],
+    ['winter', '09-01', '09-01'],
+    ['winter', '12-01', '02-29'],
+  ])
+    assert.doesNotThrow(() => readContent(main(name, from, to)));
+  for (const [name, from, to] of [
+    ['summer', '08-15', '06-01'],
+    ['summer', '03-01', '06-01'],
+    ['summer', '06-01', '09-01'],
+    ['winter', '03-01', '12-01'],
+  ])
+    assert.throws(
+      () => readContent(main(name, from, to)),
+      new RegExp(`seasons\\.${name}\\.main: main weeks run from a day to a later one`),
+    );
+  const one = changed('site.json', (site) => {
+    delete site.seasons.summer;
+    delete site.seasons.winter.start;
+    site.seasons.winter.main = { from: '12-01', to: '03-31' };
+  });
+  assert.throws(() => readContent(one), /seasons\.winter\.main: a single season has no main/);
+});
+
 test('the texts name exactly the seasons the site lists', () => {
   const extra = changed('site.json', (site) => {
     delete site.seasons.summer;
     delete site.seasons.winter.start;
+    delete site.seasons.winter.main;
   });
   assert.throws(() => readContent(extra), /texts\.de-AT\.json\n {2}seasons\.summer: a season/);
 });
@@ -993,6 +1023,7 @@ test('a place is named in every language, with texts for listed seasons only', (
     (site) => {
       delete site.seasons.winter;
       delete site.seasons.summer.start;
+      delete site.seasons.summer.main;
     },
     'texts.de-AT.json',
     withoutWinter,

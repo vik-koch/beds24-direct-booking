@@ -1222,7 +1222,7 @@
     margin-inline: calc(-1 * var(--pad));
     padding: 0.25rem var(--pad);
 
-    &:nth-child(even) {
+    &:nth-child(even of .weeks-month) {
       background: color-mix(in srgb, var(--color-ground) 50%, var(--color-surface));
     }
 
@@ -1311,15 +1311,57 @@
     white-space: nowrap;
   }
 
-  /* It spans the columns without widening them: its own width does not count. */
-  .weeks-empty {
+  /* They span the columns without widening them: their own width does not count. */
+  .weeks-empty,
+  .weeks-more > * {
     grid-column: 1 / -1;
     contain: inline-size;
-    /* Its line sits where the first week's dates would. */
-    padding: 2.40625rem 0 1.5rem;
     text-align: left;
     white-space: normal;
     text-wrap: pretty;
+  }
+
+  /* Its line sits where the first week's dates would. */
+  .weeks-empty {
+    padding: 2.40625rem 0 1.5rem;
+  }
+
+  /* The buttons to the weeks before and after a season's main weeks, at the rows' left edge. A
+     label that wraps keeps to the left, its icon after its last word. */
+  .weeks-more {
+    padding-block: 0.2rem 0.25rem;
+
+    > * {
+      padding: 0;
+    }
+
+    &:first-child {
+      padding-bottom: 0;
+    }
+
+    &:last-child {
+      padding-bottom: calc(0.25rem + var(--end));
+    }
+
+    .text-button {
+      display: inline-block;
+      text-align: start;
+    }
+
+    /* The last word and the icon, centred on each other as in the other text buttons. An
+       underline does not reach into such a box: it draws the button's own. */
+    .glue {
+      display: inline-flex;
+      gap: 0.375rem;
+      align-items: center;
+      white-space: nowrap;
+      text-decoration: inherit;
+      transition: inherit;
+    }
+
+    + .weeks-month .weeks-month-name {
+      padding-top: 0.25rem;
+    }
   }
 
   /* Four apartments' columns are short of room below 56rem: their text takes the narrow step. */
@@ -1344,7 +1386,7 @@
       }
 
       /* The column fading out lies over the new one in its place, and takes no presses. */
-      .weeks-row > [role='gridcell']:not(.weeks-empty) {
+      .weeks-row:not(.weeks-more) > [role='gridcell']:not(.weeks-empty) {
         grid-area: 1 / 2;
       }
 
@@ -1386,7 +1428,7 @@
         }
       }
 
-      [role='gridcell']:not(.weeks-empty) {
+      .weeks-row:not(.weeks-more) > [role='gridcell']:not(.weeks-empty) {
         padding-left: 0.5rem;
       }
     }

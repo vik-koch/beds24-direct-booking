@@ -63,6 +63,50 @@ test('the next season lists its weeks with a price or "booked" per apartment', a
   );
 });
 
+// The demo names main weeks in both seasons, with weeks before and after them.
+test('a season opens on its main weeks, and its buttons show the weeks around them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/en');
+  await toOtherSeason(page);
+  const more = panel(page).locator('.weeks-more button');
+  await expect(more).toHaveCount(2);
+  await expect(more.first()).toHaveAccessibleName(/^Show weeks in \w+( and \w+)?$/);
+  await expect(more.last()).toHaveAccessibleName(/^Show weeks in \w+$/);
+  const rows = () => panel(page).getByRole('rowheader').count();
+  const shown = await rows();
+  // The later weeks by mouse, then the earlier ones from further up: the page stays where it is
+  // and the focus goes to the first week shown.
+  await more.last().click();
+  await expect(more).toHaveCount(1);
+  await more.evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const top = await page.evaluate(() => scrollY);
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(more).toHaveCount(0);
+  expect(await rows()).toBeGreaterThan(shown);
+  await expect(panel(page).locator('.weeks-row').first().locator(':focus')).toHaveCount(1);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - top)).toBeLessThan(100);
+  // A week chosen outside the main weeks keeps its side open. With it chosen, the other button
+  // still sends the focus to the first week it shows.
+  await panel(page).locator('.stay .price').first().click();
+  await expect(page).toHaveURL(/arrival=/);
+  await page.reload();
+  await expect(panel(page).locator('.chosen')).toBeVisible();
+  await expect(more).toHaveCount(1);
+  const before = await rows();
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(more).toHaveCount(0);
+  await expect(
+    panel(page).locator('.weeks-row:not(.weeks-more)').nth(before).locator('[data-pick^="0-"]'),
+  ).toBeFocused();
+  // The chosen week's season stays shown.
+  await page.goto('/de');
+  await expect(more.first()).toHaveAccessibleName(/^Wochen im .+ zeigen$/);
+});
+
 test('only the price chooses its week, and only the price reacts to the mouse', async ({
   page,
   isMobile,
@@ -256,8 +300,8 @@ test('the list is one tab stop that the keys move through as a grid', async ({ p
   await expect(page.locator('.weeks-grid [tabindex="0"]')).toHaveCount(1);
   const [first, second] = await rowsShown(page);
 
-  // From the last control before it, the children's select above the list.
-  await page.locator('#children').focus();
+  // From the last control before it, the button to the weeks before the main weeks.
+  await panel(page).locator('.weeks-more button').first().focus();
   await page.keyboard.press('Tab');
   await expect.poll(at).toBe(`0-${first}`);
   await press('ArrowRight', `1-${first}`);
@@ -293,15 +337,18 @@ test('the list is one tab stop that the keys move through as a grid', async ({ p
   await page.keyboard.press(' ');
   await expect(free).toHaveAttribute('aria-selected', 'true');
 
-  // Tab leaves the list for the bar; Shift+Tab, and Tab after a change of season and back,
-  // enter at the chosen week.
+  // Tab leaves the list for the button to the weeks after the main weeks, then the bar;
+  // Shift+Tab, and Tab after a change of season and back, enter at the chosen week.
+  await page.keyboard.press('Tab');
+  await expect(panel(page).locator('.weeks-more button').last()).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Clear the chosen week' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(free).toBeFocused();
   await toOtherSeason(page);
   await toOtherSeason(page);
-  await page.locator('#children').focus();
+  await panel(page).locator('.weeks-more button').first().focus();
   await page.keyboard.press('Tab');
   await expect(free).toBeFocused();
   await expect(page.locator('.weeks-grid [tabindex="0"]')).toHaveCount(1);
@@ -325,7 +372,7 @@ test('Tab right after Page Up leaves the list, also before the grid renders', as
   await page.keyboard.press('PageUp');
   await expect(months.first().locator('[data-pick]').first()).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.locator('.weeks-grid :focus')).toHaveCount(0);
+  await expect(page.locator('.weeks-grid [data-pick]:focus')).toHaveCount(0);
 });
 
 test('a week chosen in a wide window stays shown when it narrows', async ({ page }) => {
@@ -715,7 +762,10 @@ test('an apartment’s button keeps the page in place and the focus on itself, a
   // The list's last free week chosen and cleared, the header in view, then the switch.
   const switches = async (to: string, step: -1 | 1, by: () => Promise<void>) => {
     const price = panel(page).locator('.stay:not(.elsewhere) .price').last();
-    await price.scrollIntoViewIfNeeded();
+    // In the middle: at the window's lower edge the chosen week's bar would cover it.
+    await price.evaluate((element) =>
+      element.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
     await press(price);
     await expect(page.locator('.pick')).toBeVisible();
     await press(price);
@@ -759,6 +809,7 @@ test('a season without prices is not open yet, and a season that has begun is fu
   const sentence = await line(panel(page).locator('.weeks-empty'));
   await page.goto('/en');
   await toOtherSeason(page);
+  await panel(page).locator('.weeks-more button').first().click();
   expect(await line(panel(page).getByRole('rowheader').first())).toBeCloseTo(sentence, 0);
 });
 
@@ -769,7 +820,7 @@ test(
     // Beds24 has every room taken for the first eight priced weeks from today and from the next
     // season's start; a season shown by date that ends within them is full.
     const site = 'http://localhost:4007';
-    const rows = panel(page).locator('.weeks-row');
+    const rows = panel(page).locator('.weeks-row:not(.weeks-more)');
     const days = () => rows.getByRole('rowheader').allInnerTexts();
     for (const name of ['winter', 'summer']) {
       await page.goto(`${site}/en?season=${name}`);

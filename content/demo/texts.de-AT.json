@@ -59,6 +59,7 @@
     "apartment": "Wohnung",
     "next": "Nächste Saison: {season}",
     "current": "Aktuelle Saison: {season}",
+    "more": "Wochen im {months} zeigen",
     "notOpen": "Die Wochen für den {season} sind noch nicht freigegeben. Sie erscheinen hier, sobald die Preise feststehen.",
     "notOpenShort": "Die Wochen für den {season} sind noch nicht freigegeben.",
     "full": "Im {season} ist keine Woche mehr frei.",

@@ -114,7 +114,9 @@ for (const width of [1280, 320]) {
     if (wide) {
       await chosen.locator('.price').click();
       await expect(page.locator('.pick output')).toContainText('Ahorn');
+      // Past the button to the weeks before the main weeks.
       await page.locator('#child-3').focus();
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await expect(chosen).toBeFocused();
       await page.keyboard.press('Home');
@@ -124,6 +126,7 @@ for (const width of [1280, 320]) {
       await shown.locator('[data-step="1"]').click();
       await expect(shown.locator('.weeks-name')).toHaveText('Zirbe');
       await expect(shown.locator('[data-step="1"]')).toBeFocused();
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
     }
     const cell = page.locator(':focus');

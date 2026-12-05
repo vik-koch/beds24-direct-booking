@@ -54,6 +54,7 @@
     "apartment": "Appartement",
     "next": "Volgend seizoen: {season}",
     "current": "Huidig seizoen: {season}",
+    "more": "Toon de weken in {months}",
     "notOpen": "De weken van {season} zijn nog niet open. Ze verschijnen hier zodra de prijzen vaststaan.",
     "notOpenShort": "De weken van {season} zijn nog niet open.",
     "full": "Geen enkele week van {season} is nog vrij.",
