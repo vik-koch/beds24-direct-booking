@@ -48,7 +48,7 @@ describe('alerts to the host', () => {
     alertState('a', null, 'A ended');
     const mails = await sent();
     expect(mails.map(({ subject }) => subject)).toEqual(['A failed', 'A failed', 'A ended']);
-    expect(mails[0].text).toContain('A failed\nfor two reasons\nBeds24 answered 500');
+    expect(mails[0].text).toBe(`A failed\nfor two reasons\n\nSent by ${site.url}\n`);
     expect(vi.mocked(console.error).mock.calls).toEqual([
       ['A failed\nfor two reasons\nBeds24 answered 500'],
       ['A failed'],

@@ -9,22 +9,21 @@ import { processWide } from './process-wide';
 import { holdOf, majorUnits, markSession, readSession, type Session } from './stripe';
 
 // A paid session whose payment Beds24 may not have, told the host by booking until it has: `state`
-// goes on from "Booking 3 is paid in Stripe, payment pi_… of 1290 EUR, ".
+// goes on from "A booking is paid in Stripe, ".
 export const paymentAlert = (
   session: Session,
   booking: number,
   state: string | null,
-  detail?: string,
+  error?: string,
 ) =>
   alertState(
     `payment ${booking}`,
-    state &&
-      `Booking ${booking} is paid in Stripe, payment ${session.payment_intent} of ` +
-        `${majorUnits(session.amount_total, session.currency)} ` +
-        `${session.currency.toUpperCase()}, ${state}`,
-    `Booking ${booking}'s payment ${session.payment_intent} is recorded in Beds24 now: check ` +
-      'that its invoice holds it once, as a try whose answer was lost may have recorded it too',
-    detail,
+    state && `A booking is paid in Stripe, ${state}`,
+    "A booking's payment is recorded in Beds24 now: check that its invoice holds it once, as a " +
+      'try whose answer was lost may have recorded it too',
+    `Booking ${booking}, payment ${session.payment_intent} of ` +
+      `${majorUnits(session.amount_total, session.currency)} ${session.currency.toUpperCase()}` +
+      (error ? `: ${error}` : ''),
   );
 
 // A session the timer has handed to the host (settle.ts): no return writes for it any more either,
@@ -36,8 +35,9 @@ export const markSeen = (booking: number) =>
   alertState(
     `mark ${booking}`,
     null,
-    `Booking ${booking}'s session in Stripe has its mark after all, so its confirmation was not ` +
-      'sent: send it from Beds24',
+    "A booking's session in Stripe has its mark after all, so its confirmation was not sent: " +
+      'send it from Beds24',
+    `Booking ${booking}`,
   );
 
 // The returns being answered, by session: a second one waits for the first, so that both read the
@@ -112,15 +112,14 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
     unmarked.add(id);
   }
   const mark = `mark ${booking}`;
-  const marked = `Booking ${booking}'s session in Stripe is marked as recorded now`;
+  const marked = "A booking's session in Stripe is marked as recorded now";
   try {
     await markSession(id, 'recorded', booking);
   } catch (error) {
     // Stripe may have saved a mark whose answer was lost: no later try sends a marked one's e-mail.
     const read = await readSession(id).catch(() => null);
     if (!read?.metadata['recorded']) {
-      const confirmed =
-        `Booking ${booking} is confirmed in Beds24, ` + 'but its session in Stripe is not marked';
+      const confirmed = 'A booking is confirmed in Beds24, but its session in Stripe is not marked';
       alertState(
         mark,
         read
@@ -128,17 +127,17 @@ async function record(id: string, language: Language): Promise<Booked | 'unknown
           : `${confirmed}, or its mark was lost: if the session has the metadata \`recorded\`, ` +
               'send its confirmation from Beds24; if not, the timer marks it and sends it',
         marked,
-        (error as Error).message,
+        `Booking ${booking}: ${(error as Error).message}`,
       );
       return booked;
     }
   }
-  alertState(mark, null, marked);
+  alertState(mark, null, marked, `Booking ${booking}`);
   unmarked.delete(id);
   await sendConfirmation(booking).catch((error: unknown) =>
     alert(
-      `${(error as Error).message}: booking ${booking} is confirmed: ` +
-        'send its confirmation from Beds24',
+      'A booking is confirmed, but Beds24 did not send its confirmation: send it from Beds24',
+      `Booking ${booking}: ${(error as Error).message}`,
     ),
   );
   return booked;

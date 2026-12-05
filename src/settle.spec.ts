@@ -62,14 +62,19 @@ describe('the timer that settles payments', () => {
   const saved = (booking: number) => server.bookings.get(booking)!;
   const marks = async (session: string) => (await readSession(session))!.metadata;
   const later = (minutes: number) => vi.advanceTimersByTime(minutes * minute);
-  // The mails about the given bookings: the simulator keeps earlier tests' sessions, which a run
-  // settles too.
-  const mailed = (...bookings: number[]) =>
-    vi
-      .mocked(Mail.prototype.sendMail)
-      .mock.calls.map(([mail]) => ({ subject: String(mail.subject), text: String(mail.text) }))
-      .filter(({ subject }) => bookings.some((booking) => subject.includes(String(booking))));
-  const told = (...bookings: number[]) => mailed(...bookings).map(({ subject }) => subject);
+  // What the host was told of the given bookings, in order: the log's first line, which is mailed.
+  // The simulator keeps earlier tests' sessions, which a run settles too.
+  const logged = (...bookings: number[]) =>
+    [vi.mocked(console.error), vi.mocked(console.log)]
+      .flatMap(({ mock }) =>
+        mock.calls.map(([one], i) => [mock.invocationCallOrder[i], String(one)]),
+      )
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([, one]) => String(one))
+      .filter((one) => bookings.some((booking) => one.includes(`\nBooking ${booking}`)));
+  const told = (...bookings: number[]) => logged(...bookings).map((one) => one.split('\n')[0]);
+  const mailed = () =>
+    vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => String(mail.text));
   beforeEach(() => {
     vi.stubEnv('BEDS24_URL', `${origin()}/v2`);
     vi.stubEnv('BEDS24_REFRESH_TOKEN', 'simulator');
@@ -80,6 +85,7 @@ describe('the timer that settles payments', () => {
     vi.spyOn(Mail.prototype, 'sendMail').mockResolvedValue({} as never);
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -157,16 +163,19 @@ describe('the timer that settles payments', () => {
     expect(await marks(unpaid.session)).not.toHaveProperty('released');
     // The newest session first.
     expect(told(paid.booking, unpaid.booking)).toEqual([
-      `Booking ${unpaid.booking} is not paid, and Beds24 has not cancelled it and freed its ` +
-        'week: the timer tries again every five minutes for a day',
-      expect.stringMatching(
-        `^Booking ${paid.booking} is paid in Stripe, payment pi_\\w+ of 1290 EUR, but the ` +
-          'payment is not recorded in Beds24: Beds24 may be unreachable or refuse it, as for a ' +
-          'booking deleted meanwhile; the timer tries again every five minutes for a day$',
-      ),
+      'A booking is not paid, and Beds24 has not cancelled it and freed its week: the timer ' +
+        'tries again every five minutes for a day',
+      'A booking is paid in Stripe, but the payment is not recorded in Beds24: Beds24 may be ' +
+        'unreachable or refuse it, as for a booking deleted meanwhile; the timer tries again ' +
+        'every five minutes for a day',
     ]);
-    const all = mailed(paid.booking, unpaid.booking).map(({ text }) => text);
-    expect([...vi.mocked(console.error).mock.calls, ...all].join('\n')).not.toMatch(
+    // The log names the booking, the payment and the error; the mail none of them.
+    expect(logged(paid.booking)[0]).toMatch(
+      new RegExp(`\\nBooking ${paid.booking}, payment pi_\\w+ of 1290 EUR: .+$`),
+    );
+    expect(logged(unpaid.booking)[0]).toMatch(new RegExp(`\\nBooking ${unpaid.booking}: .+$`));
+    expect(mailed().join('\n')).not.toMatch(/\d{4}|pi_|EUR/);
+    expect([...vi.mocked(console.error).mock.calls, ...mailed()].join('\n')).not.toMatch(
       /Anna|Muster|anna@|cs_/,
     );
     vi.stubEnv('BEDS24_URL', `${origin()}/v2`);
@@ -174,11 +183,9 @@ describe('the timer that settles payments', () => {
     expect(saved(paid.booking).status).toBe('confirmed');
     expect(saved(unpaid.booking).status).toBe('cancelled');
     expect(told(paid.booking, unpaid.booking).slice(2)).toEqual([
-      `Booking ${unpaid.booking} is cancelled now, and its week free`,
-      expect.stringMatching(
-        `^Booking ${paid.booking}'s payment pi_\\w+ is recorded in Beds24 now: check that its ` +
-          'invoice holds it once, as a try whose answer was lost may have recorded it too$',
-      ),
+      'A booking is cancelled now, and its week free',
+      "A booking's payment is recorded in Beds24 now: check that its invoice holds it once, as " +
+        'a try whose answer was lost may have recorded it too',
     ]);
   });
 
@@ -197,7 +204,7 @@ describe('the timer that settles payments', () => {
     await settle();
     // What ADR 18's decision 6 hands to the host: the second payment item is removed by hand.
     expect(saved(booking).invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(2);
-    expect(mailed(booking).at(-1)?.subject).toContain('check that its invoice holds it once');
+    expect(told(booking).at(-1)).toContain('check that its invoice holds it once');
   });
 
   it('hands a session to the host in its last half hour, and tries it no more', async () => {
@@ -211,15 +218,12 @@ describe('the timer that settles payments', () => {
     await settle();
     await settle();
     expect(told(paid.booking, unpaid.booking).slice(2)).toEqual([
-      `Booking ${unpaid.booking} is not paid, and the timer has stopped trying to free it: check ` +
-        'in Beds24 that it is cancelled, and cancel it if not',
-      expect.stringMatching(
-        `^Booking ${paid.booking} is paid in Stripe, payment pi_\\w+ of 1290 EUR, and the timer ` +
-          'has stopped trying to settle it. To keep the stay, make sure in Beds24 that the ' +
-          'booking is confirmed, holds this payment once on its invoice, and has had its ' +
-          'confirmation sent. To give it up, refund the guest in Stripe and cancel the booking ' +
-          'in Beds24$',
-      ),
+      'A booking is not paid, and the timer has stopped trying to free it: check in Beds24 that ' +
+        'it is cancelled, and cancel it if not',
+      'A booking is paid in Stripe, and the timer has stopped trying to settle it. To keep the ' +
+        'stay, make sure in Beds24 that the booking is confirmed, holds this payment once on its ' +
+        'invoice, and has had its confirmation sent. To give it up, refund the guest in Stripe ' +
+        'and cancel the booking in Beds24',
     ]);
     // So that no try of the timer's crosses what the host does.
     vi.stubEnv('BEDS24_URL', `${origin()}/v2`);
@@ -282,8 +286,8 @@ describe('the timer that settles payments', () => {
     await settle();
     refused.mockRestore();
     expect(told(booking)).toEqual([
-      `Booking ${booking} is confirmed in Beds24, but its session in Stripe is not marked: ` +
-        'the timer marks it and has Beds24 send its confirmation',
+      'A booking is confirmed in Beds24, but its session in Stripe is not marked: the timer ' +
+        'marks it and has Beds24 send its confirmation',
     ]);
     expect(saved(booking).notified).toBe(0);
     expect(await marks(session)).not.toHaveProperty('recorded');
@@ -291,9 +295,7 @@ describe('the timer that settles payments', () => {
     expect(saved(booking).invoiceItems.filter(({ type }) => type === 'payment')).toHaveLength(1);
     expect(saved(booking).notified).toBe(1);
     expect(await marks(session)).toHaveProperty('recorded', '1');
-    expect(told(booking)[1]).toBe(
-      `Booking ${booking}'s session in Stripe is marked as recorded now`,
-    );
+    expect(told(booking)[1]).toBe("A booking's session in Stripe is marked as recorded now");
   });
 
   it('sends the confirmation of a mark Stripe saved but whose answer was lost', async () => {
@@ -322,10 +324,8 @@ describe('the timer that settles payments', () => {
     await settle();
     expect(saved(booking).status).toBe('new');
     expect(told(booking)).toEqual([
-      expect.stringMatching(
-        `^Booking ${booking} is paid in Stripe, payment pi_\\w+ of 1290 EUR, but the payment ` +
-          'is not recorded in Beds24: room 1 is on no page: record the payment in Beds24 by hand$',
-      ),
+      'A booking is paid in Stripe, but the payment is not recorded in Beds24: its room is on no ' +
+        'page: record the payment in Beds24 by hand',
     ]);
     expect(
       vi.mocked(console.error).mock.calls.filter(([one]) => String(one).includes(String(booking))),
@@ -344,9 +344,9 @@ describe('the timer that settles payments', () => {
     );
     await settle();
     expect(saved(booking).status).toBe('confirmed');
-    expect(told(booking)).toEqual([
-      `Beds24 answered 500 to the confirmation of booking ${booking}: ` +
-        `booking ${booking} is confirmed: send its confirmation from Beds24`,
+    expect(logged(booking)).toEqual([
+      'A booking is confirmed, but Beds24 did not send its confirmation: send it from Beds24\n' +
+        `Booking ${booking}: Beds24 answered 500 to the confirmation of booking ${booking}`,
     ]);
   });
 
@@ -367,18 +367,17 @@ describe('the timer that settles payments', () => {
     });
     await settle();
     expect(saved(booking).notified).toBe(0);
-    expect(told(booking)).toHaveLength(1);
-    expect(mailed(booking)[0].text).toContain(
-      `Booking ${booking} is confirmed in Beds24, but its session in Stripe is not marked, or ` +
-        'its mark was lost: if the session has the metadata `recorded`, send its confirmation ' +
-        'from Beds24; if not, the timer marks it and sends it',
-    );
-    expect(mailed(booking)[0].text).not.toMatch(/Anna|Muster|anna@|cs_/);
+    expect(told(booking)).toEqual([
+      'A booking is confirmed in Beds24, but its session in Stripe is not marked, or its mark ' +
+        'was lost: if the session has the metadata `recorded`, send its confirmation from ' +
+        'Beds24; if not, the timer marks it and sends it',
+    ]);
+    expect(logged(booking)[0]).not.toMatch(/Anna|Muster|anna@|cs_/);
     vi.mocked(globalThis.fetch).mockRestore();
     await settle();
     expect(told(booking)[1]).toBe(
-      `Booking ${booking}'s session in Stripe has its mark after all, so its confirmation was ` +
-        'not sent: send it from Beds24',
+      "A booking's session in Stripe has its mark after all, so its confirmation was not sent: " +
+        'send it from Beds24',
     );
     expect(saved(booking).notified).toBe(0);
   });

@@ -9,8 +9,8 @@ import { processWide } from './process-wide';
 const standing = processWide('alerts', () => new Map<string, string>());
 
 // To the host, where SMTP_URL and ALERT_TO are set, from the SMTP login where it is an address, as
-// a mailbox's is, or else from alerts@ the site's host. Only what the log says, never guest data.
-// A mail that cannot be sent, also for a malformed SMTP_URL, is logged and not tried again.
+// a mailbox's is, or else from alerts@ the site's host. A mail that cannot be sent, also for a
+// malformed SMTP_URL, is logged and not tried again.
 const mail = (message: string) => {
   const url = process.env['SMTP_URL'];
   const to = process.env['ALERT_TO'];
@@ -30,21 +30,23 @@ const mail = (message: string) => {
     );
 };
 
-// A failure the host settles by hand and the site cannot follow, named so that the host finds it
-// in Beds24: logged and mailed each time it happens.
-export function alert(message: string) {
-  console.error(message);
+// A message is mailed; `detail` is only logged: a booking's IDs, which can be traced to its guest,
+// and the error at hand.
+const log = (message: string, detail?: string) => (detail ? `${message}\n${detail}` : message);
+
+// A failure the host settles by hand and the site cannot follow: logged and mailed each time it
+// happens.
+export function alert(message: string, detail?: string) {
+  console.error(log(message, detail));
   mail(message);
 }
 
 // A failure that stands until the site sees it end, `problem` null once it has: logged and mailed
-// when it begins or changes, and `ended` when it ends. `detail`, such as the error at hand, is told
-// with it but is no change.
+// when it begins or changes, and `ended` when it ends. A change of `detail` is none.
 export function alertState(key: string, problem: string | null, ended: string, detail?: string) {
   if (problem === (standing.get(key) ?? null)) return;
   if (problem) standing.set(key, problem);
   else standing.delete(key);
-  const message = problem ? problem + (detail ? `\n${detail}` : '') : ended;
-  (problem ? console.error : console.log)(message);
-  mail(message);
+  (problem ? console.error : console.log)(log(problem ?? ended, detail));
+  mail(problem ?? ended);
 }

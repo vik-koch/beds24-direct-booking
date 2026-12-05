@@ -14,7 +14,7 @@ import {
 } from './stripe';
 
 const minute = 60;
-const freed = (booking: number) => `Booking ${booking} is cancelled now, and its week free`;
+const freed = 'A booking is cancelled now, and its week free';
 
 // Frees a session's week, unless it was paid meanwhile: Stripe expires only an open one. A session
 // expired before is freed too, so that a cancellation Beds24 refused can be tried again; the mark
@@ -24,14 +24,14 @@ export async function free(session: Session, { booking }: Hold) {
   await cancelBooking(booking).catch((error: unknown) => {
     alertState(
       `hold ${booking}`,
-      `Booking ${booking} is not paid, and Beds24 has not cancelled it and freed its week: the ` +
-        'timer tries again every five minutes for a day',
-      freed(booking),
-      (error as Error).message,
+      'A booking is not paid, and Beds24 has not cancelled it and freed its week: the timer ' +
+        'tries again every five minutes for a day',
+      freed,
+      `Booking ${booking}: ${(error as Error).message}`,
     );
     throw told(error as Error);
   });
-  alertState(`hold ${booking}`, null, freed(booking));
+  alertState(`hold ${booking}`, null, freed, `Booking ${booking}`);
   await markSession(session.id, 'released', booking);
   // The pages show the week free again, which the cache may have taken as held.
   await inventory.renew().catch(() => undefined);
@@ -65,9 +65,10 @@ export async function settle() {
       else
         alertState(
           `hold ${booking}`,
-          `Booking ${booking} is not paid, and the timer has stopped trying to free it: check in ` +
-            'Beds24 that it is cancelled, and cancel it if not',
-          freed(booking),
+          'A booking is not paid, and the timer has stopped trying to free it: check in Beds24 ' +
+            'that it is cancelled, and cancel it if not',
+          freed,
+          `Booking ${booking}`,
         );
       continue;
     }
@@ -79,7 +80,7 @@ export async function settle() {
               paymentAlert(
                 session,
                 booking,
-                `but the payment is not recorded in Beds24: room ${hold.roomId} is on no page: ` +
+                'but the payment is not recorded in Beds24: its room is on no page: ' +
                   'record the payment in Beds24 by hand',
               );
           })
