@@ -5,31 +5,31 @@ management system: it holds availability, prices, listing texts and the bookings
 free weeks with their prices and books them: its own form books the chosen week through the Beds24
 API, and the guest pays on Stripe Checkout.
 
-**Status:** `0.8.0` is the current release. The home page shows the two seasons, each with its hero
-picture and tab icon, the free weeks of every apartment with their prices from Beds24, and each
-apartment as a card. Every apartment has its own page with its pictures, the facts and texts of its
-Beds24 listing, its registration number, and a booking panel to choose a week, the guests and each
-child's age. The chosen week leads to the booking step: the stay with its rent and tourist tax, and
-a form that asks what the property's Beds24 booking questions ask. The server books the week in
+**Status:** `1.0.0`, the release a real site runs on. The home page shows the two seasons, each with
+its hero picture and tab icon, the free weeks of every apartment with their prices from Beds24, and
+each apartment as a card. Every apartment has its own page with its pictures, the facts and texts of
+its Beds24 listing, its registration number, and a booking panel to choose a week, the guests and
+each child's age. The chosen week leads to the booking step: the stay with its rent and tourist tax,
+and a form that asks what the property's Beds24 booking questions ask. The server books the week in
 Beds24 and sends the guest to Stripe Checkout; the confirmation records the payment and has Beds24
-send its e-mail, and a timer settles a payment whose guest did not come back. On `main` since
-`0.8.0`: a week whose Beds24 stay limits, arrival days or blackouts refuse it is not offered, and
-failures the host must act on, such as a refused token or a payment Beds24 did not record, are
-logged and, with `SMTP_URL` and `ALERT_TO` set, mailed to the host. An apartment with a floor plan
-shows it in its gallery: each picture's room is framed on the plan, and a room chosen on the plan
-opens its pictures. The home page and every apartment page show a map of the place from the site's
-own tiles, with walking routes from the apartments to the places guests look for; a weekly workflow
-proposes newer map data as a pull request. The content pages, such as the company page, the FAQ and
-the legal pages, are Markdown files in both languages, with icons, pictures and an optional map of
-their own places; an apartment can have pages of its own, such as how to get there, linked from its
-"Good to know" or reached by a QR code in the apartment. The header, the footer and the demo notice
-come from a deployment's [content folder](docs/content.md) too. Every page tells search engines and
-link previews what it is, with its description and its picture; the home page and the apartments'
-pages also name the business and its address, and the site lists its pages in a sitemap. A site of
-its own is deployed from a release, also beside another one on the same machine and closed with a
-password while it is under test. The demo is live at <https://beds24.vikkoch.com/> and follows
-`main`. This repository carries a fictional demo only: _Firn & Farn_, an invented business in
-Saalbach in Austria, in German and English. Its Beds24 is a [simulator](sim/README.md).
+send its e-mail, and a timer settles a payment whose guest did not come back. A week whose Beds24
+stay limits, arrival days or blackouts refuse it is not offered, and failures the host must act on,
+such as a refused token or a payment Beds24 did not record, are logged and, with `SMTP_URL` and
+`ALERT_TO` set, mailed to the host. An apartment with a floor plan shows it in its gallery: each
+picture's room is framed on the plan, and a room chosen on the plan opens its pictures. The home
+page and every apartment page show a map of the place from the site's own tiles, with walking routes
+from the apartments to the places guests look for; a weekly workflow proposes newer map data as a
+pull request. The content pages, such as the company page, the FAQ and the legal pages, are Markdown
+files in both languages, with icons, pictures and an optional map of their own places; an apartment
+can have pages of its own, such as how to get there, linked from its "Good to know" or reached by a
+QR code in the apartment. The header, the footer and the demo notice come from a deployment's
+[content folder](docs/content.md) too. Every page tells search engines and link previews what it is,
+with its description and its picture; the home page and the apartments' pages also name the business
+and its address, and the site lists its pages in a sitemap. A site of its own is deployed from a
+release, also beside another one on the same machine and closed with a password while it is under
+test. The demo is live at <https://beds24.vikkoch.com/> and follows `main`. This repository carries
+a fictional demo only: _Firn & Farn_, an invented business in Saalbach in Austria, in German and
+English. Its Beds24 is a [simulator](sim/README.md).
 
 ## Documents
 
