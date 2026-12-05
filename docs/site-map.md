@@ -138,7 +138,9 @@ business is, is told on the company page, which the header lists in the demo.
 1. **Hero:** a season photo edge to edge, a headline that says what and where, three features with
    icons, and a button to the free weeks. It fills the first screen, with the header over its top.
 2. **Free weeks:** the list of one dated season ("Winter 2026/27") with a price per apartment, and
-   buttons to the previous and the next season where there is one. The list's season and the
+   buttons to the previous and the next season where there is one. Where the season names its main
+   weeks, the list opens on them, with a button above to the weeks before and one below to the weeks
+   after; it shows every week when none of the main weeks is free. The list's season and the
    header's season switch are one state: changing either changes the list and the theme.
 3. **The apartments:** a teaser each, with a link to the apartment's page and a link to its free
    weeks in the list.

@@ -366,10 +366,13 @@ content. The application has no wording, no colour and no typeface of its own. T
   season is shown. It has no alternative text; the page's title stands beside it. The demo's are a
   Lucide icon in white on a circle of the season's accent, which reads on light and dark tabs alike.
   With both, each names the day it starts as `MM-DD` and lasts until the other starts; 29 February
-  cannot be a start. A single season has no start and the site shows no switch. Each hero photo has
-  its `alt` in every language by tag, as an apartment's pictures. A texts file names exactly the
-  listed seasons in `seasons` (the switch's label and each name), beside the hero's lead and its
-  button in `hero`. How the page picks its season is [ADR 8](adr/0008-the-season-in-the-page.md).
+  cannot be a start. A single season has no start and the site shows no switch. A season of two may
+  name its main weeks by arrival day, `"main": { "from": "06-01", "to": "09-30" }`, inside the
+  season: the free-weeks list opens on them, with a button to the weeks before and one to the weeks
+  after, which names their months. Whole months read best there. Each hero photo has its `alt` in
+  every language by tag, as an apartment's pictures. A texts file names exactly the listed seasons
+  in `seasons` (the switch's label and each name), beside the hero's lead and its button in `hero`.
+  How the page picks its season is [ADR 8](adr/0008-the-season-in-the-page.md).
 - **The hero's features** (`features` in `site.json`) are up to five, or none, in their order, each
   an icon and its text in every language by tag:
   `{ "icon": "tag", "text": { "en-GB": "No booking site commission" } }`. The icon is any
