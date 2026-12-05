@@ -32,11 +32,11 @@ Ihr Browser schickt bei jedem Aufruf seine IP-Adresse und technische Angaben wie
 Server braucht sie, um die Seite auszuliefern, und führt kein Zugriffsprotokoll. Um zu begrenzen,
 wie oft Buchungen begonnen werden und wie oft man von der Zahlung zurückkehrt, behält er die
 IP-Adresse und die Zeiten dieser Aufrufe eine Stunde lang im Arbeitsspeicher und vergisst sie dann.
-Er schreibt nur Fehlermeldungen mit, etwa wenn Beds24 nicht antwortet. Eine zu einer Buchung kann
-deren Nummer, Ferienwohnung und Daten nennen sowie Nummer und Betrag der Zahlung bei Stripe, nie
-Ihren Namen oder Ihre Kontaktdaten; neuere Meldungen ersetzen sie. Rechtsgrundlage ist unser
-berechtigtes Interesse, die Website sicher und zuverlässig zu betreiben (Art. 6 Abs. 1 lit. f
-DSGVO).
+Er schreibt nur Fehlermeldungen mit, etwa wenn Beds24 nicht antwortet, und wann ein solcher Fehler
+behoben ist. Eine zu einer Buchung kann deren Nummer, Ferienwohnung und Daten nennen sowie Nummer
+und Betrag der Zahlung bei Stripe, nie Ihren Namen oder Ihre Kontaktdaten; neuere Meldungen ersetzen
+sie. Rechtsgrundlage ist unser berechtigtes Interesse, die Website sicher und zuverlässig zu
+betreiben (Art. 6 Abs. 1 lit. f DSGVO).
 
 Der Server ist bei einem Hosting-Anbieter gemietet, der für uns als Auftragsverarbeiter tätig ist.
 

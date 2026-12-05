@@ -31,10 +31,10 @@ With every request your browser sends its IP address and technical details such 
 server needs them to deliver the page and keeps no access log. To limit how often bookings can be
 started, and the return from payment, it keeps the IP address and the times of these requests in
 memory for an hour, and then forgets them. It records only error messages, for example when Beds24
-does not answer. One about a booking may name its number, apartment and dates, and the number and
-amount of its payment at Stripe, never your name or contact details; newer messages replace them.
-The legal basis is our legitimate interest in running the website securely and reliably (Art.
-6(1)(f) GDPR).
+does not answer, and when such an error is resolved. One about a booking may name its number,
+apartment and dates, and the number and amount of its payment at Stripe, never your name or contact
+details; newer messages replace them. The legal basis is our legitimate interest in running the
+website securely and reliably (Art. 6(1)(f) GDPR).
 
 The server is rented from a hosting provider, which acts for us as a processor.
 
