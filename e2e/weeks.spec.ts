@@ -74,21 +74,34 @@ test('a season opens on its main weeks, and its buttons show the weeks around th
   await expect(more).toHaveCount(2);
   await expect(more.first()).toHaveAccessibleName(/^Show weeks in \w+( and \w+)?$/);
   await expect(more.last()).toHaveAccessibleName(/^Show weeks in \w+$/);
-  const rows = await panel(page).getByRole('rowheader').count();
-  await more.first().focus();
-  await page.keyboard.press('Enter');
+  const rows = () => panel(page).getByRole('rowheader').count();
+  const shown = await rows();
+  // The later weeks by mouse, then the earlier ones from further up: the page stays where it is
+  // and the focus goes to the first week shown.
+  await more.last().click();
   await expect(more).toHaveCount(1);
-  expect(await panel(page).getByRole('rowheader').count()).toBeGreaterThan(rows);
-  // The focus is on the first week the button showed.
+  await more.evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const top = await page.evaluate(() => scrollY);
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(more).toHaveCount(0);
+  expect(await rows()).toBeGreaterThan(shown);
   await expect(panel(page).locator('.weeks-row').first().locator(':focus')).toHaveCount(1);
-  // A week chosen outside the main weeks keeps its side open.
+  expect(Math.abs((await page.evaluate(() => scrollY)) - top)).toBeLessThan(100);
+  // A week chosen outside the main weeks keeps its side open. With it chosen, the other button
+  // still sends the focus to the first week it shows.
   await panel(page).locator('.stay .price').first().click();
   await expect(page).toHaveURL(/arrival=/);
   await page.reload();
   await expect(panel(page).locator('.chosen')).toBeVisible();
   await expect(more).toHaveCount(1);
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(more).toHaveCount(0);
+  await expect(page.locator(':focus')).toHaveAttribute('data-pick', /^0-/);
+  await expect(panel(page).locator('.chosen')).not.toBeFocused();
+  // The chosen week's season stays shown.
   await page.goto('/de');
-  await toOtherSeason(page);
   await expect(more.first()).toHaveAccessibleName(/^Wochen im .+ zeigen$/);
 });
 

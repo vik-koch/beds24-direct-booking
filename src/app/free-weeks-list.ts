@@ -211,8 +211,11 @@ const linkedWeek = new InjectionToken('linked week', {
                             (click)="open(season.name, 'earlier', list.earlier)"
                             (keydown)="$event.stopPropagation()"
                           >
-                            {{ more(list.earlier)
-                            }}<ng-icon name="lucideChevronUp" aria-hidden="true" />
+                            @let label = more(list.earlier);
+                            {{ label.head }}
+                            <span class="glue"
+                              >{{ label.last }}<ng-icon name="lucideChevronUp" aria-hidden="true"
+                            /></span>
                           </button>
                         </span>
                       </div>
@@ -284,8 +287,11 @@ const linkedWeek = new InjectionToken('linked week', {
                             (click)="open(season.name, 'later', list.later)"
                             (keydown)="$event.stopPropagation()"
                           >
-                            {{ more(list.later)
-                            }}<ng-icon name="lucideChevronDown" aria-hidden="true" />
+                            @let label = more(list.later);
+                            {{ label.head }}
+                            <span class="glue"
+                              >{{ label.last }}<ng-icon name="lucideChevronDown" aria-hidden="true"
+                            /></span>
                           </button>
                         </span>
                       </div>
@@ -553,18 +559,49 @@ export class FreeWeeksList implements OnInit {
     return { months, earlier, later, offset: earlier.length ? 3 : 2, count: shown.length };
   }
 
-  // A side's button names the months it shows.
+  // A side's button names the months it shows. Its last word goes with the icon, so that the icon
+  // never starts a line by itself.
   protected more(weeks: { arrival: string }[]) {
     const names = new Set(weeks.map(({ arrival }) => this.monthName.format(new Date(arrival))));
-    return fill(this.texts.weeks.more, { months: this.list.format(names) });
+    const label = fill(this.texts.weeks.more, { months: this.list.format(names) });
+    const space = label.lastIndexOf(' ');
+    return { head: label.slice(0, space), last: label.slice(space + 1) };
   }
 
   // The focus goes to the first week the button shows, in the column that is shown or the first.
+  // The button's row goes, and from a removed element the grid would return the focus to its
+  // active cell, scrolling to it: first it moves to the grid's tab stop in place. The card grows
+  // as on a change of season, the new weeks fade in and the weeks below them move down.
   protected open(season: SeasonName, side: Side, weeks: { arrival: string }[]) {
+    const box = this.panels()!.nativeElement;
+    const children = () => [...box.querySelectorAll<HTMLElement>(`[data-for=${season}] > *`)];
+    const old = children();
+    const top = (one: HTMLElement) =>
+      one.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    const [height, before] = [box.offsetHeight, top(old.at(-1)!)];
+    this.revealing = true;
+    box.querySelector<HTMLElement>('[data-pick][tabindex="0"]')?.focus({ preventScroll: true });
     this.opened.update((sides) => new Set(sides).add(`${season}-${side}`));
     const pick = { season, apartment: this.wide() ? 0 : this.tab(), arrival: weeks[0].arrival };
-    afterNextRender({ read: () => this.cell(pick)?.focus() }, { injector: this.injector });
+    afterNextRender(
+      {
+        read: () => {
+          this.cell(pick)?.focus();
+          this.revealing = false;
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          const timing = { duration: 450, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' };
+          box.animate({ height: [`${height}px`, `${box.offsetHeight}px`] }, timing);
+          const shift = before - top(old.at(-1)!);
+          for (const one of children())
+            if (!old.includes(one)) one.animate({ opacity: [0, 1] }, timing);
+            else if (side === 'earlier') one.animate({ translate: [`0 ${shift}px`, '0'] }, timing);
+        },
+      },
+      { injector: this.injector },
+    );
   }
+  // While a button shows its weeks, the focus goes where it sends it.
+  private revealing = false;
 
   protected get note() {
     const { tax } = this.weeks()!;
@@ -686,7 +723,7 @@ export class FreeWeeksList implements OnInit {
     }
     const to = pick && this.shown(pick.season, pick.apartment) && this.cell(pick);
     const outside = !(event.relatedTarget as Element | null)?.matches('[data-pick]');
-    if (to && to !== from && outside && from.matches(':focus-visible')) {
+    if (to && to !== from && outside && !this.revealing && from.matches(':focus-visible')) {
       event.stopPropagation();
       to.focus();
       return;

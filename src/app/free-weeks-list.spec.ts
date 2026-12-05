@@ -54,7 +54,7 @@ describe('FreeWeeksList', () => {
   it('opens a season on its main weeks, with a button to the weeks before and after them', async () => {
     const { fixture, rows, buttons } = await summer(weeks);
     expect(rows()).toEqual(['Saturday 1 May', 'Saturday 31 July']);
-    expect(buttons().map((button) => button.textContent?.trim())).toEqual([
+    expect(buttons().map((button) => button.textContent?.trim().replace(/\s+/g, ' '))).toEqual([
       'Show weeks in April',
       'Show weeks in August',
     ]);
@@ -66,7 +66,9 @@ describe('FreeWeeksList', () => {
       'Saturday 7 August',
       'Saturday 28 August',
     ]);
-    expect(buttons().map((button) => button.textContent?.trim())).toEqual(['Show weeks in April']);
+    expect(buttons().map((button) => button.textContent?.trim().replace(/\s+/g, ' '))).toEqual([
+      'Show weeks in April',
+    ]);
     const indexes = [...fixture.nativeElement.querySelectorAll('[data-for=summer] [role=row]')].map(
       (row: Element) => row.getAttribute('aria-rowindex'),
     );
