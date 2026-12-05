@@ -74,8 +74,9 @@ The host must learn of each without guest data leaving the server, at a few doze
   next page.
 - **Verified with `nodemailer`:** a percent-encoded login in `SMTP_URL` is decoded, such as
   `alerts%40example.com` to `alerts@example.com`.
-- **Not tried:** a real mail provider. The guide's going-live steps close booking first, which sends
-  the first mail: that is the check that it arrives.
+- **Tried with a real mail provider** (2026-12-04): a mailbox's SMTP login sent an alert that
+  arrived. The guide's going-live steps close booking first, which sends the first mail: that is the
+  check that it arrives.
 
 ## Consequences
 

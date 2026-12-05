@@ -102,7 +102,8 @@ Within the chosen option:
 - **Checked since,** with a real Beds24 account and Stripe in test mode (2026-12-01 to -03,
   `docs/beds24-findings.md`): the cancel return, an expired session and a session paid in a closed
   tab; the IP allowlist, also for the invite code; a booking changed in Beds24 while its guest pays;
-  Stripe Checkout in Safari on a real iPhone, with a test card and with Apple Pay.
+  Stripe Checkout in Safari on a real iPhone, with a test card and with Apple Pay. On 2026-12-05,
+  decision 9: Beds24's own booking page, and its multiple-property page, redirect to the site.
 
 ## Consequences
 

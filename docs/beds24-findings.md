@@ -333,9 +333,14 @@ form framed by a page on another site):
   `firstnight`, `lastnight`, `checkout`, `numnight`, `numadult`, `numchild`, `lang`, `price`, `qty`,
   `pricenum`, `referer`, `ratedesc`, and the guest's `guestname`, `guestfirstname`, `guesttitle`,
   `guestemail` and `guestphone`. They are unsigned.
-- **"Booking Redirect"** (a setting, not tried) sends a visitor of the booking page to another
-  address, immediately or when "Book" is pressed, with the stay in template variables such as
-  `[ROOMID]`, `[FIRSTNIGHTYYYY-MM-DD]`, `[NUMADULT]` and `[GUESTLANGUAGE]`.
+- **"Booking Redirect"** sends a visitor of the booking page to another address, immediately or when
+  "Book" is pressed, with the stay in template variables: `[FIRSTNIGHT…]`, `[LASTNIGHT…]` and
+  `[LEAVINGDAY…]`, each as `YYYY-MM-DD` or `DD/MM/YYYY`, `[NUMADULT]`, `[NUMCHILD]`,
+  `[GUESTLANGUAGE]`, `[CURRENCY]`, `[ROOMID]`, `[PROPERTYID]` and `[ACCOUNTID]` (the setting's help
+  text). Tried on 5 December 2026, "Immediately", on an account with English and French: the booking
+  page went to the address, `[GUESTLANGUAGE]` gave `fr` for `lang=fr`, and `en` for `lang=de`, a
+  language the property does not offer. The account's multiple-property page went there too, once
+  availability was checked.
 - **Also there:** guest verification (captcha, e-mail code) and "Confirmation Page Insert in HTML
   <HEAD>".
 
@@ -370,6 +375,12 @@ Checked on 2026-11-26 with a token holding the five scopes above, on both rooms 
   French. The template's guests line tried `[IF=…]`, `[IF>…]` and `[IFIN…]`, with their `^`/`~` form
   inside the `:`/`|` one, `[BOOKINGINFOCODES]` and `[BOOKINGINFOCODETEXT:BABIES]` (2026-12-02): "2
   adults, 1 child, 1 baby".
+- **A booking template** (Settings, Guest Management, Booking Templates) is HTML of at most 50,000
+  characters. An auto action attaches it to its e-mail as a PDF, `booking_<id>.pdf`, which honours
+  `page-break-before` (tried on 4 December 2026). A picture is embedded as it is: a 2,000 px PNG
+  made a 5 MB PDF, so a smaller JPEG serves. `[ROOMDESCRIPTION]` prints the room's Room Description
+  (`contentDescription`), `[ROOMDESCRIPTION1]` the booking engine's Room Description 1
+  (`roomDescription`), and `[INVOICETABLE]` the invoice (tried).
 - **An update** goes through the same call with the booking's `id`: a status (`confirmed`,
   `cancelled`), invoice items to add, any guest field. An unknown `id` answers 201 with
   `{ "success": false, "errors": [{ "action": "modify booking", "message": "access denied" }] }`.
@@ -422,7 +433,10 @@ cancelled at once.
   an unknown `country2` was refused, with the warning above.
 - **`paymentCollection`** on the property holds the booking page's deposits: `depositPayment1` and
   `depositPayment2`, each a `fixedAmount` and a `variableAmount` (`type: percentage`,
-  `percentageValue`), and `depositNonPayment` (what happens to an unpaid booking, `cancel`).
+  `percentageValue`), and `depositNonPayment` (`cancel`). By the setting's help text in the control
+  panel ("Non Payment Booking Status"), it is the first status of a booking made on the booking
+  page: a successful payment changes it to confirmed, and with `cancel` the guest gets the booking
+  e-mail only after paying. A booking made through the API takes the status it is sent.
   `bookingRules.allowGuestCancellation` is `{ "type": "never" }` on the account (read on 3 December
   2026).
 - **`bookingRules`** on the property holds how the booking page takes a booking: `bookingType`, one
@@ -510,9 +524,9 @@ talks to Stripe directly; Beds24 is told afterwards.
 - **Whether the override reaches the channels** as closed to arrival and departure.
 - **Settings the site does not read** (seen in `properties` on 3 December 2026): a rate priced per
   guest or a second rate, the room's `cleaningFee`, `securityDeposit`, `taxPerson` and
-  `taxPercentage` above 0, `restrictionStrategy` ("Stay Through"), `blockAfterCheckOutDays`, and
-  `depositNonPayment: cancel` for a booking made through the API. How `offers` and Beds24 treat each
-  is not checked; the setup guide requires the values the account has.
+  `taxPercentage` above 0, `restrictionStrategy` ("Stay Through") and `blockAfterCheckOutDays`. How
+  `offers` and Beds24 treat each is not checked; the setup guide requires the values the account
+  has.
 - **A property with several rooms:** known from the API's structure only.
 - **The form of a title:** `Mr` was stored as sent; what Beds24's own booking page offers and writes
   is not checked.

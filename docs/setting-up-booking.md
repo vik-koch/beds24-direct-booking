@@ -74,10 +74,14 @@ booking step was tried on had a plan that books.
      while it is used within 30 days (documented), so a site stopped for longer needs a new code.
      Whitelist no other address, not even for the exchange.
 8. **Beds24's own booking page goes to the site,** so that its form never takes a booking past the
-   site's rules (ADR 18, decision 9). Settings, Booking Engine, Property Booking Page, Behaviour
-   (documented, not tried): "Booking Redirect" set to "Immediately" and "Booking Redirect Url" to
-   the site's address. Check it afterwards by opening the property's booking page link from the
-   control panel.
+   site's rules (ADR 18, decision 9). Settings, Booking Engine, Property Booking Page, Behaviour:
+   "Booking Redirect" set to "Immediately" and "Booking Redirect Url" to the apartment's page, with
+   Beds24's language in place of the prefix, such as
+   `https://example.com/[GUESTLANGUAGE]/apartments/<slug>` (tried). Beds24 offers only the languages
+   switched on for the property, which are the site's, and the site sends a language's prefix with
+   another language's path on to its own page. Check it afterwards by opening the property's booking
+   page link from the control panel, also with `&lang=` and the second language added. The account's
+   multiple-property booking page redirects too, once a visitor checks availability (tried).
 9. **The guest's confirmation.** The site has Beds24 send its confirmation e-mail once the payment
    is recorded, in the booking's language (tried). It is set up under Settings, Guest Management,
    Confirmation Messages (documented): a first part per language, and parts Beds24 appends after it.
@@ -112,7 +116,7 @@ booking step was tried on had a plan that books.
       `_dmarc.<domain>`, is needed: without it Outlook put the confirmation in spam (tried).
     - **Check it** with the page's "Send Test Email" and with the test booking's confirmation: it
       must arrive in the inbox, and its headers must show `dmarc=pass` for the deployment's From
-      domain (not checked). SPF and DKIM can pass for the provider's own domain while DMARC fails.
+      domain (tried). SPF and DKIM can pass for the provider's own domain while DMARC fails.
 11. **A cot for a baby** (optional). A booking with a baby has the info item `BABIES`, with the
     number of babies; one without has none (tried). The item is there from the hold on, before the
     guest pays, so an auto action (Settings, Guest Management, Auto Actions) that e-mails the
@@ -231,7 +235,7 @@ says. The findings say how each behaves on the wire.
 | The lead time (a price rule's minimum days until check-in) | Followed. The smallest among a room's rules that allow a week counts | [Bookable weeks](beds24-findings.md#bookable-weeks) |
 | The rate's restriction strategy, Block Dates after Check-out, the same-day booking cut-off | Ignored. The site reads the arrival day's stay limits; how "Stay Through" applies them to later nights is not checked. The site does not apply the cut-off: with a lead time of at least one day it cannot matter, with none a week arriving today is offered whatever the cut-off | [Not verified](beds24-findings.md#not-verified) |
 | Guest cancellation (Booking Rules, Allow Guest Cancellation) at "never" | Required. A guest who cancelled through Beds24 would get no refund from Stripe; a guest cancels by writing to the host, who refunds, as the demo's terms say | [Booking questions](beds24-findings.md#booking-questions) |
-| Deposit non-payment ("cancel") | Ignored by the site. Whether Beds24 cancels a booking made through the API whose payment is recorded as an invoice item is not checked | [Not verified](beds24-findings.md#not-verified) |
+| Deposit non-payment ("cancel") | Ignored by the site. It sets the first status of a booking made on Beds24's own booking page, until its payment (Beds24's help text); a booking made through the API takes the status the site sends | [Booking questions](beds24-findings.md#booking-questions) |
 | Auto actions | Followed by Beds24: they fire for bookings made through the API too, so none may ask the guest to pay or repeat the confirmation | [Guests](beds24-findings.md#guests) |
 | Vouchers, discounts, and upsell items that are not obligatory per adult | Ignored: the site offers none. An obligatory item per adult, per night or once, is charged as the tourist tax whatever its name, and only the first: a fee per adult goes into the daily price, and a property without tourist tax has no such item | [Prices](beds24-findings.md#prices) |
 | The guests: `maxPeople`, and `maxAdult` and `maxChildren` | Followed by the total. A room limiting adults or children apart from its total is logged and taken by its total | [Guests](beds24-findings.md#guests) |
