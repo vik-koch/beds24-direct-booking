@@ -80,7 +80,8 @@ The host must learn of each without guest data leaving the server, at a few doze
 ## Consequences
 
 - **The mail provider sees no personal data:** a booking's ID could be traced to its guest, so only
-  the server's log holds it, and a privacy policy names the log, not the provider. Whoever settles a
+  the server's log holds it, and a privacy policy names the log, not the provider. The log stays on
+  the machine: a failed deployment's report gives the command that reads it. Whoever settles a
   booking by hand reads the log, or asks someone who can, to find it.
 - **The sender's domain needs the provider's DNS records** where they are not set already.
 - **The log is quieter:** a standing failure is logged when it begins, changes and ends, not on
