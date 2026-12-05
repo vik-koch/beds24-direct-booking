@@ -95,11 +95,13 @@ test('a season opens on its main weeks, and its buttons show the weeks around th
   await page.reload();
   await expect(panel(page).locator('.chosen')).toBeVisible();
   await expect(more).toHaveCount(1);
+  const before = await rows();
   await more.focus();
   await page.keyboard.press('Enter');
   await expect(more).toHaveCount(0);
-  await expect(page.locator(':focus')).toHaveAttribute('data-pick', /^0-/);
-  await expect(panel(page).locator('.chosen')).not.toBeFocused();
+  await expect(
+    panel(page).locator('.weeks-row:not(.weeks-more)').nth(before).locator('[data-pick^="0-"]'),
+  ).toBeFocused();
   // The chosen week's season stays shown.
   await page.goto('/de');
   await expect(more.first()).toHaveAccessibleName(/^Wochen im .+ zeigen$/);
