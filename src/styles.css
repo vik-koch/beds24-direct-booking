@@ -1326,7 +1326,8 @@
     padding: 2.40625rem 0 1.5rem;
   }
 
-  /* The buttons to the weeks before and after a season's main weeks, at the rows' left edge. */
+  /* The buttons to the weeks before and after a season's main weeks, at the rows' left edge. A
+     label that wraps keeps to the left, its icon after its last word. */
   .weeks-more {
     padding-block: 0.25rem;
 
@@ -1334,8 +1335,30 @@
       padding: 0;
     }
 
+    &:first-child {
+      padding-bottom: 0;
+    }
+
     &:last-child {
       padding-bottom: calc(0.25rem + var(--end));
+    }
+
+    .text-button {
+      display: inline-block;
+      text-align: start;
+    }
+
+    .glue {
+      white-space: nowrap;
+    }
+
+    ng-icon {
+      margin-inline-start: 0.375rem;
+      vertical-align: -0.125em;
+    }
+
+    + .weeks-month .weeks-month-name {
+      padding-top: 0.25rem;
     }
   }
 
