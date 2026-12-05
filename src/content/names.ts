@@ -4,6 +4,9 @@ import type { Picture } from './schema';
 // the browser's bundle does not take Zod along with them.
 export const seasonNames = ['winter', 'summer'] as const;
 export type SeasonName = (typeof seasonNames)[number];
+// A day as MM-DD, made comparable inside a season that starts on start: a day before the start
+// belongs to the next year.
+export const inSeason = (day: string, start: string) => (day < start ? '1' : '0') + day;
 
 // Characters as a reader counts them: an accent typed as its own code point is no second one.
 export const letters = (text: string) => [...new Intl.Segmenter().segment(text)].length;
