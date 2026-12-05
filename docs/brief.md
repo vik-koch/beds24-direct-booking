@@ -113,7 +113,7 @@ repository publishes. Nothing about the real business goes into the public repos
    accessibility, in each slice. A separate performance pass was not made.
 6. Done: the site public for the payment provider's review, then the booking step: an own form, the
    booking through the API, the payment through Stripe Checkout (ADR 18), released as `0.8.0`.
-7. Under way: the private deployment: real content, legal texts, domain: `1.0.0`.
+7. The private deployment: real content, legal texts, domain: `1.0.0`, first as a release candidate.
 
 Beside this runs the business work: the listings' migration to Beds24 and the channel connection.
 
