@@ -953,7 +953,7 @@ export class BookingPanel {
         if (this.weeks && !season) params.delete('arrival');
       });
     this.carry();
-    if (this.weeks) this.choice.limit(Object.values(this.weeks.capacities));
+    if (this.weeks) this.choice.limit(this.weeks.capacities);
   }
 
   // The weeks by the month they arrive in, with the week before that ends in it, and each month

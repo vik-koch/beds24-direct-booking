@@ -4,7 +4,7 @@ import { lucideBedDouble, lucideSquareDimensions } from '@ng-icons/lucide';
 import type { Listing } from '../beds24/client';
 import site from '../content/generated/site';
 import { placesOf } from '../content/names';
-import { guestsOf, isBaby, type Age } from './choice';
+import { isBaby, olderOf, type Age } from './choice';
 import { Season } from './season';
 import { SeasonPictures } from './season-pictures';
 import { addDays, count, fill, formatMoney, LANGUAGE, TEXTS } from './texts';
@@ -182,7 +182,7 @@ export class Summary {
           [panel.adults, adults],
           [book.children, ages.length - babies],
         ]
-      : [[weeks.guests, guestsOf({ adults, ages })]];
+      : [[weeks.guests, olderOf({ adults, ages })]];
     return new Intl.ListFormat(this.language.tag).format(
       [...counts, [book.babies, babies] as const]
         .filter(([, count]) => count)

@@ -45,9 +45,9 @@ details.
 <details id="children">
 <summary>Do children cost extra?</summary>
 
-No, the price is for the apartment. Babies under 2 are not counted as guests; Lärche and Ahorn have
-a cot, Zirbe has no room for one. In Lärche and Ahorn, children under 18 pay no tourist tax; in
-Zirbe every guest counts as an adult.
+No, the price is for the apartment. Babies under 2 are not counted as guests, except in Lärche,
+where the cot takes a bed's place; Lärche and Ahorn have a cot, Zirbe has no room for one. In Lärche
+and Ahorn, children under 18 pay no tourist tax; in Zirbe every guest counts as an adult.
 
 </details>
 

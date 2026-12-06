@@ -31,6 +31,13 @@
   there the line would say "3 adults" for two adults and a child; name the guests instead:
     [NUMPEOPLE] [IF=:[NUMPEOPLE]:1:guest|guests][IFIN:BABIES:[BOOKINGINFOCODES]:, ...|]
   with the babies' part as below.
+
+  An apartment that counts its babies ("countsBabies" in its content file) has them in [NUMCHILD],
+  or in [NUMADULT] where its room asks for no children, so the guests' line would count a baby twice.
+  Its line names the babies in brackets instead, "2 adults, 2 children (1 baby)", with this part in
+  place of the babies' part (not tried):
+    [IFIN:BABIES:[BOOKINGINFOCODES]: ([BOOKINGINFOCODETEXT:BABIES] [IF>^[BOOKINGINFOCODETEXT:BABIES]^1^babies~baby])|]
+  The messages are the property's: a property whose apartments differ in this is not tried.
 -->
 <html lang="en">
   <head>

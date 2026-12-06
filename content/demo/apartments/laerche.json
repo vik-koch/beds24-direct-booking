@@ -1,6 +1,7 @@
 {
   "roomId": 9001012,
   "name": "Lärche",
+  "countsBabies": true,
   "lat": 47.39377,
   "lon": 12.63286,
   "pictures": [

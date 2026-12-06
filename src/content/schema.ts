@@ -386,6 +386,8 @@ export const apartmentSchema = z.strictObject({
   name: text.refine((value) => letters(value) <= 20, 'at most 20 characters'),
   // The babies it takes, where not as many as site.json's `babies` says: 0 for none.
   babies: z.number().int().min(0).max(9).optional(),
+  // Its babies count towards its guests, as any child.
+  countsBabies: z.literal(true).optional(),
   pictures: z
     .array(
       z.strictObject({

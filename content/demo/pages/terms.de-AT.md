@@ -22,7 +22,7 @@ Diese Bedingungen gelten für die Miete unserer Ferienwohnungen in Saalbach. Ver
    folgt.
 2. Die Person, die bucht, muss volljährig sein und haftet für alle Gäste ihrer Buchung.
 3. In einer Wohnung übernachten höchstens so viele Gäste, wie sie Betten hat. Babys unter 2 Jahren
-   zählen nicht mit.
+   zählen nicht mit, außer in Lärche.
 
 ## 2. Preise und Zahlung
 

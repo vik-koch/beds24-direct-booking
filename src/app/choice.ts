@@ -42,26 +42,38 @@ export function groupOf(query: URLSearchParams): Group {
 // A child without an age counts until it has one.
 export const isBaby = (age: Age) => age !== null && age < (site.babies?.under ?? 0);
 export const babiesOf = (ages: Age[]) => ages.filter(isBaby).length;
-// The babies an apartment takes beside its guests.
+const apartmentOf = (slug: string) => site.apartments.find((one) => one.slug === slug);
+// The babies an apartment takes, beside its guests or among them where it counts them.
 export const babiesIn = (slug: string) =>
-  site.babies ? (site.apartments.find((one) => one.slug === slug)?.babies ?? site.babies.most) : 0;
-export const mostBabies = Math.max(...site.apartments.map(({ slug }) => babiesIn(slug)));
-export const guestsOf = ({ adults, ages }: Group) => adults + ages.length - babiesOf(ages);
+  site.babies ? (apartmentOf(slug)?.babies ?? site.babies.most) : 0;
+// Everyone but the babies, who pay no tax and are named apart.
+export const olderOf = ({ adults, ages }: Group) => adults + ages.length - babiesOf(ages);
+// The guests an apartment counts towards its total.
+export const guestsOf = (slug: string, group: Group) =>
+  apartmentOf(slug)?.countsBabies ? group.adults + group.ages.length : olderOf(group);
 
 export type View = 'list' | 'calendar';
 const viewIn = (cookies: string): View =>
   /(^|;\s*)view=calendar(;|$)/.test(cookies) ? 'calendar' : 'list';
 
-// A room takes any group up to its total, and its babies beside them.
+// The most an apartment of these takes: its total, and the babies it takes beside it.
+export const mostOf = (rooms: Record<string, Capacity>) =>
+  Math.max(
+    ...Object.entries(rooms).map(
+      ([slug, room]) => room.maxPeople + (apartmentOf(slug)?.countsBabies ? 0 : babiesIn(slug)),
+    ),
+  );
+
+// A room takes any group up to its total, and no more babies than it takes.
 export const fits = (room: Capacity, slug: string, group: Group) =>
-  guestsOf(group) <= room.maxPeople && babiesOf(group.ages) <= babiesIn(slug);
+  guestsOf(slug, group) <= room.maxPeople && babiesOf(group.ages) <= babiesIn(slug);
 
 // Why a room cannot take the group, in the texts' words, or null if it takes it.
 export function tooSmall(texts: Texts, tag: string, room: Capacity, slug: string, group: Group) {
   const counted = count(tag);
   const { guests, tooSmall } = texts.weeks;
-  if (guestsOf(group) > room.maxPeople)
-    return fill(tooSmall.guests, { guests: counted(guests, guestsOf(group)) });
+  const all = guestsOf(slug, group);
+  if (all > room.maxPeople) return fill(tooSmall.guests, { guests: counted(guests, all) });
   const most = babiesIn(slug);
   if (babiesOf(group.ages) <= most) return null;
   // A sentence, so its spaces may break, unlike a count's.
@@ -75,10 +87,10 @@ export const atBest = (slug: string, { adults, ages }: Group): Group => {
   return { adults, ages: ages.map((age) => age ?? (spare-- > 0 ? 0 : null)) };
 };
 
-// Those who pay the tourist tax: the adults, and the children who count where a room counts them
+// Those who pay the tourist tax: the adults, and the children but babies where a room counts them
 // as adults.
 export const taxed = (room: Capacity, group: Group) =>
-  room.asksChildren ? group.adults : guestsOf(group);
+  room.asksChildren ? group.adults : olderOf(group);
 
 export const taxFor = (tax: Tax, count: number) =>
   Math.round(tax.amount * count * (tax.per === 'night' ? 7 : 1) * 100) / 100;
@@ -112,14 +124,16 @@ export class Choice {
   private readonly season = inject(Season);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly document = inject(DOCUMENT);
-  private readonly rooms = signal<Capacity[]>([]);
+  private readonly rooms = signal<Record<string, Capacity>>({});
   readonly adults = signal(usualAdults);
   readonly ages = signal<Age[]>([]);
   readonly group = computed(() => ({ adults: this.adults(), ages: this.ages() }));
-  // The largest room's total: as many adults, or beside them as many more children, and the
-  // babies the most of any apartment takes.
-  readonly maxAdults = computed(() => Math.max(1, ...this.rooms().map((room) => room.maxPeople)));
-  readonly maxChildren = computed(() => this.maxAdults() - this.adults() + mostBabies);
+  // The largest room's total in adults, and beside them as many children as one apartment takes
+  // in all.
+  readonly maxAdults = computed(() =>
+    Math.max(1, ...Object.values(this.rooms()).map((room) => room.maxPeople)),
+  );
+  readonly maxChildren = computed(() => mostOf(this.rooms()) - this.adults());
   readonly week = signal<ChosenWeek | null>(null);
   readonly view = signal(
     viewIn((this.browser ? this.document.cookie : inject(REQUEST)?.headers.get('cookie')) ?? ''),
@@ -142,7 +156,7 @@ export class Choice {
     // address and with it the choice it had.
     this.location.subscribe(({ url }) => {
       this.read(url);
-      if (this.rooms().length) this.set(this.adults(), this.ages());
+      if (Object.keys(this.rooms()).length) this.set(this.adults(), this.ages());
     });
   }
 
@@ -177,7 +191,7 @@ export class Choice {
   }
 
   // Holds the choice to the rooms, and the address to the choice once the page is shown.
-  limit(rooms: Capacity[]) {
+  limit(rooms: Record<string, Capacity>) {
     this.rooms.set(rooms);
     this.set(this.adults(), this.ages());
     afterNextRender(() => this.keep(), { injector: this.injector });

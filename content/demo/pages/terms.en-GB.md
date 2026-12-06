@@ -19,7 +19,8 @@ Appartements GmbH (see the [imprint](/en/imprint)).
    made once you have paid the whole price on the payment page the booking form leads to, and the
    website confirms the booking. Our confirmation by email follows.
 2. The person booking must be an adult and is liable for all guests of the booking.
-3. An apartment sleeps at most as many guests as it has beds. Babies under 2 are not counted.
+3. An apartment sleeps at most as many guests as it has beds. Babies under 2 are not counted, except
+   in Lärche.
 
 ## 2. Prices and payment
 
