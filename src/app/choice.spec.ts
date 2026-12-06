@@ -47,7 +47,7 @@ describe('Choice', () => {
   });
 
   // The demo's: a child under 2 is a baby, one comes along, Zirbe takes none and Lärche counts it.
-  it("counts a baby among the guests only where the apartment does, and never as taxed", () => {
+  it('counts a baby among the guests only where the apartment does, and never as taxed', () => {
     const group = { adults: 2, ages: [1, 2, null] };
     expect(guestsOf('ahorn', group)).toBe(4);
     expect(guestsOf('laerche', group)).toBe(5);
