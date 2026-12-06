@@ -1,4 +1,4 @@
-# ADR 21: The children's ages go to Beds24 as an info item, and babies are not counted
+# ADR 21: The children's ages go to Beds24 as an info item, and babies count only where an apartment says so
 
 Status: accepted, 2026-12-01; the babies' item added on 2026-12-02; babies counted per apartment on
 2026-12-06. Group: product.
@@ -51,8 +51,10 @@ each child's age, as Booking.com's search does, lets the site itself count. What
 - **Verified on the wire** (2026-12-01, a test room of a real account): a new booking with
   `infoItems: [{ code: "CHILDREN", text: "5, 1" }]` is saved and read back with it, and a later
   update adding the payment's info item keeps it.
-- **Verified by the e2e suite:** a booking through the site reaches the simulator with `numChild`
-  without the baby and the `CHILDREN` and `BABIES` items, and its confirmation names the baby apart.
+- **Verified by the e2e suite:** a booking of Lärche, which counts its babies, reaches the simulator
+  with the baby in `numChild` and the `CHILDREN` and `BABIES` items, and its confirmation names the
+  baby apart. Until 2026-12-06 the same test showed `numChild` without the baby, for an apartment
+  that does not count it.
 - **Seen in the control panel** (2026-12-02): the `CHILDREN` item in the booking's Info tab, a real
   booking with a baby carrying `BABIES`, and an auto action's conditions offering an info code,
   without its text. An auto action on `BABIES` is not tried.
