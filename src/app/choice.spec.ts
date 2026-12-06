@@ -78,9 +78,9 @@ describe('Choice', () => {
     expect(atBest('zirbe', { adults: 2, ages: [null] })).toEqual({ adults: 2, ages: [null] });
   });
 
-  it('offers as many children as the largest room takes beside the adults, and a baby', () => {
+  it('offers as many children as one apartment takes beside the adults, babies included', () => {
     const choice = at('/de?adults=4&child=5&child=3&child=0&child=1');
-    choice.limit([twin, family]);
+    choice.limit({ zirbe: twin, ahorn: family });
     expect(choice.maxChildren()).toBe(3);
     expect(choice.ages()).toEqual([5, 3, 0]);
     choice.count(4);
@@ -91,11 +91,15 @@ describe('Choice', () => {
     choice.age(3, 7);
     choice.count(4);
     expect(choice.ages()).toEqual([5, 3, 0, 7]);
+    // Lärche counts its baby among its six.
+    expect(choice.maxChildren()).toBe(5);
+    choice.limit({ zirbe: twin, laerche: family });
+    expect(choice.maxChildren()).toBe(4);
   });
 
   it('takes the choice of an address that Back restores', () => {
     const choice = at('/de?adults=3');
-    choice.limit([family]);
+    choice.limit({ ahorn: family });
     (TestBed.inject(Location) as SpyLocation).simulateUrlPop('/de?adults=1&child=4&child=');
     expect([choice.adults(), choice.ages()]).toEqual([1, [4, null]]);
   });

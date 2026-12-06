@@ -103,6 +103,6 @@ export class Home {
   protected readonly choice = inject(Choice);
 
   constructor() {
-    if (this.weeks) this.choice.limit(Object.values(this.weeks.capacities));
+    if (this.weeks) this.choice.limit(this.weeks.capacities);
   }
 }

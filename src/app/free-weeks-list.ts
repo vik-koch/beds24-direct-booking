@@ -30,7 +30,7 @@ import type { FreeWeeks } from '../beds24/weeks';
 import site from '../content/generated/site';
 import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
-import { babiesIn, Choice, mostBabies, seasonOf, tooSmall } from './choice';
+import { babiesIn, Choice, mostOf, seasonOf, tooSmall } from './choice';
 import { GuestCounts } from './guest-counts';
 import { otherSeason, Season } from './season';
 import { swapper } from './swap';
@@ -347,12 +347,11 @@ export class FreeWeeksList implements OnInit {
     );
   });
   // Per apartment, its longest reasons to be too small: for the most guests the counts offer, as
-  // many as the largest apartment takes and older children in place of its babies, and for one
+  // many as one apartment takes in all and older children in place of its babies, and for one
   // baby more than it takes.
   protected readonly reasons = computed(() => {
     const weeks = this.weeks();
-    const rooms = weeks ? Object.values(weeks.capacities) : [];
-    const adults = Math.max(...rooms.map(({ maxPeople }) => maxPeople)) + mostBabies;
+    const adults = weeks ? mostOf(weeks.capacities) : 0;
     return (weeks?.apartments ?? []).map(({ slug }) =>
       [
         { adults, ages: [] },
