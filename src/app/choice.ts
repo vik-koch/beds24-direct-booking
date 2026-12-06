@@ -42,26 +42,31 @@ export function groupOf(query: URLSearchParams): Group {
 // A child without an age counts until it has one.
 export const isBaby = (age: Age) => age !== null && age < (site.babies?.under ?? 0);
 export const babiesOf = (ages: Age[]) => ages.filter(isBaby).length;
-// The babies an apartment takes beside its guests.
+const apartmentOf = (slug: string) => site.apartments.find((one) => one.slug === slug);
+// The babies an apartment takes, beside its guests or among them where it counts them.
 export const babiesIn = (slug: string) =>
-  site.babies ? (site.apartments.find((one) => one.slug === slug)?.babies ?? site.babies.most) : 0;
+  site.babies ? (apartmentOf(slug)?.babies ?? site.babies.most) : 0;
 export const mostBabies = Math.max(...site.apartments.map(({ slug }) => babiesIn(slug)));
-export const guestsOf = ({ adults, ages }: Group) => adults + ages.length - babiesOf(ages);
+// Everyone but the babies, who pay no tax and are named apart.
+export const olderOf = ({ adults, ages }: Group) => adults + ages.length - babiesOf(ages);
+// The guests an apartment counts towards its total.
+export const guestsOf = (slug: string, group: Group) =>
+  apartmentOf(slug)?.countsBabies ? group.adults + group.ages.length : olderOf(group);
 
 export type View = 'list' | 'calendar';
 const viewIn = (cookies: string): View =>
   /(^|;\s*)view=calendar(;|$)/.test(cookies) ? 'calendar' : 'list';
 
-// A room takes any group up to its total, and its babies beside them.
+// A room takes any group up to its total, and no more babies than it takes.
 export const fits = (room: Capacity, slug: string, group: Group) =>
-  guestsOf(group) <= room.maxPeople && babiesOf(group.ages) <= babiesIn(slug);
+  guestsOf(slug, group) <= room.maxPeople && babiesOf(group.ages) <= babiesIn(slug);
 
 // Why a room cannot take the group, in the texts' words, or null if it takes it.
 export function tooSmall(texts: Texts, tag: string, room: Capacity, slug: string, group: Group) {
   const counted = count(tag);
   const { guests, tooSmall } = texts.weeks;
-  if (guestsOf(group) > room.maxPeople)
-    return fill(tooSmall.guests, { guests: counted(guests, guestsOf(group)) });
+  const all = guestsOf(slug, group);
+  if (all > room.maxPeople) return fill(tooSmall.guests, { guests: counted(guests, all) });
   const most = babiesIn(slug);
   if (babiesOf(group.ages) <= most) return null;
   // A sentence, so its spaces may break, unlike a count's.
@@ -75,10 +80,10 @@ export const atBest = (slug: string, { adults, ages }: Group): Group => {
   return { adults, ages: ages.map((age) => age ?? (spare-- > 0 ? 0 : null)) };
 };
 
-// Those who pay the tourist tax: the adults, and the children who count where a room counts them
+// Those who pay the tourist tax: the adults, and the children but babies where a room counts them
 // as adults.
 export const taxed = (room: Capacity, group: Group) =>
-  room.asksChildren ? group.adults : guestsOf(group);
+  room.asksChildren ? group.adults : olderOf(group);
 
 export const taxFor = (tax: Tax, count: number) =>
   Math.round(tax.amount * count * (tax.per === 'night' ? 7 : 1) * 100) / 100;

@@ -46,14 +46,17 @@ describe('Choice', () => {
     expect(groupOf(new URLSearchParams('children=2'))).toEqual({ adults: 2, ages: [] });
   });
 
-  // The demo's: a child under 2 is a baby, one comes along, and Zirbe takes none.
-  it("counts no baby among the guests or the taxed, and an apartment's babies apart", () => {
+  // The demo's: a child under 2 is a baby, one comes along, Zirbe takes none and Lärche counts it.
+  it("counts a baby among the guests only where the apartment does, and never as taxed", () => {
     const group = { adults: 2, ages: [1, 2, null] };
-    expect(guestsOf(group)).toBe(4);
+    expect(guestsOf('ahorn', group)).toBe(4);
+    expect(guestsOf('laerche', group)).toBe(5);
     expect(taxed(twin, group)).toBe(4);
     expect(taxed(family, group)).toBe(2);
-    expect(fits({ ...family, maxPeople: 4 }, 'laerche', group)).toBe(true);
-    expect(fits({ ...family, maxPeople: 3 }, 'laerche', group)).toBe(false);
+    expect(fits({ ...family, maxPeople: 4 }, 'ahorn', group)).toBe(true);
+    expect(fits({ ...family, maxPeople: 3 }, 'ahorn', group)).toBe(false);
+    expect(fits({ ...family, maxPeople: 4 }, 'laerche', group)).toBe(false);
+    expect(fits({ ...family, maxPeople: 5 }, 'laerche', group)).toBe(true);
     expect(fits(family, 'laerche', { adults: 2, ages: [0, 1] })).toBe(false);
     expect(fits(twin, 'zirbe', { adults: 2, ages: [0] })).toBe(false);
   });
@@ -65,6 +68,8 @@ describe('Choice', () => {
     expect(small(twin, 'zirbe', 2, [0])).toBe('No room for a baby');
     expect(small(family, 'laerche', 2, [0, 1])).toBe('Room for one baby only');
     expect(small(family, 'laerche', 2, [0, 5])).toBe(null);
+    expect(small({ ...family, maxPeople: 4 }, 'laerche', 4, [0])).toBe('Too small for 5 guests');
+    expect(small({ ...family, maxPeople: 4 }, 'ahorn', 4, [0])).toBe(null);
     // An unset age is a baby while the room takes one.
     expect(atBest('laerche', { adults: 2, ages: [null, null] })).toEqual({
       adults: 2,

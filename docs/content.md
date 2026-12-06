@@ -242,9 +242,10 @@ content. The application has no wording, no colour and no typeface of its own. T
 - **The babies** (`babies` in `site.json`, optional) are the children younger than `under`, such as
   `{ "under": 2, "most": 1 }`: they do not count towards an apartment's guests or its tourist tax,
   and at most `most` come along, up to 9. An apartment's file may set its own number, `"babies": 0`
-  for one without room for a cot. Without the key every child counts. Beds24 knows no age: the site
-  sends the children who count and writes every child's age into the booking for the host
-  ([ADR 21](adr/0021-the-childrens-ages-in-an-info-item.md)).
+  for one without room for a cot, and `"countsBabies": true` for one whose babies count towards its
+  guests like any child, though still untaxed. Without `babies` every child counts. Beds24 knows no
+  age: the site sends the children who count and writes every child's age into the booking for the
+  host ([ADR 21](adr/0021-the-childrens-ages-in-an-info-item.md)).
 
 - **An apartment's pictures** (`pictures` in its file) are listed in the order the site shows them,
   at least one, each a `file` and its alternative text `alt` in each of the site's languages by tag.

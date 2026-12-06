@@ -1071,8 +1071,8 @@ test('going on needs every child’s age, which the panel asks for at its select
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  // Four adults and a child without an age may fit Lärche, which takes a baby beside four.
-  await openNext(page, '/de/wohnungen/laerche?adults=4&child=');
+  // Six adults and a child without an age may fit Ahorn, which takes a baby beside six.
+  await openNext(page, '/de/wohnungen/ahorn?adults=6&child=');
   await expect(page.locator('.small-note')).toBeEmpty();
   // Before a week is chosen the phone bar's button leads to the weeks, not to the ages.
   await page.locator('.booking-bar').getByRole('button', { name: 'Woche wählen' }).click();
@@ -1088,10 +1088,10 @@ test('going on needs every child’s age, which the panel asks for at its select
   await expect(unset).toBeFocused();
   await expect(unset).toHaveAccessibleDescription('Bitte wählen Sie das Alter jedes Kindes.');
   await expect(unset).toHaveAttribute('aria-invalid', 'true');
-  // Beside three adults and a baby, the unset age fits either way; only it is described by the
+  // Beside five adults and a baby, the unset age fits either way; only it is described by the
   // error.
   const url = new URL(here);
-  await open(page, url.pathname + url.search.replace('adults=4&child=', 'adults=3&child=1&child='));
+  await open(page, url.pathname + url.search.replace('adults=6&child=', 'adults=5&child=1&child='));
   await outcome.getByRole('button', { name: 'Weiter zur Buchung' }).click();
   await expect(page.locator('#child-2')).toBeFocused();
   for (const id of ['adults', 'children', 'child-1'])
@@ -1106,22 +1106,30 @@ test('going on needs every child’s age, which the panel asks for at its select
   await expect(page.locator('.ages-missing')).toHaveCount(0);
   await expect(page.locator('#child-2')).not.toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('.small-note')).not.toBeEmpty();
-  // Two babies are one more than Lärche takes; a child of 9 counts and fits beside 3 adults.
+  // Two babies are one more than Ahorn takes; a child of 9 counts and fits beside 5 adults.
   await pickAge(page, 2, '9 Jahre');
   await outcome.getByRole('link', { name: 'Weiter zur Buchung' }).click();
   await expect(page).toHaveURL(
-    /\/de\/wohnungen\/laerche\/buchen\?arrival=.+&adults=3&child=1&child=9$/,
+    /\/de\/wohnungen\/ahorn\/buchen\?arrival=.+&adults=5&child=1&child=9$/,
   );
 });
 
-test('a baby does not count towards an apartment’s guests or its tax', async ({ page }) => {
+test('a baby counts towards the guests only where the apartment says so, and never towards the tax', async ({
+  page,
+}) => {
+  // Lärche counts a baby among its four guests.
   await openNext(page, '/de/wohnungen/laerche?adults=4&child=1');
+  await expect(page.locator('.small-note')).toHaveText('Zu klein für 5 Gäste');
+  await pickCount(page, 'adults', 3);
   await expect(page.locator('.small-note')).toBeEmpty();
   await (await firstFree(page)).click();
   await expect(panel(page).locator('.outcome:visible .total div').nth(1)).toContainText(
-    'Ortstaxe 4 Erwachsene × 7 Nächte',
+    'Ortstaxe 3 Erwachsene × 7 Nächte',
   );
-  // A second baby is one more than Lärche takes, and Zirbe takes none.
+  // Ahorn takes one beside its six; a second baby is one more than it takes, and Zirbe takes none.
+  await openNext(page, '/de/wohnungen/ahorn?adults=6&child=1');
+  await expect(page.locator('.small-note')).toBeEmpty();
+  await pickCount(page, 'adults', 5);
   await pickCount(page, 'children', 2);
   await pickAge(page, 2, '0 Jahre');
   await expect(page.locator('.small-note')).toHaveText('Platz nur für ein Baby');

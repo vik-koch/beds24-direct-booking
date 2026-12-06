@@ -1,6 +1,7 @@
 # ADR 21: The children's ages go to Beds24 as an info item, and babies are not counted
 
-Status: accepted, 2026-12-01; the babies' item added on 2026-12-02. Group: product.
+Status: accepted, 2026-12-01; the babies' item added on 2026-12-02; babies counted per apartment on
+2026-12-06. Group: product.
 
 ## Context
 
@@ -23,7 +24,9 @@ each child's age, as Booking.com's search does, lets the site itself count. What
    no stay with a child whose age is not chosen.
 2. **A child younger than `babies.under` in `site.json` is a baby:** not counted towards an
    apartment's guests or its tourist tax, and at most `babies.most` come along, or the number an
-   apartment's file sets. Without the key every child counts.
+   apartment's file sets. Without the key every child counts. **An apartment's file may set
+   `countsBabies: true`:** there a baby counts towards the guests, for one whose cot takes a bed's
+   place, and is still not taxed.
 3. **Beds24 gets the counted guests** as today: `numChild` holds the children who count, and in a
    room that asks for no children they go as adults. **The ages, babies' included, go into one info
    item,** code `CHILDREN`, text such as `5, 1`. **A booking with a baby gets a second item,** code

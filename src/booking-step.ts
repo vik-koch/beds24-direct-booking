@@ -140,8 +140,9 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   const reserved = holding(all);
   if (!reserved) return back('busy');
 
-  // Babies are left out; where the room asks for no children, Beds24 counts them as adults.
-  const guests = guestsOf(group);
+  // Babies are left out unless the apartment counts them; where the room asks for no children,
+  // Beds24 counts the children as adults.
+  const guests = guestsOf(apartment.slug, group);
   const stay = {
     roomId: room.id,
     arrival,

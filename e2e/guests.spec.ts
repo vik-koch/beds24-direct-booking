@@ -2,8 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The demo's apartments by their totals, any of them adults: Zirbe 2 and asks for no children,
-// Lärche 4 and Ahorn 6. A child under 2 is a baby, who does not count; one comes along, but not
-// to Zirbe. The server dates the seasons by today;
+// Lärche 4 and Ahorn 6. A child under 2 is a baby, who counts only in Lärche; one comes along, but
+// not to Zirbe. The server dates the seasons by today;
 // the simulator prices every season ahead of today, so the next season always has free weeks.
 const weeks = (page: Page) => page.locator('.weeks-body:visible');
 const column = (page: Page, index: number, kind = '[role=gridcell]') =>
@@ -80,7 +80,8 @@ for (const width of [1280, 320]) {
       )
       .toEqual([
         'Zirbe · Too small for 5 guests',
-        'Lärche · Too small for 5 guests',
+        // Lärche counts the baby.
+        'Lärche · Too small for 6 guests',
         'Ahorn · Up to 6 guests · 96 square metres',
       ]);
     for (const season of ['shown', 'other']) {
@@ -89,11 +90,12 @@ for (const width of [1280, 320]) {
       if (await weeks(page).locator('.weeks-empty').count()) continue;
       // On a phone the header's button shows each apartment's column in turn. A small one's
       // weeks keep their price or "booked", and none can be chosen.
-      for (const [index, small] of [true, true, false].entries()) {
+      for (const [index, note] of [5, 6, 0].entries()) {
+        const small = note > 0;
         if (width < 768) await show(['Zirbe', 'Lärche', 'Ahorn'][index]);
         const cells = column(page, index);
         await expect(headers.nth(index).locator('.small-note:not(.invisible)')).toHaveText(
-          small ? ['Too small for 5 guests'] : [],
+          small ? [`Too small for ${note} guests`] : [],
         );
         await expect(cells.first()).toHaveText(/^(booked|€[\d,.]+)$/);
         if (small) await expect(cells.locator('.price')).toHaveCount(0);
@@ -101,7 +103,7 @@ for (const width of [1280, 320]) {
     }
     const cards = page.locator('.teaser-price');
     await expect(cards.nth(0)).toHaveText('Too small for 5 guests');
-    await expect(cards.nth(1)).toHaveText('Too small for 5 guests');
+    await expect(cards.nth(1)).toHaveText('Too small for 6 guests');
     await expect(cards.nth(2).locator(':scope > :visible')).toHaveText(
       /^ ?from €[\d,.]+ a week ?$/,
     );
@@ -309,7 +311,7 @@ test('an address beyond what any apartment takes is held to it, in the page and 
   }
 });
 
-test('each child has an age select, and a baby does not count towards the guests', async ({
+test('each child has an age select, and a baby counts towards the guests only in Lärche', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -333,11 +335,11 @@ test('each child has an age select, and a baby does not count towards the guests
   await ages.nth(1).click();
   await page.getByRole('option', { name: '7 years', exact: true }).click();
   await expect(page).toHaveURL(/\?adults=4&child=0&child=7$/);
-  // Five guests and a baby: still too many for Lärche, and too small for Zirbe; a second baby is
-  // one more than any apartment takes.
-  await expect(cards.nth(1)).toHaveText('Too small for 5 guests');
+  // Five guests and a baby, whom Lärche counts and Zirbe and Ahorn do not.
+  await expect(cards.nth(1)).toHaveText('Too small for 6 guests');
   await pickCount(page, 'adults', 3);
-  await expect(cards.nth(1).locator(':scope > :visible')).toHaveText(/^ ?from €[\d,.]+ a week ?$/);
+  await expect(cards.nth(1)).toHaveText('Too small for 5 guests');
+  await expect(cards.nth(2).locator(':scope > :visible')).toHaveText(/^ ?from €[\d,.]+ a week ?$/);
   await expect(cards.nth(0)).toHaveText('Too small for 4 guests');
   await page.reload();
   await expect(ages).toHaveText(['0 years', '7 years']);
