@@ -3,11 +3,11 @@ import { alert, alertState } from './alerts';
 import { answerRules, keptAnswers, type Answers } from './app/answers';
 import { babiesOf, fits, groupOf, guestsOf, taxed } from './app/choice';
 import { addDays, address, fill, formatStay } from './app/texts';
-import { cancelBooking, createBooking, offerPrice, type Charge } from './beds24/client';
+import { cancelBooking, createBooking, offerPrice, type Charge, type Stay } from './beds24/client';
 import type { FreeWeeks } from './beds24/weeks';
 import site from './content/generated/site';
 import { loadTexts } from './content/generated/texts';
-import type { Language } from './content/schema';
+import type { Language, Texts } from './content/schema';
 import { inventory, shownWeeks } from './inventory';
 import { clientOf, counted } from './limit';
 import { free } from './settle';
@@ -85,31 +85,18 @@ export const cancelled = async (request: Request, response: Response, next: Next
   response.redirect(303, `${request.path}?${query}`);
 };
 
-// The booking step's form post: the week booked in Beds24, then the guest sent to pay on Stripe
-// Checkout (ADR 18). Every other outcome goes back to the step, with the stay in its query and
-// a problem the step words. Nothing of the guest's is logged.
-export const bookingStep = (language: Language) => async (request: Request, response: Response) => {
-  // Refused as Angular refuses a host it does not answer for.
-  if (!allowed(new URL(`http://${request.get('host')}`).hostname))
-    return void response.sendStatus(400);
-  const slug = request.params['slug'];
+// The apartment, week and group the step's address names, with what the site knows of them; or the
+// problem to go back with, none where the step itself says why it takes no booking.
+async function chosen(slug: string, query: URLSearchParams) {
   const apartment = site.apartments.find((one) => one.slug === slug);
-  const query = new URLSearchParams(request.originalUrl.split('?')[1] ?? '');
-  query.delete('problem');
-  const step = address(language, 'book', slug as string);
-  const back = (problem?: string) => {
-    if (problem) query.set('problem', problem);
-    response.redirect(303, `${step}?${query}`);
-  };
-  const arrival = query.get('arrival') ?? '';
-  // The step itself says why it takes no booking.
-  if (!apartment) return back();
+  if (!apartment) return '';
   const known = await Promise.all([inventory(), shownWeeks(), shownWeeks(apartment.slug)]).catch(
     () => null,
   );
-  if (!known) return back('busy');
+  if (!known) return 'busy';
   const [{ rooms }, all, shown] = known;
   const room = rooms.find((one) => one.id === apartment.roomId);
+  const arrival = query.get('arrival') ?? '';
   const group = groupOf(query);
   if (
     !room?.questions ||
@@ -117,14 +104,26 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     group.ages.includes(null) ||
     !fits(room, apartment.slug, group)
   )
-    return back();
-  const ages = group.ages as number[];
+    return '';
+  return {
+    apartment,
+    room,
+    questions: room.questions,
+    all,
+    arrival,
+    group,
+    ages: group.ages as number[],
+  };
+}
+type Chosen = Exclude<Awaited<ReturnType<typeof chosen>>, string>;
 
-  const texts = await loadTexts[language.code]();
-  const { questions } = room;
-  const fields = request.body as Record<string, string | undefined>;
-  // A post without the tab's token frees nothing.
-  const attempt = token.test(fields['attempt'] ?? '') ? fields['attempt']! : crypto.randomUUID();
+// The guest's answers, or null where one breaks its rule.
+function answered(
+  { questions }: Chosen,
+  fields: Record<string, string | undefined>,
+  texts: Texts,
+  language: Language,
+) {
   const answers: Answers = Object.fromEntries(
     questions.map((question) => {
       const value = fields[`answers.${question.key}`];
@@ -135,22 +134,152 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     }),
   );
   const rules = answerRules(questions, texts, language);
-  if (questions.some(({ key }) => rules[key](answers[key], answers))) return back('answers');
-  if (!counted('posts', clientOf(request.ip), limit)) return back('limit');
-  const reserved = holding(all);
-  if (!reserved) return back('busy');
+  return questions.some(({ key }) => rules[key](answers[key], answers)) ? null : answers;
+}
 
-  // Babies are left out unless the apartment counts them; where the room asks for no children,
-  // Beds24 counts the children as adults.
+// Babies are left out unless the apartment counts them; where the room asks for no children,
+// Beds24 counts the children as adults.
+function stayOf({ apartment, room, arrival, group }: Chosen): Stay {
   const guests = guestsOf(apartment.slug, group);
-  const stay = {
+  return {
     roomId: room.id,
     arrival,
     departure: addDays(arrival, 7),
     adults: room.asksChildren ? group.adults : guests,
     children: room.asksChildren ? guests - group.adults : 0,
   };
-  const what = `The booking step for room ${room.id} from ${arrival}`;
+}
+
+// The week's price and the room's tax, if it has one, as the guest reads them.
+function chargesOf(
+  { apartment, room, group }: Chosen,
+  stay: Stay,
+  price: number,
+  texts: Texts,
+  language: Language,
+) {
+  const dates = new Intl.DateTimeFormat(language.tag, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const charges: Charge[] = [
+    {
+      description: fill(texts.book.lines.rent, {
+        apartment: apartment.name,
+        stay: formatStay(dates, stay),
+      }),
+      qty: 1,
+      amount: price,
+    },
+  ];
+  if (room.tax)
+    charges.push({
+      description: texts.book.lines.tax,
+      qty: taxed(room, group) * (room.tax.per === 'night' ? 7 : 1),
+      amount: room.tax.amount,
+    });
+  return charges;
+}
+
+// The booking's ID in Beds24, 'taken', or null where Beds24 refused it or its answer was lost.
+const booked = (
+  { questions, ages }: Chosen,
+  stay: Stay,
+  answers: Answers,
+  charges: Charge[],
+  code: string,
+  what: string,
+) =>
+  createBooking(
+    stay,
+    ages,
+    babiesOf(ages),
+    keptAnswers(questions, answers, code),
+    code,
+    charges,
+  ).catch((error: unknown) => {
+    alert(
+      'Beds24 refused a new booking, or its answer was lost: the log names the room and ' +
+        'arrival. If Beds24 has a new booking of that stay from the API, without a payment ' +
+        'and over an hour old, cancel it: a younger one may be a guest who is paying',
+      `${what}: ${(error as Error).message}`,
+    );
+    return null;
+  });
+
+// The address of Stripe Checkout's page for the booking.
+const checkout = (
+  { room, arrival, group, ages }: Chosen,
+  booking: number,
+  attempt: string,
+  charges: Charge[],
+  answers: Answers,
+  language: Language,
+  success: string,
+  cancel: string,
+) =>
+  createCheckout({
+    hold: {
+      booking,
+      roomId: room.id,
+      arrival,
+      adults: group.adults,
+      ages,
+      attempt,
+      language: language.code,
+    },
+    currency: room.currency,
+    charges,
+    language: language.tag,
+    email: answers['email'] as string,
+    success,
+    cancel,
+  });
+
+// Cancels a booking that has no checkout: whether its week stays held.
+const unhold = (id: number) =>
+  cancelBooking(id).then(
+    () => false,
+    (error: unknown) => {
+      alert(
+        'A booking is held without a checkout: cancel it in Beds24',
+        `Booking ${id}: ${(error as Error).message}`,
+      );
+      return true;
+    },
+  );
+
+// The booking step's form post: the week booked in Beds24, then the guest sent to pay on Stripe
+// Checkout (ADR 18). Every other outcome goes back to the step, with the stay in its query and
+// a problem the step words. Nothing of the guest's is logged.
+export const bookingStep = (language: Language) => async (request: Request, response: Response) => {
+  // Refused as Angular refuses a host it does not answer for.
+  if (!allowed(new URL(`http://${request.get('host')}`).hostname))
+    return void response.sendStatus(400);
+  const slug = request.params['slug'] as string;
+  const query = new URLSearchParams(request.originalUrl.split('?')[1] ?? '');
+  query.delete('problem');
+  const step = address(language, 'book', slug);
+  const back = (problem = '') => {
+    if (problem) query.set('problem', problem);
+    response.redirect(303, `${step}?${query}`);
+  };
+  const choice = await chosen(slug, query);
+  if (typeof choice === 'string') return back(choice);
+  const texts = await loadTexts[language.code]();
+  const fields = request.body as Record<string, string | undefined>;
+  const answers = answered(choice, fields, texts, language);
+  if (!answers) return back('answers');
+  if (!counted('posts', clientOf(request.ip), limit)) return back('limit');
+  const reserved = holding(choice.all);
+  if (!reserved) return back('busy');
+
+  // A post without the tab's token frees nothing.
+  const attempt = token.test(fields['attempt'] ?? '') ? fields['attempt']! : crypto.randomUUID();
+  const stay = stayOf(choice);
+  const what = `The booking step for room ${stay.roomId} from ${stay.arrival}`;
   // A guest back from Stripe Checkout by the browser's own button posts again.
   await release(attempt).catch((error: unknown) =>
     console.error(`${what}: ${(error as Error).message}`),
@@ -160,44 +289,8 @@ export const bookingStep = (language: Language) => async (request: Request, resp
   try {
     const price = await offerPrice(stay);
     if (price === null) return back('taken');
-    const dates = new Intl.DateTimeFormat(language.tag, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
-    const charges: Charge[] = [
-      {
-        description: fill(texts.book.lines.rent, {
-          apartment: apartment.name,
-          stay: formatStay(dates, stay),
-        }),
-        qty: 1,
-        amount: price,
-      },
-    ];
-    if (room.tax)
-      charges.push({
-        description: texts.book.lines.tax,
-        qty: taxed(room, group) * (room.tax.per === 'night' ? 7 : 1),
-        amount: room.tax.amount,
-      });
-    const id = await createBooking(
-      stay,
-      ages,
-      babiesOf(ages),
-      keptAnswers(questions, answers, language.code),
-      language.code,
-      charges,
-    ).catch((error: unknown) => {
-      alert(
-        'Beds24 refused a new booking, or its answer was lost: the log names the room and ' +
-          'arrival. If Beds24 has a new booking of that stay from the API, without a payment ' +
-          'and over an hour old, cancel it: a younger one may be a guest who is paying',
-        `${what}: ${(error as Error).message}`,
-      );
-      return null;
-    });
+    const charges = chargesOf(choice, stay, price, texts, language);
+    const id = await booked(choice, stay, answers, charges, language.code, what);
     // Without Beds24's answer, the booking may have been made.
     holds = id !== 'taken';
     if (id === null) return back('busy');
@@ -205,34 +298,18 @@ export const bookingStep = (language: Language) => async (request: Request, resp
     const origin = `${request.protocol}://${request.get('host')}`;
     const cancel = new URLSearchParams(query);
     cancel.set('cancelled', attempt);
-    const url = await createCheckout({
-      hold: {
-        booking: id,
-        roomId: room.id,
-        arrival,
-        adults: group.adults,
-        ages,
-        attempt,
-        language: language.code,
-      },
-      currency: room.currency,
+    const url = await checkout(
+      choice,
+      id,
+      attempt,
       charges,
-      language: language.tag,
-      email: answers['email'] as string,
-      success: origin + address(language, 'confirmation'),
-      cancel: `${origin}${step}?${cancel}`,
-    }).catch(async (error: unknown) => {
+      answers,
+      language,
+      origin + address(language, 'confirmation'),
+      `${origin}${step}?${cancel}`,
+    ).catch(async (error: unknown) => {
       console.error(`${what}: ${(error as Error).message}`);
-      holds = await cancelBooking(id).then(
-        () => false,
-        (cancelError: unknown) => {
-          alert(
-            'A booking is held without a checkout: cancel it in Beds24',
-            `Booking ${id}: ${(cancelError as Error).message}`,
-          );
-          return true;
-        },
-      );
+      holds = await unhold(id);
       return null;
     });
     if (!url) return back('busy');
