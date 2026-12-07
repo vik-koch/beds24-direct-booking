@@ -277,11 +277,14 @@ test('the months page by their buttons, slide in from their side and keep the fo
   }
   await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
   const first = await monthName(page).innerText();
+  // The months' own moves, not their names', which move against them to stay in place.
   const moves = () =>
     page.evaluate(() =>
       document
         .getAnimations()
-        .map((one) => (one.effect as KeyframeEffect).getKeyframes()[0]['translate'])
+        .map((one) => one.effect as KeyframeEffect)
+        .filter((effect) => effect.target!.matches('.month'))
+        .map((effect) => effect.getKeyframes()[0]['translate'])
         .filter(Boolean),
     );
   // The guests' place in the panel, every frame of a move in each view.

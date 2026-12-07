@@ -844,7 +844,7 @@ export class BookingPanel {
   // Set by the panel's button: the next season comes from the right, the current from the left.
   private direction = 0;
   private readonly swapSeason = swapper();
-  private readonly swapMonth = swapper();
+  private readonly swapMonth = swapper('.month-name');
 
   protected readonly taxLine = computed(() => {
     const tax = this.weeks?.tax;
@@ -1208,9 +1208,9 @@ export class BookingPanel {
     );
   }
 
-  // The next or the previous month slides in from its side. At the season's first or last month
-  // the button turns off, and the focus goes to the other one. A focused cell's place, or the
-  // given day, keeps the focus in the new month.
+  // The next or the previous month slides in from its side, its name fades in place. At the
+  // season's first or last month the button turns off, and the focus goes to the other one. A
+  // focused cell's place, or the given day, keeps the focus in the new month.
   protected page(season: SeasonWeeks, by: number, date?: string) {
     const from = this.month(season);
     const box = this.host.querySelector<HTMLElement>(`[data-for=${season.name}] .months`)!;
