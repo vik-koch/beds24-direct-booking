@@ -2,8 +2,9 @@
 // direction gives, or by a cross-fade without one. The leaving block is marked data-leaving, so
 // the styles keep it shown while it moves. The box grows while they move and shrinks only after
 // they have, so the leaving block is not cut off. Each swapper cancels its own previous swap,
-// which the next one starts from where things are. Returns whether it moved anything.
-export function swapper() {
+// which the next one starts from where things are. Returns whether it moved anything. Parts that
+// match `still` stay in place while their block slides, and cross-fade.
+export function swapper(still?: string) {
   let moves: Animation[] = [];
   return (
     box: HTMLElement,
@@ -35,10 +36,21 @@ export function swapper() {
     });
     // A whole width, grounds that reach the box's edges included.
     const width = box.offsetWidth;
+    // A still part moves against its block on the same timing, so the two cancel out.
+    const stay = (block: HTMLElement, from: number, opacity: number[]) =>
+      [...(still ? block.querySelectorAll(still) : [])].flatMap((part) => [
+        part.animate(
+          { translate: [`${from}px 0`, `${from + direction * width}px 0`] },
+          timing(duration, 0),
+        ),
+        part.animate({ opacity }, { duration: 200, easing: 'ease', fill: 'both' }),
+      ]);
     const blocks = direction
       ? [
           old.animate({ translate: ['0', `${-direction * width}px 0`] }, timing(duration, 0)),
           next.animate({ translate: [`${direction * width}px 0`, '0'] }, timing(duration, 0)),
+          ...stay(old, 0, [1, 0]),
+          ...stay(next, -direction * width, [0, 1]),
         ]
       : [
           old.animate({ opacity: [1, 0] }, timing(duration, 0)),
