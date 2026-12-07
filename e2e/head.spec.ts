@@ -62,7 +62,7 @@ test(
         expect(link('canonical'), path).toEqual([site + path]);
         expect(link('alternate', 'de'), path).toEqual([site + de]);
         expect(link('alternate', 'en'), path).toEqual([site + en]);
-        expect(link('alternate', 'x-default'), path).toEqual([site + (de === '/de' ? '/' : de)]);
+        expect(link('alternate', 'x-default'), path).toEqual([site + (en === '/en' ? '/' : en)]);
         const [text] = meta('description');
         expect(text.length, path).toBeLessThanOrEqual(160);
         if (path === en) expect(text, path).toContain(description);
@@ -236,9 +236,9 @@ test(
     expect(single).not.toContain('<lastmod>');
     const faq = urls.find(([, loc]) => loc === `${site}/en/faq`)![2];
     expect(faq).toBe(
-      `<xhtml:link rel="alternate" hreflang="de" href="${site}/de/haeufige-fragen"/>` +
-        `<xhtml:link rel="alternate" hreflang="en" href="${site}/en/faq"/>` +
-        `<xhtml:link rel="alternate" hreflang="x-default" href="${site}/de/haeufige-fragen"/>`,
+      `<xhtml:link rel="alternate" hreflang="en" href="${site}/en/faq"/>` +
+        `<xhtml:link rel="alternate" hreflang="de" href="${site}/de/haeufige-fragen"/>` +
+        `<xhtml:link rel="alternate" hreflang="x-default" href="${site}/en/faq"/>`,
     );
   },
 );
