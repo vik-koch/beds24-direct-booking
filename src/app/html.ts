@@ -1,4 +1,13 @@
-import { Directive, effect, ElementRef, inject, input, SecurityContext } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  CSP_NONCE,
+  Directive,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  SecurityContext,
+} from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 
 // Text from HTML, sanitised as [innerHTML] would. Hydration writes [innerHTML] again, which
@@ -27,4 +36,17 @@ export class Html {
         .forEach((link, i) => links[i]?.setAttribute('href', link.getAttribute('href')!));
     });
   }
+}
+
+// Makes the scripts the server writes into a page, which run before the application starts, with
+// the request's nonce (ADR 24). Called where inject() is.
+export function pageScripts() {
+  const document = inject(DOCUMENT);
+  const nonce = inject(CSP_NONCE, { optional: true });
+  return (text: string) => {
+    const script = document.createElement('script');
+    script.textContent = text;
+    if (nonce) script.setAttribute('nonce', nonce);
+    return script;
+  };
 }

@@ -1,4 +1,10 @@
-import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
+import {
+  ApplicationConfig,
+  CSP_NONCE,
+  inject,
+  mergeApplicationConfig,
+  REQUEST_CONTEXT,
+} from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { listingOf, questionsOf } from '../beds24/client';
 import { confirm } from '../confirmation';
@@ -13,6 +19,12 @@ import { QUESTIONS } from './questions';
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
+    // The request's, for the scripts a page rendered per request writes (ADR 24); none at build.
+    {
+      provide: CSP_NONCE,
+      useFactory: () =>
+        (inject(REQUEST_CONTEXT, { optional: true }) as { nonce?: string } | null)?.nonce ?? null,
+    },
     { provide: FREE_WEEKS, useValue: shownWeeks },
     {
       provide: LISTING,

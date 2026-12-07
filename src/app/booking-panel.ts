@@ -31,6 +31,7 @@ import type { SeasonName } from '../content/names';
 import { BookingBar, type BarLine } from './booking-bar';
 import { atBest, Choice, seasonOf, taxed, taxFor, tooSmall, type View } from './choice';
 import { GuestCounts } from './guest-counts';
+import { pageScripts } from './html';
 import { otherSeason, Season } from './season';
 import { swapper } from './swap';
 import {
@@ -837,6 +838,7 @@ export class BookingPanel {
   protected readonly announced = signal('');
   protected readonly asked = signal(false);
   private readonly document = inject(DOCUMENT);
+  private readonly script = pageScripts();
   // As the server's script left it at the first paint.
   protected readonly barShown = signal(
     this.document.querySelector<HTMLElement>('.booking-bar')?.hidden !== true,
@@ -905,12 +907,13 @@ export class BookingPanel {
     this.read();
     // At the first paint the bar shows unless the panel is already in view, as on a tall tablet.
     if (!this.browser) {
-      const script = this.document.createElement('script');
-      script.textContent =
-        '{let b=document.querySelector(".booking-bar");' +
-        'let p=document.querySelector("#booking .panel");' +
-        'if(b&&p.getBoundingClientRect().top<innerHeight)b.hidden=true}';
-      this.document.body.appendChild(script);
+      this.document.body.appendChild(
+        this.script(
+          '{let b=document.querySelector(".booking-bar");' +
+            'let p=document.querySelector("#booking .panel");' +
+            'if(b&&p.getBoundingClientRect().top<innerHeight)b.hidden=true}',
+        ),
+      );
     }
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(this.season.watch((name) => this.move(name)));
