@@ -81,7 +81,7 @@ test(
 );
 
 test(
-  'the home page and an apartment describe the business and the apartment as structured data',
+  'the home page and the apartments describe the business, the apartments and a vacation rental as structured data',
   { tag: '@any-engine' },
   async ({ request }) => {
     const {
@@ -91,7 +91,8 @@ test(
     expect(home).toMatchObject({
       '@context': 'https://schema.org',
       '@type': 'LodgingBusiness',
-      name: 'Firn & Farn Appartements',
+      name: 'Firn & Farn',
+      legalName: 'Firn & Farn Appartements',
       url: `${site}/en`,
       address: {
         '@type': 'PostalAddress',
@@ -140,6 +141,16 @@ test(
       '1200x1200',
       '1200x900',
     ]);
+    // An apartment with eight pictures in the season and the listing is a vacation rental.
+    const [ahorn] = (await head(request, '/en/apartments/ahorn')).data;
+    expect(ahorn).toMatchObject({
+      '@type': 'VacationRental',
+      identifier: 'ahorn',
+      latitude: 47.38857,
+      checkinTime: '16:00:00',
+      containsPlace: { '@type': 'Accommodation', occupancy: { value: 6 }, petsAllowed: false },
+    });
+    expect((ahorn['image'] as string[]).length).toBeGreaterThanOrEqual(8);
     // Other pages have none.
     expect((await head(request, '/en/faq')).data).toEqual([]);
   },
@@ -240,7 +251,8 @@ test(
     const italian = await head(request, `${other}/it`);
     expect(italian.data[0]).toMatchObject({
       '@type': 'LodgingBusiness',
-      name: 'Casa Prova',
+      name: 'Casa Monte',
+      legalName: 'Casa Prova',
       address: {
         streetAddress: 'Via di Prova 1',
         postalCode: '39030',

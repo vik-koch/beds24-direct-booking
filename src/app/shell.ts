@@ -164,7 +164,14 @@ export class Shell {
     if (!listed) return;
     this.link({ rel: 'alternate', hreflang: 'x-default', href: site.url + fallback(page, slug) });
     this.link({ rel: 'canonical', href: about.url });
-    const data = structuredData(page, this.language, about, apartment, route.data['listing']);
+    const data = structuredData(
+      page,
+      this.language,
+      about,
+      season,
+      apartment,
+      route.data['listing'],
+    );
     if (!data) return;
     const script = this.document.createElement('script');
     script.type = 'application/ld+json';
