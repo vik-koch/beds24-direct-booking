@@ -798,227 +798,257 @@ export class LocationMap {
 
   constructor() {
     const destroyed = inject(DestroyRef);
-    afterNextRender(async () => {
-      // Only the same page takes the map and the choices over, as after a change of language or
-      // Back; other pages let them go.
-      const same = () => {
-        const to = this.router.currentNavigation()?.finalUrl?.toString().split(/[?#]/)[0];
-        const slug = this.apartment();
-        const page = this.page()?.split('/').at(-1) ?? (slug ? 'apartment' : 'home');
-        return site.languages.some((l) => to === address(l, page, slug));
-      };
-      destroyed.onDestroy(() => {
-        const kept = same();
-        handover.chosen = kept ? this.chosen() : undefined;
-        handover.picked = kept ? this.picked() : undefined;
-        handover.all = kept && this.all();
-      });
-      const { LngLatBounds, Map, Marker, getVersion, setWorkerUrl } = await import('maplibre-gl');
-      const locale = {
-        'Map.Title': this.texts.label,
-        'AttributionControl.ToggleAttribution': this.texts.attribution,
-        'CooperativeGesturesHandler.WindowsHelpText': this.texts.gestures.windows,
-        'CooperativeGesturesHandler.MacHelpText': this.texts.gestures.mac,
-        'CooperativeGesturesHandler.MobileHelpText': this.texts.gestures.touch,
-      };
-      // A map taken over keeps its view, until the next choice.
-      let kept = handover.drawn;
-      handover.drawn = undefined;
-      let drawn: MapLibre;
-      if (kept) {
-        drawn = kept;
-        this.canvas().nativeElement.replaceWith(drawn.getContainer());
-        // MapLibre writes its texts as it makes its parts: they are written again.
-        Object.assign(drawn._locale, locale);
-        drawn.getCanvas().setAttribute('aria-label', locale['Map.Title']);
-        const toggle = drawn.getContainer().querySelector('.maplibregl-ctrl-attrib-button');
-        toggle?.setAttribute('title', locale['AttributionControl.ToggleAttribution']);
-        toggle?.setAttribute('aria-label', locale['AttributionControl.ToggleAttribution']);
-        drawn.cooperativeGestures.disable();
-        drawn.cooperativeGestures.enable();
-      } else {
-        // Served beside the page's files; the version gives a new one a new address.
-        setWorkerUrl(`/map/maplibre-gl-worker.mjs?v=${getVersion()}`);
-        await new Promise((loaded) => {
-          const link = Object.assign(this.document.createElement('link'), {
-            rel: 'stylesheet',
-            href: `/map/maplibre-gl.css?v=${getVersion()}`,
-            onload: loaded,
-          });
-          this.document.head.append(link);
-        });
-        try {
-          drawn = new Map({
-            container: this.canvas().nativeElement,
-            style: this.style(),
-            maxBounds: [map.box.west, map.box.south, map.box.east, map.box.north],
-            maxZoom: this.maxZoom,
-            maxPitch: 0,
-            dragRotate: false,
-            pitchWithRotate: false,
-            touchPitch: false,
-            cooperativeGestures: true,
-            attributionControl: { compact: true },
-            locale,
-          });
-        } catch {
-          // Without WebGL the panel stands alone.
-          return;
-        }
-      }
-      const hold = () => {
-        const { width, height } = drawn.getContainer().getBoundingClientRect();
-        drawn.setMinZoom(Math.min(fitting(width, height), 16));
-        this.minZoom.set(drawn.getMinZoom());
-      };
-      hold();
-      // The images the style names, drawn at twice their size when a tile first needs one: a
-      // place's icon in its group's colour filled white, 18 px, and a wood's trees, whose
-      // two colours are in their name: they change with the season.
-      drawn.setMissingStyleImageResolver(async (id) => {
-        const [trees, wood, tree] = id.split('|');
-        if (trees !== 'trees' && !(id in kinds)) return;
-        const color = (name: string) =>
-          getComputedStyle(this.document.documentElement)
-            .getPropertyValue(`--color-${name}`)
-            .trim();
-        const size = trees === 'trees' ? 64 : 36;
-        const canvas = Object.assign(this.document.createElement('canvas'), {
-          width: size,
-          height: size,
-        });
-        const context = canvas.getContext('2d')!;
-        if (trees === 'trees') {
-          context.fillStyle = wood!;
-          context.fillRect(0, 0, size, size);
-          const image = await lucide(lucideTreePine, 20, tree!, 1);
-          context.drawImage(image, 6, 6);
-          context.drawImage(image, 38, 38);
-        } else {
-          // Filled in the surface's white, so that each icon reads as a shape, not lines: every
-          // fill first, then every line, or a later shape's fill covers an earlier line.
-          const svg = kinds[id]!.svg.replace(
-            /(<svg[^>]*>)(.*)<\/svg>/,
-            `$1<g fill="${color('surface')}" stroke="none">$2</g>$2</svg>`,
-          );
-          const icon = await lucide(svg, size, color(`poi-${kinds[id]!.group}`), 1.5);
-          context.drawImage(icon, 0, 0);
-        }
-        if (!drawn.hasImage(id))
-          drawn.addImage(id, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
-      });
-      const listeners = [
-        drawn.on('resize', hold),
-        drawn.on('zoom', () => {
-          this.zoom.set(drawn.getZoom());
-          if (drawn.getLayer('route'))
-            drawn.setPaintProperty('route', 'line-dasharray', dashes(drawn.getZoom()));
-        }),
-        drawn.on('zoomend', () => this.far.set(drawn.getZoom() < 16)),
-      ];
-      drawn.touchZoomRotate.disableRotation();
-      drawn.keyboard.disableRotation();
-      const markers = new globalThis.Map<HTMLElement, InstanceType<typeof Marker>>();
-      // The pins and labels in the template become the markers. One that stays is kept: removing a
-      // focused pin would take the keyboard's focus with it. A pin's tip stands on its place; a
-      // label starts beside the pin's head.
-      effect(
-        () => {
-          const elements = new Set(this.markers().map((marker) => marker.nativeElement));
-          for (const [element, marker] of markers)
-            if (!elements.has(element)) {
-              marker.remove();
-              markers.delete(element);
-            }
-          for (const element of elements) {
-            if (markers.has(element)) continue;
-            markers.set(
-              element,
-              new Marker({
-                element,
-                anchor: (element.dataset['anchor'] as 'left' | 'right' | undefined) ?? 'bottom',
-              })
-                .setLngLat([+element.dataset['lon']!, +element.dataset['lat']!])
-                .addTo(drawn),
-            );
-          }
-        },
-        { injector: this.injector },
-      );
-      // The apartments and the places shown, or the chosen apartment's routes, beside the panel; a
-      // chosen place alone, or its route. Folding the places leaves the view as it is.
-      this.fit = (keep: boolean) => {
-        const [picked, chosen] = [this.picked(), this.chosen()];
-        const shown = this.shown().filter((p) => !picked || p.key === picked);
-        const lines = this.walks().filter(
-          (r) => r.apartment === chosen && shown.some((p) => p.key === r.place),
-        );
-        const points: [number, number][] = lines.length
-          ? lines.flatMap((route) => this.walk(route))
-          : [...(picked ? [] : this.apartments()), ...shown].map(({ lon, lat }) => [lon!, lat!]);
-        const bounds = points.reduce(
-          (box, point) => box.extend(point),
-          new LngLatBounds(points[0], points[0]),
-        );
-        const frame = drawn.getContainer().getBoundingClientRect();
-        const panel = this.panel().nativeElement.getBoundingClientRect();
-        // From 48rem the panel lies over the map's left side, on a phone below it.
-        const over = panel.top < frame.bottom;
-        const view = {
-          padding: {
-            top: 64,
-            // Room for the controls and a distance's label beside a pin under them.
-            right: 144,
-            bottom: 48,
-            left: over ? panel.right - frame.left + 48 : 48,
-          },
-          // A chosen place's route as close as it fits, a short one too; a lone place keeps a
-          // closer zoom the visitor has chosen, unless the view is reset.
-          maxZoom: picked
-            ? lines.length
-              ? this.maxZoom
-              : keep
-                ? Math.max(16, this.zoom())
-                : 16
-            : 16,
-        };
-        // The pins take the size of the zoom the map eases to as it starts.
-        const zoom = drawn.cameraForBounds(bounds, view)?.zoom;
-        if (zoom !== undefined) this.far.set(zoom < 16);
-        drawn.fitBounds(bounds, {
-          ...view,
-          animate: !matchMedia('(prefers-reduced-motion: reduce)').matches && !!this.drawn(),
-        });
-      };
-      effect(
-        () => {
-          this.picked();
-          this.chosen();
-          if (kept) kept = undefined;
-          else untracked(() => this.fit!(true));
-        },
-        { injector: this.injector },
-      );
-      const ready = () => {
-        this.zoom.set(drawn.getZoom());
-        this.far.set(drawn.getZoom() < 16);
-        this.drawn.set(drawn);
-      };
-      if (kept) ready();
-      else drawn.once('load', ready);
-      destroyed.onDestroy(() => {
-        if (!this.drawn() || !same()) return drawn.remove();
-        for (const marker of markers.values()) marker.remove();
-        for (const listener of listeners) listener.unsubscribe();
-        handover.drawn = drawn;
-      });
-    });
+    afterNextRender(() => this.start(destroyed));
     effect(() => {
       this.chosen();
       this.picked();
       this.all();
       this.season.current();
       this.drawn()?.setStyle(this.style());
+    });
+  }
+
+  // The map, taken over from the page before or drawn anew, with its markers, its fit and its
+  // handover to the next page.
+  private async start(destroyed: DestroyRef) {
+    this.keepChoices(destroyed);
+    const maplibre = await import('maplibre-gl');
+    // A map taken over keeps its view, until the next choice.
+    let kept = handover.drawn;
+    handover.drawn = undefined;
+    const drawn = kept ? this.takeOver(kept) : await this.create(maplibre);
+    // Without WebGL the panel stands alone.
+    if (!drawn) return;
+    const listeners = this.follow(drawn);
+    const markers = this.pin(drawn, maplibre.Marker);
+    this.fit = (keep: boolean) => this.frame(drawn, maplibre.LngLatBounds, keep);
+    effect(
+      () => {
+        this.picked();
+        this.chosen();
+        if (kept) kept = undefined;
+        else untracked(() => this.fit!(true));
+      },
+      { injector: this.injector },
+    );
+    const ready = () => {
+      this.zoom.set(drawn.getZoom());
+      this.far.set(drawn.getZoom() < 16);
+      this.drawn.set(drawn);
+    };
+    if (kept) ready();
+    else drawn.once('load', ready);
+    destroyed.onDestroy(() => {
+      if (!this.drawn() || !this.same()) return drawn.remove();
+      for (const marker of markers.values()) marker.remove();
+      for (const listener of listeners) listener.unsubscribe();
+      handover.drawn = drawn;
+    });
+  }
+
+  // Only the same page takes the map and the choices over, as after a change of language or Back;
+  // other pages let them go.
+  private same() {
+    const to = this.router.currentNavigation()?.finalUrl?.toString().split(/[?#]/)[0];
+    const slug = this.apartment();
+    const page = this.page()?.split('/').at(-1) ?? (slug ? 'apartment' : 'home');
+    return site.languages.some((l) => to === address(l, page, slug));
+  }
+
+  private keepChoices(destroyed: DestroyRef) {
+    destroyed.onDestroy(() => {
+      const kept = this.same();
+      handover.chosen = kept ? this.chosen() : undefined;
+      handover.picked = kept ? this.picked() : undefined;
+      handover.all = kept && this.all();
+    });
+  }
+
+  private locale() {
+    return {
+      'Map.Title': this.texts.label,
+      'AttributionControl.ToggleAttribution': this.texts.attribution,
+      'CooperativeGesturesHandler.WindowsHelpText': this.texts.gestures.windows,
+      'CooperativeGesturesHandler.MacHelpText': this.texts.gestures.mac,
+      'CooperativeGesturesHandler.MobileHelpText': this.texts.gestures.touch,
+    };
+  }
+
+  private takeOver(drawn: MapLibre) {
+    const locale = this.locale();
+    this.canvas().nativeElement.replaceWith(drawn.getContainer());
+    // MapLibre writes its texts as it makes its parts: they are written again.
+    Object.assign(drawn._locale, locale);
+    drawn.getCanvas().setAttribute('aria-label', locale['Map.Title']);
+    const toggle = drawn.getContainer().querySelector('.maplibregl-ctrl-attrib-button');
+    toggle?.setAttribute('title', locale['AttributionControl.ToggleAttribution']);
+    toggle?.setAttribute('aria-label', locale['AttributionControl.ToggleAttribution']);
+    drawn.cooperativeGestures.disable();
+    drawn.cooperativeGestures.enable();
+    return drawn;
+  }
+
+  // A new map, or none without WebGL.
+  private async create({ Map, getVersion, setWorkerUrl }: typeof import('maplibre-gl')) {
+    // Served beside the page's files; the version gives a new one a new address.
+    setWorkerUrl(`/map/maplibre-gl-worker.mjs?v=${getVersion()}`);
+    await new Promise((loaded) => {
+      const link = Object.assign(this.document.createElement('link'), {
+        rel: 'stylesheet',
+        href: `/map/maplibre-gl.css?v=${getVersion()}`,
+        onload: loaded,
+      });
+      this.document.head.append(link);
+    });
+    try {
+      return new Map({
+        container: this.canvas().nativeElement,
+        style: this.style(),
+        maxBounds: [map.box.west, map.box.south, map.box.east, map.box.north],
+        maxZoom: this.maxZoom,
+        maxPitch: 0,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        cooperativeGestures: true,
+        attributionControl: { compact: true },
+        locale: this.locale(),
+      });
+    } catch {
+      return undefined;
+    }
+  }
+
+  // The least zoom, the images the style names and the zoom's signals follow the map: the listeners
+  // the next page's map leaves.
+  private follow(drawn: MapLibre) {
+    const hold = () => {
+      const { width, height } = drawn.getContainer().getBoundingClientRect();
+      drawn.setMinZoom(Math.min(fitting(width, height), 16));
+      this.minZoom.set(drawn.getMinZoom());
+    };
+    hold();
+    drawn.setMissingStyleImageResolver((id) => this.image(drawn, id));
+    const listeners = [
+      drawn.on('resize', hold),
+      drawn.on('zoom', () => {
+        this.zoom.set(drawn.getZoom());
+        if (drawn.getLayer('route'))
+          drawn.setPaintProperty('route', 'line-dasharray', dashes(drawn.getZoom()));
+      }),
+      drawn.on('zoomend', () => this.far.set(drawn.getZoom() < 16)),
+    ];
+    drawn.touchZoomRotate.disableRotation();
+    drawn.keyboard.disableRotation();
+    return listeners;
+  }
+
+  // An image the style names, drawn at twice its size when a tile first needs it: a place's icon
+  // in its group's colour filled white, 18 px, and a wood's trees, whose two colours are in their
+  // name: they change with the season.
+  private async image(drawn: MapLibre, id: string) {
+    const [trees, wood, tree] = id.split('|');
+    if (trees !== 'trees' && !(id in kinds)) return;
+    const color = (name: string) =>
+      getComputedStyle(this.document.documentElement).getPropertyValue(`--color-${name}`).trim();
+    const size = trees === 'trees' ? 64 : 36;
+    const canvas = Object.assign(this.document.createElement('canvas'), {
+      width: size,
+      height: size,
+    });
+    const context = canvas.getContext('2d')!;
+    if (trees === 'trees') {
+      context.fillStyle = wood!;
+      context.fillRect(0, 0, size, size);
+      const image = await lucide(lucideTreePine, 20, tree!, 1);
+      context.drawImage(image, 6, 6);
+      context.drawImage(image, 38, 38);
+    } else {
+      // Filled in the surface's white, so that each icon reads as a shape, not lines: every fill
+      // first, then every line, or a later shape's fill covers an earlier line.
+      const svg = kinds[id]!.svg.replace(
+        /(<svg[^>]*>)(.*)<\/svg>/,
+        `$1<g fill="${color('surface')}" stroke="none">$2</g>$2</svg>`,
+      );
+      const icon = await lucide(svg, size, color(`poi-${kinds[id]!.group}`), 1.5);
+      context.drawImage(icon, 0, 0);
+    }
+    if (!drawn.hasImage(id))
+      drawn.addImage(id, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
+  }
+
+  // The pins and labels in the template become the markers. One that stays is kept: removing a
+  // focused pin would take the keyboard's focus with it. A pin's tip stands on its place; a label
+  // starts beside the pin's head.
+  private pin(drawn: MapLibre, Marker: typeof import('maplibre-gl').Marker) {
+    const markers = new Map<HTMLElement, InstanceType<typeof Marker>>();
+    effect(
+      () => {
+        const elements = new Set(this.markers().map((marker) => marker.nativeElement));
+        for (const [element, marker] of markers)
+          if (!elements.has(element)) {
+            marker.remove();
+            markers.delete(element);
+          }
+        for (const element of elements) {
+          if (markers.has(element)) continue;
+          markers.set(
+            element,
+            new Marker({
+              element,
+              anchor: (element.dataset['anchor'] as 'left' | 'right' | undefined) ?? 'bottom',
+            })
+              .setLngLat([+element.dataset['lon']!, +element.dataset['lat']!])
+              .addTo(drawn),
+          );
+        }
+      },
+      { injector: this.injector },
+    );
+    return markers;
+  }
+
+  // The apartments and the places shown, or the chosen apartment's routes, beside the panel; a
+  // chosen place alone, or its route. Folding the places leaves the view as it is.
+  private frame(
+    drawn: MapLibre,
+    LngLatBounds: typeof import('maplibre-gl').LngLatBounds,
+    keep: boolean,
+  ) {
+    const [picked, chosen] = [this.picked(), this.chosen()];
+    const shown = this.shown().filter((p) => !picked || p.key === picked);
+    const lines = this.walks().filter(
+      (r) => r.apartment === chosen && shown.some((p) => p.key === r.place),
+    );
+    const points: [number, number][] = lines.length
+      ? lines.flatMap((route) => this.walk(route))
+      : [...(picked ? [] : this.apartments()), ...shown].map(({ lon, lat }) => [lon!, lat!]);
+    const bounds = points.reduce(
+      (box, point) => box.extend(point),
+      new LngLatBounds(points[0], points[0]),
+    );
+    const frame = drawn.getContainer().getBoundingClientRect();
+    const panel = this.panel().nativeElement.getBoundingClientRect();
+    // From 48rem the panel lies over the map's left side, on a phone below it.
+    const over = panel.top < frame.bottom;
+    const view = {
+      padding: {
+        top: 64,
+        // Room for the controls and a distance's label beside a pin under them.
+        right: 144,
+        bottom: 48,
+        left: over ? panel.right - frame.left + 48 : 48,
+      },
+      // A chosen place's route as close as it fits, a short one too; a lone place keeps a closer
+      // zoom the visitor has chosen, unless the view is reset.
+      maxZoom: picked ? (lines.length ? this.maxZoom : keep ? Math.max(16, this.zoom()) : 16) : 16,
+    };
+    // The pins take the size of the zoom the map eases to as it starts.
+    const zoom = drawn.cameraForBounds(bounds, view)?.zoom;
+    if (zoom !== undefined) this.far.set(zoom < 16);
+    drawn.fitBounds(bounds, {
+      ...view,
+      animate: !matchMedia('(prefers-reduced-motion: reduce)').matches && !!this.drawn(),
     });
   }
 
