@@ -38,7 +38,7 @@ export function structuredData(
     };
   if (page !== 'apartment' || !apartment) return null;
   const pictures = apartment.pictures.filter((one) => !one.season || one.season === season);
-  if (listing && apartment.lat !== undefined && pictures.length >= 8)
+  if (listing && apartment.precise && pictures.length >= 8)
     return vacationRental(language, about, apartment, listing, pictures);
   return {
     '@type': 'Apartment',
@@ -58,8 +58,8 @@ export function structuredData(
   };
 }
 
-// Google's vacation rental: at least eight pictures, the coordinates and the most guests are
-// required, the rest is what Beds24 knows. Its amenities take Google's own names.
+// Google's vacation rental: at least eight pictures, coordinates to five decimals and the most
+// guests are required, the rest is what Beds24 knows. Its amenities take Google's own names.
 function vacationRental(
   language: Language,
   about: About,

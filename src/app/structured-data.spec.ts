@@ -97,11 +97,11 @@ describe('structuredData', () => {
     expect(data(ahorn, { ...listing, address: none })).not.toHaveProperty('address');
   });
 
-  it('keeps an apartment one without the listing, eight pictures or coordinates', () => {
+  it('keeps an apartment one without the listing, eight pictures or precise coordinates', () => {
     const plain = (apartment = ahorn, room: Listing | null = listing) =>
       data(apartment, room)['@type'];
     expect(plain(ahorn, null)).toBe('Apartment');
     expect(plain({ ...ahorn, pictures: winter.slice(0, 7) })).toBe('Apartment');
-    expect(plain({ ...ahorn, lat: undefined, lon: undefined })).toBe('Apartment');
+    expect(plain({ ...ahorn, precise: undefined })).toBe('Apartment');
   });
 });

@@ -223,13 +223,13 @@ content. The application has no wording, no colour and no typeface of its own. T
   in `/pictures/previews/` after a new hero or first picture. A prerendered page names the season of
   the day it was built.
 - **An apartment is a vacation rental** in its structured data, as Google describes one, when it has
-  at least eight pictures in the season shown, `lat` and `lon`, and Beds24 answers with its listing.
-  Google asks for the coordinates to five decimals, and for a bedroom, a bathroom and a living area
-  among the pictures, which the build cannot check. The data then also carries the address, the
-  arrival and departure times, the beds, bathrooms, size and amenities Beds24 lists, the amenities
-  by Google's names. Without one of them the apartment is described as an apartment, with its name,
-  place and size. Google shows vacation rentals only for sites in its vacation-rentals programme;
-  for others the data still says what the apartment is.
+  at least eight pictures in the season shown, `lat` and `lon` written to five decimals or more (a
+  trailing zero counts), and Beds24 answers with its listing. Google also asks for a bedroom, a
+  bathroom and a living area among the pictures, which the build cannot check. The data then also
+  carries the address, the arrival and departure times, the beds, bathrooms, size and amenities
+  Beds24 lists, the amenities by Google's names. Without one of them the apartment is described as
+  an apartment, with its name, place and size. Google shows vacation rentals only for sites in its
+  vacation-rentals programme; for others the data still says what the apartment is.
 - **The header's links** (`header` in `site.json`) are up to two content pages, in their order,
   after the header's own links to the free weeks, the apartments and, with a map, the location. The
   page shown is marked there, and the footer does not link to it again.

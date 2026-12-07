@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import sharp from 'sharp';
 import { siteSchema } from '../src/content/schema.ts';
-import { readContent, readPage, waypoints, writeContent } from './content.mjs';
+import { readContent, readPage, waypoints, writeContent, writtenPrecisely } from './content.mjs';
 
 // Every folder a test makes, removed when the file's tests are done.
 const root = mkdtempSync(join(tmpdir(), 'content-test-'));
@@ -999,6 +999,16 @@ test("a place names a Lucide icon, and its drawing goes with the map's code alon
   for (const name of ['lucideCableCar', 'lucideBus', 'lucideSquareParking'])
     assert.match(drawings, new RegExp(`"${name}":"<svg`));
   assert.doesNotMatch(readFileSync(join(out, 'icons.ts'), 'utf8'), /CableCar|Bus|SquareParking/);
+});
+
+test("an apartment's coordinates are precise when the file writes both to five decimals", () => {
+  assert.equal(writtenPrecisely('{ "lat": 47.38850, "lon": -12.62862 }'), true);
+  assert.equal(writtenPrecisely('{ "lat": 47.39, "lon": 12.62862 }'), false);
+  assert.equal(writtenPrecisely('{ "lat": 47.38857, "lon": 12.6286 }'), false);
+  assert.equal(writtenPrecisely('{ "name": "Zirbe" }'), false);
+  // The content build keeps the answer for each apartment.
+  const { apartments } = readContent('content/demo').site;
+  assert.equal(apartments.find(({ slug }) => slug === 'ahorn').precise, true);
 });
 
 test('a place is named in every language, with texts for listed seasons only', () => {

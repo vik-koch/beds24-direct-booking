@@ -453,6 +453,13 @@ export const walks = (apartments, maps) =>
       ),
   );
 
+// Whether an apartment file writes both coordinates to five decimals, as Google asks of a vacation
+// rental: parsing drops a trailing zero, so only the text tells.
+export const writtenPrecisely = (text) =>
+  ['lat', 'lon'].every(
+    (key) => (text.match(new RegExp(`"${key}"\\s*:\\s*-?\\d+\\.(\\d+)`))?.[1].length ?? 0) >= 5,
+  );
+
 export function readContent(dir) {
   const read = (file, schema) => readJson(dir, file, schema);
   const site = read('site.json', siteSchema);
@@ -460,7 +467,8 @@ export function readContent(dir) {
     const file = `apartments/${slug}.json`;
     if (!existsSync(join(dir, file)))
       throw new Error(`${join(dir, 'site.json')}\n  apartments.${index}: ${file} does not exist`);
-    return { slug, ...read(file, apartmentSchema) };
+    const precise = writtenPrecisely(readFileSync(join(dir, file), 'utf8'));
+    return { slug, ...read(file, apartmentSchema), ...(precise && { precise: true }) };
   });
   for (const file of readdirSync(join(dir, 'apartments')))
     if (!site.apartments.some((slug) => file === `${slug}.json`))

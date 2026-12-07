@@ -746,6 +746,8 @@ export type Apartment = {
   plan?: Plan;
   goodToKnow: Note[];
   public: string[];
+  // Both coordinates are written to five decimals or more.
+  precise?: true;
 } & Omit<z.infer<typeof apartmentSchema>, 'pictures' | 'plan' | 'goodToKnow'>;
 type Map = NonNullable<z.infer<typeof siteSchema>['map']>;
 // A walking route as the map draws it: its line as [longitude, latitude] pairs. A route to a
