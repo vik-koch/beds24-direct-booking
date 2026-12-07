@@ -29,7 +29,8 @@ export interface Listing {
   asksChildren: boolean;
   size: number;
   bedrooms: number;
-  address: string;
+  // The property's postal address; a part Beds24 leaves empty is empty.
+  address: { street: string; city: string; postcode: string; country: string };
   // The property's registration number, empty where none is set.
   permit: string;
   // HH:MM, midnight as 24:00; null where the property sets none.
@@ -81,6 +82,8 @@ interface Properties {
     currency: string;
     address: string;
     city: string;
+    postcode: string;
+    country: string;
     checkInStart: string;
     checkInEnd: string;
     checkOutEnd: string;
@@ -221,7 +224,12 @@ function roomsOf(
       leadDays: Math.max(leads.length ? Math.min(...leads) : 0, near),
       multiplier: multiplier(property.bookingPageMultiplier),
       tax: tax ? { amount: tax.amount, per: tax.period === 'daily' ? 'night' : 'stay' } : null,
-      address: [property.address, property.city].filter(Boolean).join(', '),
+      address: {
+        street: property.address,
+        city: property.city,
+        postcode: property.postcode,
+        country: property.country,
+      },
       permit: property.permit.trim(),
       checkIn: { from: property.checkInStart || null, until: property.checkInEnd || null },
       checkOut: property.checkOutEnd || null,

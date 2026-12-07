@@ -13,7 +13,7 @@ const room = (overrides: Partial<Room> = {}): Room => ({
   leadDays: 0,
   multiplier: 1,
   tax: { amount: 3.5, per: 'night' },
-  address: '',
+  address: { street: '', city: '', postcode: '', country: '' },
   permit: '',
   checkIn: { from: null, until: null },
   checkOut: null,

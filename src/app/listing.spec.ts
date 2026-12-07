@@ -20,7 +20,7 @@ describe('listing', () => {
     maxPeople: 2,
     asksChildren: false,
     size: 34,
-    address: '',
+    address: { street: '', city: '', postcode: '', country: '' },
     permit: '',
     checkIn: { from: null, until: null },
     checkOut: null,
