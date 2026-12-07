@@ -246,26 +246,9 @@ function roomsOf(
   });
 }
 
-// The rooms of every property and their calendars from the first to the last day: two calls.
-// Each property's booking questions are checked on every load.
-export const loadInventory = async (
-  first: string,
-  last: string,
-  languages: string[],
-  worded: readonly GuestField[],
-): Promise<Inventory> => {
-  const [properties, calendars] = await Promise.all([
-    get<Properties>(
-      '/properties?includeAllRooms=true&includePriceRules=true&includeUpsellItems=true' +
-        '&includeTexts=all&includeLanguages=all',
-    ),
-    get<Calendars>(
-      `/inventory/rooms/calendar?startDate=${first}&endDate=${last}` +
-        '&includeNumAvail=true&includePrices=true&includeOverride=true' +
-        '&includeMinStay=true&includeMaxStay=true',
-    ),
-  ]);
-  const rooms = properties.data.flatMap((property) => roomsOf(property, languages, worded, first));
+// Each room's days from the first to the last; a room the calendar has and the properties have not
+// is left out.
+function daysOf(properties: Properties, calendars: Calendars, first: string, last: string) {
   // Per room: its rate allows a week, and the nights an exceptional blackout closes.
   const rules = new Map(
     properties.data.flatMap(({ bookingRules: rules, roomTypes }) =>
@@ -279,8 +262,7 @@ export const loadInventory = async (
     ),
   );
   const count = (Date.parse(last) - Date.parse(first)) / day + 1;
-  // A room the calendar has and the properties have not is left out.
-  const days = Object.fromEntries(
+  return Object.fromEntries(
     calendars.data.flatMap(({ roomId, calendar }) => {
       if (!rules.has(roomId)) return [];
       const list: Day[] = Array.from({ length: count }, (_, i) => ({
@@ -306,7 +288,31 @@ export const loadInventory = async (
       return [[roomId, list]];
     }),
   );
-  return { rooms, days };
+}
+
+// The rooms of every property and their calendars from the first to the last day: two calls.
+// Each property's booking questions are checked on every load.
+export const loadInventory = async (
+  first: string,
+  last: string,
+  languages: string[],
+  worded: readonly GuestField[],
+): Promise<Inventory> => {
+  const [properties, calendars] = await Promise.all([
+    get<Properties>(
+      '/properties?includeAllRooms=true&includePriceRules=true&includeUpsellItems=true' +
+        '&includeTexts=all&includeLanguages=all',
+    ),
+    get<Calendars>(
+      `/inventory/rooms/calendar?startDate=${first}&endDate=${last}` +
+        '&includeNumAvail=true&includePrices=true&includeOverride=true' +
+        '&includeMinStay=true&includeMaxStay=true',
+    ),
+  ]);
+  return {
+    rooms: properties.data.flatMap((property) => roomsOf(property, languages, worded, first)),
+    days: daysOf(properties, calendars, first, last),
+  };
 };
 
 // A room's listing for its page, with the texts of the site's languages only.
