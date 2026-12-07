@@ -20,6 +20,8 @@ describe('listing', () => {
     maxPeople: 2,
     asksChildren: false,
     size: 34,
+    bathrooms: 0,
+    beds: {},
     address: { street: '', city: '', postcode: '', country: '' },
     permit: '',
     checkIn: { from: null, until: null },

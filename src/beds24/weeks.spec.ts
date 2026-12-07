@@ -9,6 +9,8 @@ const room = (overrides: Partial<Room> = {}): Room => ({
   asksChildren: false,
   size: 61,
   bedrooms: 2,
+  bathrooms: 0,
+  beds: {},
   currency: 'EUR',
   leadDays: 0,
   multiplier: 1,

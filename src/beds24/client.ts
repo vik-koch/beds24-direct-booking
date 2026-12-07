@@ -29,6 +29,9 @@ export interface Listing {
   asksChildren: boolean;
   size: number;
   bedrooms: number;
+  bathrooms: number;
+  // The beds by kind, the code without its BED_: { DOUBLE: 2, SOFA: 1 }.
+  beds: Record<string, number>;
   // The property's postal address; a part Beds24 leaves empty is empty.
   address: { street: string; city: string; postcode: string; country: string };
   // The property's registration number, empty where none is set.
@@ -220,6 +223,8 @@ function roomsOf(
       asksChildren: !!maxChildren,
       size: room.roomSize,
       bedrooms: room.featureCodes.filter(([code]) => code === 'BEDROOM').length,
+      bathrooms: room.featureCodes.filter(([code]) => code === 'BATHROOM').length,
+      beds: beds(room.featureCodes.flat()),
       currency: property.currency,
       leadDays: Math.max(leads.length ? Math.min(...leads) : 0, near),
       multiplier: multiplier(property.bookingPageMultiplier),
@@ -323,17 +328,26 @@ export const loadInventory = async (
   };
 };
 
+const beds = (codes: string[]) => {
+  const kinds: Record<string, number> = {};
+  for (const code of codes)
+    if (code.startsWith('BED_')) kinds[code.slice(4)] = (kinds[code.slice(4)] ?? 0) + 1;
+  return kinds;
+};
+
 // A room's listing for its page, with the texts of the site's languages only.
 export function listingOf(rooms: Room[], id: number, languages: string[]): Listing {
   const room = rooms.find((one) => one.id === id);
   if (!room) throw new Error(`Beds24 has no room ${id}`);
-  const { maxPeople, asksChildren, size, bedrooms, address, permit } = room;
+  const { maxPeople, asksChildren, size, bedrooms, bathrooms, beds, address, permit } = room;
   const { checkIn, checkOut, features, texts } = room;
   return {
     maxPeople,
     asksChildren,
     size,
     bedrooms,
+    bathrooms,
+    beds,
     address,
     permit,
     checkIn,

@@ -17,6 +17,8 @@ describe('structuredData', () => {
     asksChildren: true,
     size: 96,
     bedrooms: 2,
+    bathrooms: 1,
+    beds: { DOUBLE: 1, SINGLE: 2 },
     address: { street: 'Musterweg 7', city: 'Saalbach', postcode: '5753', country: 'AT' },
     permit: '',
     checkIn: { from: '16:00', until: '20:00' },
@@ -28,9 +30,6 @@ describe('structuredData', () => {
       ['PARKING_PAID'],
       ['PETS_NOT_ALLOWED'],
       ['BOOT_DRYER'],
-      ['BEDROOM', 'BED_DOUBLE'],
-      ['BEDROOM', 'BED_SINGLE', 'BED_SINGLE'],
-      ['BATHROOM', 'BATH_SHOWER'],
     ],
     texts: {},
   };
@@ -87,12 +86,22 @@ describe('structuredData', () => {
     expect(rental['containsPlace']).not.toHaveProperty('smokingAllowed');
   });
 
-  it('keeps an apartment one without the listing, eight pictures or precise coordinates', () => {
+  it('gives the parts of an address Beds24 has', () => {
+    const address = { street: '', city: 'Saalbach', postcode: '', country: 'AT' };
+    expect(data(ahorn, { ...listing, address })['address']).toEqual({
+      '@type': 'PostalAddress',
+      addressLocality: 'Saalbach',
+      addressCountry: 'AT',
+    });
+    const none = { street: '', city: '', postcode: '', country: '' };
+    expect(data(ahorn, { ...listing, address: none })).not.toHaveProperty('address');
+  });
+
+  it('keeps an apartment one without the listing, eight pictures or coordinates', () => {
     const plain = (apartment = ahorn, room: Listing | null = listing) =>
       data(apartment, room)['@type'];
     expect(plain(ahorn, null)).toBe('Apartment');
     expect(plain({ ...ahorn, pictures: winter.slice(0, 7) })).toBe('Apartment');
-    expect(plain({ ...ahorn, lat: 47.3886 })).toBe('Apartment');
     expect(plain({ ...ahorn, lat: undefined, lon: undefined })).toBe('Apartment');
   });
 });

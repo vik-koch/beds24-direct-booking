@@ -38,7 +38,7 @@ export function structuredData(
     };
   if (page !== 'apartment' || !apartment) return null;
   const pictures = apartment.pictures.filter((one) => !one.season || one.season === season);
-  if (listing && precise(apartment.lat) && precise(apartment.lon) && pictures.length >= 8)
+  if (listing && apartment.lat !== undefined && pictures.length >= 8)
     return vacationRental(language, about, apartment, listing, pictures);
   return {
     '@type': 'Apartment',
@@ -58,8 +58,8 @@ export function structuredData(
   };
 }
 
-// Google's vacation rental: at least eight pictures, coordinates to five decimals and the most
-// guests are required, the rest is what Beds24 knows. Its amenities take Google's own names.
+// Google's vacation rental: at least eight pictures, the coordinates and the most guests are
+// required, the rest is what Beds24 knows. Its amenities take Google's own names.
 function vacationRental(
   language: Language,
   about: About,
@@ -70,17 +70,16 @@ function vacationRental(
   const codes = listing.features.flat();
   const has = (code: string) => codes.includes(code);
   const { street, city, postcode, country } = listing.address;
-  const beds = [...new Set(codes.filter((code) => code.startsWith('BED_')))].map((code) => ({
+  const beds = Object.entries(listing.beds).map(([kind, count]) => ({
     '@type': 'BedDetails',
-    numberOfBeds: codes.filter((one) => one === code).length,
-    // BED_DOUBLE is Double, as Google names it.
-    typeOfBed: code[4] + code.slice(5).toLowerCase(),
+    numberOfBeds: count,
+    // DOUBLE is Double, as Google names it.
+    typeOfBed: kind[0] + kind.slice(1).toLowerCase(),
   }));
   const amenities: [string, boolean | string][] = [
     ...new Set(codes.flatMap((code) => amenityNames[code] ?? [])),
   ].map((name) => [name, true]);
   if (has('PARKING_PAID')) amenities.push(['parkingType', 'Paid']);
-  const bathrooms = listing.features.filter(([code]) => code === 'BATHROOM').length;
   return {
     '@type': 'VacationRental',
     additionalType: 'Apartment',
@@ -91,10 +90,10 @@ function vacationRental(
     ...(about.description && { description: about.description }),
     latitude: apartment.lat,
     longitude: apartment.lon,
-    ...(street && {
+    ...((street || city || postcode || country) && {
       address: {
         '@type': 'PostalAddress',
-        streetAddress: street,
+        ...(street && { streetAddress: street }),
         ...(postcode && { postalCode: postcode }),
         ...(city && { addressLocality: city }),
         ...(country && { addressCountry: country }),
@@ -108,7 +107,7 @@ function vacationRental(
       additionalType: 'EntirePlace',
       occupancy: { '@type': 'QuantitativeValue', value: listing.maxPeople },
       numberOfBedrooms: listing.bedrooms,
-      ...(bathrooms && { numberOfBathroomsTotal: bathrooms }),
+      ...(listing.bathrooms && { numberOfBathroomsTotal: listing.bathrooms }),
       ...(beds.length && { bed: beds }),
       ...(listing.size && { floorSize: squareMetres(listing.size) }),
       ...(amenities.length && {
@@ -139,9 +138,6 @@ const amenityNames: Record<string, string> = {
   WASHER: 'washerDryer',
   WIFI: 'wifi',
 };
-
-const precise = (degrees?: number) =>
-  degrees !== undefined && (String(degrees).split('.')[1]?.length ?? 0) >= 5;
 
 const largest = ({ sources }: Picture) =>
   site.url + sources.reduce((one, other) => (other.width > one.width ? other : one)).url;
