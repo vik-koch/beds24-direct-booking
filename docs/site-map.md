@@ -80,14 +80,16 @@ slug is the same in both languages and comes from the deployment's content.
   with the address can read it, so no door's or key box's code is written on a page.
 - **Indexed:** the home page, the apartments' pages and the public pages, each with its description,
   a canonical link, its alternates in both languages and `x-default`, and a link preview. The home
-  page describes the business and an apartment's page the apartment as schema.org data, whose
-  pictures are the link preview and its 1:1 and 4:3 crops for a search result. The booking step, the
-  confirmation, an unlisted page and a missing one carry `noindex`. `/sitemap.xml` lists the indexed
-  pages in both languages, the home page and the apartments' pages with the current season's first
-  day as `lastmod`: they show its pictures from that day. The pages rendered once at build time get
-  no date, and nor does any page of a site with one season. `/robots.txt` names the sitemap and
-  keeps no one out: a deployment that is not `INDEXED` keeps search engines out by its
-  `X-Robots-Tag` header, which a crawler kept out by `robots.txt` would never read.
+  page describes the business, by the site's name with the contact's as its legal name, and an
+  apartment's page the apartment, as a vacation rental where it has all Google asks for
+  ([`content.md`](content.md)), as schema.org data whose pictures start with the link preview and
+  its 1:1 and 4:3 crops for a search result. The booking step, the confirmation, an unlisted page
+  and a missing one carry `noindex`. `/sitemap.xml` lists the indexed pages in both languages, the
+  home page and the apartments' pages with the current season's first day as `lastmod`: they show
+  its pictures from that day. The pages rendered once at build time get no date, and nor does any
+  page of a site with one season. `/robots.txt` names the sitemap and keeps no one out: a deployment
+  that is not `INDEXED` keeps search engines out by its `X-Robots-Tag` header, which a crawler kept
+  out by `robots.txt` would never read.
 - **A guide** is a content page: one for every apartment is a page of the site, one that differs by
   apartment is a page of each. A part every guide shares, such as how waste is sorted, is written
   into each one's file. The FAQ is one page for all apartments.

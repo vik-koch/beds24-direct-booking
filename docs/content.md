@@ -42,7 +42,11 @@ content. The application has no wording, no colour and no typeface of its own. T
   with the same language are refused. The language menu names each language in its own language,
   taken from the tag ("Deutsch", "English").
 - **The first language** is the one the bare address leads to when the browser asks for none of the
-  site's languages.
+  site's languages, and the `x-default` alternate of every indexed page. Search engines ask for
+  none, so they get it too: list the language of most foreign guests first, the demo English.
+  Because `/` redirects by the browser's language, temporarily, a search engine keeps `/` as the
+  address of the first language's home page, and Search Console reports that page as "Duplicate,
+  Google chose different canonical than user". That is expected, not an error.
 - **The application's pages** each have their texts in a texts file under their own key:
   `home.title` and `home.description`; `apartment.path`, the address part before an apartment's
   slug, such as `wohnungen`; `book.title` and `book.path`, the booking step below an apartment's
@@ -217,6 +221,14 @@ content. The application has no wording, no colour and no typeface of its own. T
   which the build finds by itself, so a subject far off the middle may be left out: check the crops
   in `/pictures/previews/` after a new hero or first picture. A prerendered page names the season of
   the day it was built.
+- **An apartment is a vacation rental** in its structured data, as Google describes one, when it has
+  at least eight pictures in the season shown, `lat` and `lon` to at least five decimals, and Beds24
+  answers with its listing. Google asks for a bedroom, a bathroom and a living area among the
+  pictures, which the build cannot check. The data then also carries the address, the arrival and
+  departure times, the beds, bathrooms, size and amenities Beds24 lists, the amenities by Google's
+  names. Without one of them the apartment is described as an apartment, with its name, place and
+  size. Google shows vacation rentals only for sites in its vacation-rentals programme; for others
+  the data still says what the apartment is.
 - **The header's links** (`header` in `site.json`) are up to two content pages, in their order,
   after the header's own links to the free weeks, the apartments and, with a map, the location. The
   page shown is marked there, and the footer does not link to it again.
@@ -400,8 +412,9 @@ content. The application has no wording, no colour and no typeface of its own. T
   give it at least 1920 px. Other pictures, such as the icons, are served at `/pictures/<file>` as
   they are and kept by browsers for a year, like the fonts: give a changed picture a new name.
 - **The contact** in `site.json` is the business's details: its address, which every site gives, and
-  optionally a name (the site's name without one), a phone number and an email address. The address
-  is given in its parts,
+  optionally a name, such as a company's legal name (the site's name without one), a phone number
+  and an email address. Search engines get the business by the site's name and the contact's as its
+  legal name. The address is given in its parts,
   `{ "street": "Musterweg 0", "postalCode": "5753", "locality": "Saalbach", "country": "AT" }`, the
   country as its two-letter ISO 3166-1 code, which search engines take. The footer writes the
   address as three lines, the postal code before the place and the country's name in the page's
