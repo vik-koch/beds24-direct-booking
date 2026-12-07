@@ -187,9 +187,67 @@ const get = async <T>(path: string): Promise<T> => {
   return response.json();
 };
 
+// A property's rooms as the site knows them. The booking form's questions are checked in the
+// site's languages and against the guest fields its texts word.
+function roomsOf(
+  property: Properties['data'][number],
+  languages: string[],
+  worded: readonly GuestField[],
+  first: string,
+): Room[] {
+  const tax = property.upsellItems?.find(
+    (item) =>
+      ['obligatory', 'obligatoryTax'].includes(item.type) &&
+      item.per === 'adult' &&
+      ['daily', 'oneTime'].includes(item.period),
+  );
+  const questions = readQuestions(property, languages, worded, first);
+  const { bookingNearType, bookingNearTypeDays } = property.bookingRules;
+  const near = bookingNearType === blackout ? (bookingNearTypeDays ?? 0) : 0;
+  return property.roomTypes.map((room) => {
+    const { maxPeople, maxAdult, maxChildren } = room;
+    if ((maxAdult ?? maxPeople) !== maxPeople || (maxChildren && maxChildren < maxPeople - 1))
+      console.warn(`Room ${room.id} limits adults or children apart from its total: ignored`);
+    // Of the rates that allow a week, the one that allows the soonest arrival counts.
+    const leads = weekly(room.priceRules ?? []).map((rate) => rate.minDaysUntilCheckin ?? 0);
+    return {
+      id: room.id,
+      propertyId: property.id,
+      maxPeople,
+      asksChildren: !!maxChildren,
+      size: room.roomSize,
+      bedrooms: room.featureCodes.filter(([code]) => code === 'BEDROOM').length,
+      currency: property.currency,
+      leadDays: Math.max(leads.length ? Math.min(...leads) : 0, near),
+      multiplier: multiplier(property.bookingPageMultiplier),
+      tax: tax ? { amount: tax.amount, per: tax.period === 'daily' ? 'night' : 'stay' } : null,
+      address: [property.address, property.city].filter(Boolean).join(', '),
+      permit: property.permit.trim(),
+      checkIn: { from: property.checkInStart || null, until: property.checkInEnd || null },
+      checkOut: property.checkOutEnd || null,
+      features: [...property.featureCodes, ...room.featureCodes],
+      headlines: Object.fromEntries(
+        room.texts.map((text) => [text.language, text.contentHeadline.trim()]),
+      ),
+      questions,
+      texts: Object.fromEntries(
+        room.texts.map((text) => [
+          text.language,
+          {
+            description: richText(text.roomDescription),
+            houseRules:
+              property.texts
+                ?.find(({ language }) => language === text.language)
+                ?.houseRules.trim() ?? '',
+          },
+        ]),
+      ),
+    };
+  });
+}
+
 // The rooms of every property and their calendars from the first to the last day: two calls.
-// The booking form's questions are checked in the site's languages and against the guest fields
-// its texts word, each property's every time.
+// Each property's booking questions are checked on every load.
 export const loadInventory = async (
   first: string,
   last: string,
@@ -207,57 +265,7 @@ export const loadInventory = async (
         '&includeMinStay=true&includeMaxStay=true',
     ),
   ]);
-  const rooms: Room[] = properties.data.flatMap((property) => {
-    const tax = property.upsellItems?.find(
-      (item) =>
-        ['obligatory', 'obligatoryTax'].includes(item.type) &&
-        item.per === 'adult' &&
-        ['daily', 'oneTime'].includes(item.period),
-    );
-    const questions = readQuestions(property, languages, worded, first);
-    const { bookingNearType, bookingNearTypeDays } = property.bookingRules;
-    const near = bookingNearType === blackout ? (bookingNearTypeDays ?? 0) : 0;
-    return property.roomTypes.map((room) => {
-      const { maxPeople, maxAdult, maxChildren } = room;
-      if ((maxAdult ?? maxPeople) !== maxPeople || (maxChildren && maxChildren < maxPeople - 1))
-        console.warn(`Room ${room.id} limits adults or children apart from its total: ignored`);
-      // Of the rates that allow a week, the one that allows the soonest arrival counts.
-      const leads = weekly(room.priceRules ?? []).map((rate) => rate.minDaysUntilCheckin ?? 0);
-      return {
-        id: room.id,
-        propertyId: property.id,
-        maxPeople,
-        asksChildren: !!maxChildren,
-        size: room.roomSize,
-        bedrooms: room.featureCodes.filter(([code]) => code === 'BEDROOM').length,
-        currency: property.currency,
-        leadDays: Math.max(leads.length ? Math.min(...leads) : 0, near),
-        multiplier: multiplier(property.bookingPageMultiplier),
-        tax: tax ? { amount: tax.amount, per: tax.period === 'daily' ? 'night' : 'stay' } : null,
-        address: [property.address, property.city].filter(Boolean).join(', '),
-        permit: property.permit.trim(),
-        checkIn: { from: property.checkInStart || null, until: property.checkInEnd || null },
-        checkOut: property.checkOutEnd || null,
-        features: [...property.featureCodes, ...room.featureCodes],
-        headlines: Object.fromEntries(
-          room.texts.map((text) => [text.language, text.contentHeadline.trim()]),
-        ),
-        questions,
-        texts: Object.fromEntries(
-          room.texts.map((text) => [
-            text.language,
-            {
-              description: richText(text.roomDescription),
-              houseRules:
-                property.texts
-                  ?.find(({ language }) => language === text.language)
-                  ?.houseRules.trim() ?? '',
-            },
-          ]),
-        ),
-      };
-    });
-  });
+  const rooms = properties.data.flatMap((property) => roomsOf(property, languages, worded, first));
   // Per room: its rate allows a week, and the nights an exceptional blackout closes.
   const rules = new Map(
     properties.data.flatMap(({ bookingRules: rules, roomTypes }) =>
