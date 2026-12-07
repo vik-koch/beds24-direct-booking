@@ -187,6 +187,10 @@ be paying, and only an unpaid one whose session has expired is cancelled.
   owned by root. A change, such as a new Traefik version, is made in these files, followed by
   `docker compose up -d` in the directory. The certificates are in the volume `proxy_acme` and are
   renewed by the proxy.
+- **Security headers:** the site's `compose.yml` has the proxy send HSTS, `nosniff`, the referrer
+  and permissions policies and `X-Robots-Tag`. The Content Security Policy comes from the site
+  itself, with a nonce per page ([ADR 24](adr/0024-the-content-security-policy.md)): a policy added
+  in the proxy would replace it.
 - **When the browser warns about the certificate,** the proxy serves its own stand-in because it got
   none. `docker compose logs` in `/srv/proxy` says why; the usual causes are a host name that does
   not point at the machine yet, a closed port 80 and an address Let's Encrypt refuses.
