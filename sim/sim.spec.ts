@@ -454,7 +454,7 @@ describe('bookings', () => {
     await post([{ id: created.id, status: 'cancelled' }]);
   });
 
-  it("calls the property's webhook with its header when a booking is made or changed", async () => {
+  it("calls the property's webhook for a booking made or changed by hand, not through the API", async () => {
     const calls: { method?: string; url?: string; secret: unknown }[] = [];
     const receiver = createServer((request, response) => {
       const { method, url } = request;
@@ -462,24 +462,25 @@ describe('bookings', () => {
       response.end();
     }).listen(0);
     const url = `http://localhost:${(receiver.address() as AddressInfo).port}/hook`;
-    const notifying = sim('https://demo.example', { url, header: 'X-Webhook-Secret: a:b' }).listen(
-      0,
-    );
+    const notifying = sim('https://demo.example', { url, header: 'X-Webhook-Secret: a:b' });
+    notifying.listen(0);
     const there = (path: string) =>
-      `http://localhost:${(notifying.address() as AddressInfo).port}/v2/${path}`;
+      `http://localhost:${(notifying.address() as AddressInfo).port}/${path}`;
     const { token } = await (
-      await fetch(there('authentication/token'), { headers: { refreshToken: 'simulator' } })
+      await fetch(there('v2/authentication/token'), { headers: { refreshToken: 'simulator' } })
     ).json();
-    const send = async (items: object[]) =>
+    const send = async (path: string, items: object[]) =>
       (
-        await fetch(there('bookings'), {
+        await fetch(there(path), {
           method: 'POST',
           headers: { token, 'Content-Type': 'application/json' },
           body: JSON.stringify(items),
         })
       ).json();
-    const [{ new: created }] = await send([await freeWeek()]);
-    await send([
+    const [{ new: api }] = await send('v2/bookings', [await freeWeek()]);
+    await send('v2/bookings', [{ id: api.id, status: 'cancelled' }]);
+    const [{ new: created }] = await send('control-panel/bookings', [await freeWeek()]);
+    await send('control-panel/bookings', [
       { id: created.id, status: 'cancelled' },
       { id: 1, status: 'cancelled' },
     ]);

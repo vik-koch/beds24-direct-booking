@@ -129,7 +129,8 @@ booking step was tried on had a plan that books.
     Booking Webhook (seen): Webhook Version "1", which sends no booking data but its ID, URL
     `https://<domain>/beds24/booking`, and Custom Header `X-Webhook-Secret: <secret>`, the secret
     `BEDS24_WEBHOOK_SECRET` holds ([deploying a site](deploying-a-site.md)). Beds24 calls it for a
-    booking made or cancelled by hand (tried), not for one made through the API (seen in version 2).
+    booking made or cancelled by hand or on its booking page (tried), not for a change made through
+    the API, and does not retry a call that failed (tried).
 
 ## Stripe
 

@@ -549,8 +549,13 @@ const token = async (request: APIRequestContext, at = sim) => {
 };
 const weekAfter = (arrival: string) =>
   new Date(Date.parse(arrival) + 7 * 864e5).toISOString().slice(0, 10);
-const beds24 = async (request: APIRequestContext, bookings: object[], at = sim) => {
-  const posted = await request.post(`${at}/v2/bookings`, {
+const beds24 = async (
+  request: APIRequestContext,
+  bookings: object[],
+  at = sim,
+  path = 'v2/bookings',
+) => {
+  const posted = await request.post(`${at}/${path}`, {
     headers: await token(request, at),
     data: bookings,
   });
@@ -579,11 +584,12 @@ test(
     expect((await request.post(hook, wrong)).status()).toBe(401);
     const arrival = await weekOf(page, path, 'free');
     const stay = { roomId: 9001011, arrival, departure: weekAfter(arrival) };
-    const booking = (await beds24(request, [stay], at))!;
+    const byHand = (bookings: object[]) => beds24(request, bookings, at, 'control-panel/bookings');
+    const booking = (await byHand([stay]))!;
     const shown = (kind: 'free' | 'full') => async () =>
       (await weeksOf(page, path, kind)).includes(arrival);
     await expect.poll(shown('full'), { timeout: 10_000 }).toBe(true);
-    await beds24(request, [{ id: booking, status: 'cancelled' }], at);
+    await byHand([{ id: booking, status: 'cancelled' }]);
     await expect.poll(shown('free'), { timeout: 10_000 }).toBe(true);
   },
 );

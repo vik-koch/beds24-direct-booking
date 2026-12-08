@@ -52,14 +52,17 @@ Beside the calls:
   field whose lines are sent as `header-name: header-value`, and Additional Data. The site renews
   its cache when it arrives (ADR 25). Seen on the wire (2026-12-08), with the user agent
   `Booking Notifier` and the custom header in both versions:
-  - **Version 1:** `GET <url>?bookid=<id>&status=new` for a booking made in the control panel, and
-    `status=modify` for its cancellation. No body.
+  - **Version 1:** `GET <url>?bookid=<id>&status=new` for a booking made in the control panel or on
+    Beds24's booking page, and `status=modify` for its cancellation. No body.
   - **Version 2 without personal data:** `POST` with about 2 kB of JSON: `timeStamp`, the whole
     `booking` (status, stay, guests, price, the guest's country, comments and notes), `infoItems`
     (the Stripe payment's ID among them), `invoiceItems`, `messages` and `retries`. Two
     cancellations made together arrived together, about 9 seconds later.
-  - **A new booking and its payment's update made through the API** sent nothing in version 2.
-  - **Not seen yet:** a channel booking, and whether a failed delivery is retried.
+  - **Changes made through the API send nothing,** in either version: a new booking, and its
+    payment's update in version 2.
+  - **A failed delivery is not retried:** answered with 500, a new booking's call did not come
+    again, and its cancellation, made while the address still answered 500, sent nothing either.
+  - **Not seen yet:** a channel booking, and whether calls resume by themselves after a failure.
 
 Seen and not used:
 

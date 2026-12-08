@@ -117,7 +117,10 @@ export const sim = (
     }
     const expires = tokens.get(String(request.headers['token']));
     if (!expires || expires <= Date.now()) return fail(401, 'Token not valid');
-    if (url.pathname === '/v2/bookings' && request.method === 'POST') {
+    // The simulator's stand-in for the control panel and Beds24's booking page. Only a change made
+    // there calls the webhook: Beds24 sends none for the API's own (seen).
+    const byHand = url.pathname === '/control-panel/bookings';
+    if ((byHand || url.pathname === '/v2/bookings') && request.method === 'POST') {
       const text = await body(request).catch(() => null);
       if (text === null) return fail(413, 'The body is too large');
       const items = await Promise.resolve(text)
@@ -125,7 +128,7 @@ export const sim = (
         .catch(() => null);
       if (!Array.isArray(items)) return fail(400, 'A list of bookings is required');
       const results = book.post(items);
-      for (const result of results) {
+      for (const result of byHand ? results : []) {
         if (result.new) void notify(result.new.id, 'new');
         if (result.modified) void notify(result.modified.id, 'modify');
       }

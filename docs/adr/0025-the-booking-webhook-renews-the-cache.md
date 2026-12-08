@@ -36,7 +36,7 @@ the guest chooses a week that looks free and only learns at the booking step tha
 |---|---|---|---|
 | A shorter fresh window, such as 1 minute | No route, no setting at Beds24. | Still traffic-bound: a quiet site serves an old answer to its first visitor. Five times the credits at most. | Rejected. |
 | An answer older than about 5 minutes makes the page wait for Beds24 | Bounds the age without a timer and costs nothing while nobody visits. | That visitor waits for Beds24; a booking still shows only minutes later. | Rejected for the timer, which makes nobody wait. |
-| The booking webhook alone | Seconds instead of minutes. | Beds24's retries are unknown, and a week closed by hand is no booking. | Taken with the timer. |
+| The booking webhook alone | Seconds instead of minutes. | Beds24 does not retry a failed delivery, calls it for no change made through the API, and a week closed by hand is no booking. | Taken with the timer. |
 | Beds24's inventory webhook beside the booking webhook | Would report closed weeks and prices too. | A second setting for changes the host makes and can wait 5 minutes for. | Rejected. |
 
 ## What this rests on
@@ -49,9 +49,12 @@ the guest chooses a week that looks free and only learns at the booking step tha
   cancelled, within seconds; a call without the secret answers 401.
 - **Seen on the wire** (2026-12-08, `docs/beds24-findings.md`): both versions send the custom
   header; version 1 a `GET` for a booking made and cancelled in the control panel, version 2 a
-  `POST` with the booking for a cancellation. A booking and its payment made through the API sent
-  nothing in version 2, so the site's own renewal after its holds stays.
-- **Not checked yet:** a channel booking, and whether Beds24 retries a failed delivery.
+  `POST` with the booking for a cancellation. Bookings on Beds24's booking page call it too. Changes
+  made through the API call it in neither version, so the site's own renewal after its holds stays,
+  and holds through another site on the same account wait for the timer.
+- **A failed delivery is not retried** (seen), and the next change after it sent nothing either: the
+  timer is what catches up after a deploy or an outage.
+- **Not checked yet:** a channel booking, and whether calls resume by themselves after a failure.
 
 ## Consequences
 
