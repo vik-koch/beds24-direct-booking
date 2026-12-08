@@ -69,7 +69,7 @@ function vacationRental(
 ) {
   const codes = listing.features.flat();
   const has = (code: string) => codes.includes(code);
-  const { street, city, postcode, country } = listing.address;
+  const { street, city, region, postcode, country } = listing.address;
   const beds = Object.entries(listing.beds).map(([kind, count]) => ({
     '@type': 'BedDetails',
     numberOfBeds: count,
@@ -90,12 +90,13 @@ function vacationRental(
     ...(about.description && { description: about.description }),
     latitude: apartment.lat,
     longitude: apartment.lon,
-    ...((street || city || postcode || country) && {
+    ...((street || city || region || postcode || country) && {
       address: {
         '@type': 'PostalAddress',
         ...(street && { streetAddress: street }),
         ...(postcode && { postalCode: postcode }),
         ...(city && { addressLocality: city }),
+        ...(region && { addressRegion: region }),
         ...(country && { addressCountry: country }),
       },
     }),

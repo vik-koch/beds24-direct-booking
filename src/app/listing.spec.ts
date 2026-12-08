@@ -22,7 +22,7 @@ describe('listing', () => {
     size: 34,
     bathrooms: 0,
     beds: {},
-    address: { street: '', city: '', postcode: '', country: '' },
+    address: { street: '', city: '', region: '', postcode: '', country: '' },
     permit: '',
     checkIn: { from: null, until: null },
     checkOut: null,

@@ -19,7 +19,13 @@ describe('structuredData', () => {
     bedrooms: 2,
     bathrooms: 1,
     beds: { DOUBLE: 1, SINGLE: 2 },
-    address: { street: 'Musterweg 7', city: 'Saalbach', postcode: '5753', country: 'AT' },
+    address: {
+      street: 'Musterweg 7',
+      city: 'Saalbach',
+      region: 'Salzburg',
+      postcode: '5753',
+      country: 'AT',
+    },
     permit: '',
     checkIn: { from: '16:00', until: '20:00' },
     checkOut: '10:00',
@@ -58,7 +64,13 @@ describe('structuredData', () => {
       identifier: 'ahorn',
       latitude: ahorn.lat,
       longitude: ahorn.lon,
-      address: { streetAddress: 'Musterweg 7', postalCode: '5753', addressCountry: 'AT' },
+      address: {
+        streetAddress: 'Musterweg 7',
+        postalCode: '5753',
+        addressLocality: 'Saalbach',
+        addressRegion: 'Salzburg',
+        addressCountry: 'AT',
+      },
       checkinTime: '16:00:00',
       checkoutTime: '10:00:00',
       knowsLanguage: site.languages.map(({ tag }) => tag),
@@ -87,13 +99,13 @@ describe('structuredData', () => {
   });
 
   it('gives the parts of an address Beds24 has', () => {
-    const address = { street: '', city: 'Saalbach', postcode: '', country: 'AT' };
+    const address = { street: '', city: 'Saalbach', region: '', postcode: '', country: 'AT' };
     expect(data(ahorn, { ...listing, address })['address']).toEqual({
       '@type': 'PostalAddress',
       addressLocality: 'Saalbach',
       addressCountry: 'AT',
     });
-    const none = { street: '', city: '', postcode: '', country: '' };
+    const none = { street: '', city: '', region: '', postcode: '', country: '' };
     expect(data(ahorn, { ...listing, address: none })).not.toHaveProperty('address');
   });
 
