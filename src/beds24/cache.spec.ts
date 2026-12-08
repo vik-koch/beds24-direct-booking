@@ -38,6 +38,36 @@ describe('cached', () => {
     expect(await get()).toBe(4);
   });
 
+  it('lets reads wait for a renewal, and serves the last answer if it fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const calls: { resolve: (value: number) => void; reject: (error: Error) => void }[] = [];
+    const get = cached(
+      () => new Promise<number>((resolve, reject) => calls.push({ resolve, reject })),
+      100,
+      1000,
+      50,
+      now,
+    );
+    // The call the cache makes as the `n`th.
+    const call = async (n: number) => (await vi.waitFor(() => calls[n - 1] ?? Promise.reject()))!;
+    const first = get();
+    (await call(1)).resolve(1);
+    expect(await first).toBe(1);
+    const renewed = get.renew();
+    const read = get();
+    (await call(2)).resolve(2);
+    expect(await read).toBe(2);
+    expect(await renewed).toBe(2);
+    const failing = get.renew();
+    const after = get();
+    (await call(3)).reject(new Error('down'));
+    await expect(failing).rejects.toThrow('down');
+    expect(await after).toBe(2);
+    // A refresh does not hold reads.
+    void get.refresh().catch(() => undefined);
+    expect(await get()).toBe(2);
+  });
+
   it('keeps the last good answer while Beds24 fails, until it is too old', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let fail = false;

@@ -1,6 +1,7 @@
 # ADR 6: How Beds24 data reaches a page
 
-Status: accepted, 2026-11-13. Group: stack.
+Status: accepted, 2026-11-13. Group: stack. Decision 6's cache is renewed by a webhook and a timer
+since [ADR 25](0025-the-booking-webhook-renews-the-cache.md).
 
 ## Context
 

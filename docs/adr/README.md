@@ -27,7 +27,7 @@ The technology the site is built with and runs on.
 |---|---|---|
 | [4](0004-the-stack.md) | The stack: Angular with server rendering, keyed text files, spartan/ui and Tailwind | Accepted |
 | [5](0005-the-simulator.md) | The simulator: TypeScript run by Node, a computed calendar, the business as one JSON file | Accepted |
-| [6](0006-beds24-data-in-a-page.md) | Beds24 data reaches a page through a resolver whose source exists on the server only | Accepted |
+| [6](0006-beds24-data-in-a-page.md) | Beds24 data reaches a page through a resolver whose source exists on the server only | Accepted; its cache renewed by 25 |
 | [7](0007-hosting-and-delivery.md) | Hosting and delivery: CI builds the images and pushes the demo over SSH; a tag names a release | Accepted |
 | [8](0008-the-season-in-the-page.md) | The season in the page: both seasons in the HTML, an inline script picks one before the first paint, local storage remembers a choice | Accepted |
 | [10](0010-pictures-converted-at-build-time.md) | Apartment pictures are converted to WebP in several widths at build time, with sharp | Accepted |
@@ -38,6 +38,7 @@ The technology the site is built with and runs on.
 | [20](0020-the-booking-form-in-signal-forms.md) | The booking form: Angular's Signal Forms with spartan/ui's fields, native controls where the browser fills them in, each answer checked by a plain function the server shares; zod/mini tried and measured | Accepted |
 | [23](0023-the-site-name-measured-at-build-time.md) | The site's name is measured in the theme's font at build time with fontkit, and its limit is its width | Accepted |
 | [24](0024-the-content-security-policy.md) | The Content Security Policy, sent by the Node server: the build's inline scripts run by their hashes, a request's by its nonce; styles stay inline | Accepted |
+| [25](0025-the-booking-webhook-renews-the-cache.md) | Beds24's booking webhook renews the cache, with a secret in a header; a timer renews it every 5 minutes whatever the traffic | Accepted |
 
 ## Process
 

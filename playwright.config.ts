@@ -75,6 +75,23 @@ export default defineConfig({
       env: { ...app('simulator', 4303), PORT: '4007' },
       ...reuse,
     },
+    // A Beds24 that reports its bookings to a site's webhook, and that site.
+    {
+      command: 'npm run sim',
+      url: 'http://localhost:4304/v2/properties',
+      env: {
+        PORT: '4304',
+        SIM_WEBHOOK_URL: 'http://localhost:4008/beds24/booking',
+        SIM_WEBHOOK_HEADER: 'X-Webhook-Secret: webhook-secret',
+      },
+      ...reuse,
+    },
+    {
+      command: 'npm run serve',
+      url: 'http://localhost:4008/pictures/icon-winter.svg',
+      env: { ...app('simulator', 4304), PORT: '4008', BEDS24_WEBHOOK_SECRET: 'webhook-secret' },
+      ...reuse,
+    },
     // A site whose Stripe cannot be reached.
     {
       command: 'npm run serve',

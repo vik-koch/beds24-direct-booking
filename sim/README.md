@@ -16,9 +16,12 @@ site's own address, under which only `/simulated-checkout/` is routed to the sim
 account whose owner has not opened the coming season yet; the e2e tests run a second simulator with
 it. `SIM_OFFERS_FAIL=true` answers every `offers` call with 500, as a Beds24 failing while a booking
 is made, after the listings were loaded; a third simulator in the e2e tests runs with it.
-`SIM_TAKEN_FROM` (days such as `2026-12-04,2027-04-01`) takes the first eight weeks priced every
-night from each day in every room, as when a season's first weeks are all booked; a fourth simulator
-in the e2e tests runs with it.
+`SIM_WEBHOOK_URL` is a property's booking webhook in version 1: after each booking made or changed
+by hand (`POST /control-panel/bookings`), the simulator asks it with `GET ?bookid=…&status=new` or
+`status=modify` and the header in `SIM_WEBHOOK_HEADER` (`name: value`). A fifth simulator in the e2e
+tests calls a site's webhook. `SIM_TAKEN_FROM` (days such as `2026-12-04,2027-04-01`) takes the
+first eight weeks priced every night from each day in every room, as when a season's first weeks are
+all booked; a fourth simulator in the e2e tests runs with it.
 
 Node runs the TypeScript files directly, so there is no build step and no dependency. The business
 is described in [`data.json`](data.json); the decisions behind the simulator are in
@@ -35,6 +38,7 @@ is described in [`data.json`](data.json); the decisions behind the simulator are
 | `GET /v2/inventory/rooms/offers` | Per room, for `arrival` and `departure`, one offer when the stay is a Saturday-to-Saturday week, every night free and priced, beyond the lead time, outside Haus Farn's own week and within the room's guest limits (`numAdults`, `numChildren`); otherwise the room without `offers`. The price is the sum of the nights times the booking page multiplier, whatever the mix of guests. `roomId` and `propertyId` filter. |
 | `GET /v2/bookings` | The bookings made through the API whose `id` is given, with `invoiceItems` and `infoItems` when their `include*` parameter is `true`. Each also says how often Beds24 would have sent the guest a confirmation (`notified`), which Beds24 does not. |
 | `POST /v2/bookings` | Per item, a new booking or a change to one by its `id`: status, price, invoice and info items, `notifyGuest` counted. A `new` or `confirmed` booking holds its nights; with `checkAvailability` a night already taken refuses it. |
+| `POST /control-panel/bookings` | The same, as the host books in the control panel or a guest on Beds24's booking page: with `SIM_WEBHOOK_URL` set, each new or changed booking calls the webhook. Not part of Beds24's API, and Beds24 calls no webhook for the API's own changes. |
 | `POST /v1/checkout/sessions` | A Stripe Checkout Session from a form-encoded body: `mode`, `success_url` and `line_items` with `price_data` are required; `amount_total` is their sum. It is open for 24 hours or until `expires_at`, and its `url` is the simulated checkout page. |
 | `GET /v1/checkout/sessions/{id}` | The session, `expired` once its expiry time has passed. |
 | `POST /v1/checkout/sessions/{id}` | Merges `metadata` into the session's; an empty value removes its key. |

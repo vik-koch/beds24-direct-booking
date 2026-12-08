@@ -45,6 +45,26 @@ account's data. Amounts here are example figures.
 | `GET /inventory/rooms/offers` | The price for one concrete stay (`arrival`, `departure`, `numAdults`), all rooms in one call. An unbookable stay returns the room without an `offers` array, not an error. | The authority on price and bookability. One call per stay: the booking step checks the chosen stay with it, and tests compare the grid with it. |
 | `GET /inventory/rooms/availability` | Per room, a map of date to `true` or `false`. | Not needed: `calendar` carries `numAvail`. |
 
+Beside the calls:
+
+- **Booking webhook:** a property setting (Properties, Access, Booking Webhook; seen 2026-12-08)
+  with a version ("1", "2 - no personal data", "2 - with personal data"), a URL, a Custom Header
+  field whose lines are sent as `header-name: header-value`, and Additional Data. The site renews
+  its cache when it arrives (ADR 25). Seen on the wire (2026-12-08), with the user agent
+  `Booking Notifier` and the custom header in both versions:
+  - **Version 1:** `GET <url>?bookid=<id>&status=new` for a booking made in the control panel or on
+    Beds24's booking page, and `status=modify` for its cancellation. No body.
+  - **Version 2 without personal data:** `POST` with about 2 kB of JSON: `timeStamp`, the whole
+    `booking` (status, stay, guests, price, rate description, referrer, the guest's country,
+    comments and notes), `infoItems` (the Stripe payment's ID among them), `invoiceItems`,
+    `messages` and `retries`. Two cancellations made together arrived together, about 9 seconds
+    later.
+  - **Changes made through the API send nothing,** in either version: a new booking, and its
+    payment's update in version 2.
+  - **A failed call** (answered with 500): version 1 does not repeat it. Version 2 did, about 3
+    minutes later, with `retries` at 1. The next change is sent either way.
+  - **Not seen yet:** a channel booking.
+
 Seen and not used:
 
 - **`GET /inventory/fixedPrices`:** exists, empty when prices are daily.
@@ -55,7 +75,6 @@ Seen and not used:
 - **`POST /channels/stripe`** (`createStripeSession`, Alpha): a payment through Beds24's own Stripe
   gateway. The site creates its sessions with Stripe directly and books with `POST /bookings` (ADR
   18).
-- **Webhook URL:** a property setting. It could drop the cache when a booking arrives.
 
 ## Bookable weeks
 

@@ -1,4 +1,4 @@
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { sim } from './server.ts';
 
@@ -452,6 +452,45 @@ describe('bookings', () => {
     ]);
     expect(await read('id=1')).toEqual([]);
     await post([{ id: created.id, status: 'cancelled' }]);
+  });
+
+  it("calls the property's webhook for a booking made or changed by hand, not through the API", async () => {
+    const calls: { method?: string; url?: string; secret: unknown }[] = [];
+    const receiver = createServer((request, response) => {
+      const { method, url } = request;
+      calls.push({ method, url, secret: request.headers['x-webhook-secret'] });
+      response.end();
+    }).listen(0);
+    const url = `http://localhost:${(receiver.address() as AddressInfo).port}/hook`;
+    const notifying = sim('https://demo.example', { url, header: 'X-Webhook-Secret: a:b' });
+    notifying.listen(0);
+    const there = (path: string) =>
+      `http://localhost:${(notifying.address() as AddressInfo).port}/${path}`;
+    const { token } = await (
+      await fetch(there('v2/authentication/token'), { headers: { refreshToken: 'simulator' } })
+    ).json();
+    const send = async (path: string, items: object[]) =>
+      (
+        await fetch(there(path), {
+          method: 'POST',
+          headers: { token, 'Content-Type': 'application/json' },
+          body: JSON.stringify(items),
+        })
+      ).json();
+    const [{ new: api }] = await send('v2/bookings', [await freeWeek()]);
+    await send('v2/bookings', [{ id: api.id, status: 'cancelled' }]);
+    const [{ new: created }] = await send('control-panel/bookings', [await freeWeek()]);
+    await send('control-panel/bookings', [
+      { id: created.id, status: 'cancelled' },
+      { id: 1, status: 'cancelled' },
+    ]);
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls).toEqual([
+      { method: 'GET', url: `/hook?bookid=${created.id}&status=new`, secret: 'a:b' },
+      { method: 'GET', url: `/hook?bookid=${created.id}&status=modify`, secret: 'a:b' },
+    ]);
+    receiver.close();
+    notifying.close();
   });
 
   it('answers 400 to a body that is not a list of bookings, and keeps running', async () => {

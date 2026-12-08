@@ -18,10 +18,12 @@ password=$(setting SITE_PASSWORD)
 : "${stack:?STACK_NAME missing in $env}" "${domain:?APP_DOMAIN missing in $env}" "${web:?WEB_IMAGE missing in $env}"
 dir=/srv/$stack
 # Compose would read quotes, spaces or a # in the settings file otherwise. The value is not shown.
-if [[ ! "$password" =~ ^[A-Za-z0-9_-]*$ ]]; then
-  echo "SITE_PASSWORD in $env may hold only letters, digits, - and _" >&2
-  exit 1
-fi
+for name in SITE_PASSWORD BEDS24_WEBHOOK_SECRET; do
+  if [[ ! "$(setting $name)" =~ ^[A-Za-z0-9_-]*$ ]]; then
+    echo "$name in $env may hold only letters, digits, - and _" >&2
+    exit 1
+  fi
+done
 
 # shellcheck disable=SC2086,SC2029
 run() { ssh ${SSH_OPTS:-} "deploy@$host" "$@"; }

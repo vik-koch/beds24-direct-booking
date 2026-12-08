@@ -45,8 +45,19 @@ const body = async (request: IncomingMessage) => {
   return Buffer.concat(chunks).toString('utf8');
 };
 
-// `publicUrl` is where a browser reaches the simulator's checkout page.
-export const sim = (publicUrl = 'http://localhost:4300') => {
+// `publicUrl` is where a browser reaches the simulator's checkout page. `webhook` is a property's
+// booking webhook: the address and the custom header, as `name: value`.
+export const sim = (
+  publicUrl = 'http://localhost:4300',
+  webhook?: { url: string; header: string },
+) => {
+  const [, name = '', value = ''] = /^([^:]+):\s*(.*)$/.exec(webhook?.header ?? '') ?? [];
+  // Version 1: a cancellation is a `modify` too.
+  const notify = (id: number, status: 'new' | 'modify') =>
+    webhook &&
+    fetch(`${webhook.url}?bookid=${id}&status=${status}`, {
+      headers: name ? { [name]: value } : {},
+    }).catch(() => undefined);
   let remaining = 100;
   let resets = 0;
   // Each access token with the time it expires.
@@ -106,14 +117,22 @@ export const sim = (publicUrl = 'http://localhost:4300') => {
     }
     const expires = tokens.get(String(request.headers['token']));
     if (!expires || expires <= Date.now()) return fail(401, 'Token not valid');
-    if (url.pathname === '/v2/bookings' && request.method === 'POST') {
+    // The simulator's stand-in for the control panel and Beds24's booking page. Only a change made
+    // there calls the webhook: Beds24 sends none for the API's own (seen).
+    const byHand = url.pathname === '/control-panel/bookings';
+    if ((byHand || url.pathname === '/v2/bookings') && request.method === 'POST') {
       const text = await body(request).catch(() => null);
       if (text === null) return fail(413, 'The body is too large');
       const items = await Promise.resolve(text)
         .then((json) => JSON.parse(json) as Booking[])
         .catch(() => null);
       if (!Array.isArray(items)) return fail(400, 'A list of bookings is required');
-      return send(201, book.post(items), 1.1);
+      const results = book.post(items);
+      for (const result of byHand ? results : []) {
+        if (result.new) void notify(result.new.id, 'new');
+        if (result.modified) void notify(result.modified.id, 'modify');
+      }
+      return send(201, results, 1.1);
     }
     // The bookings made through the API, by `id`, with their invoice and info items, and how often
     // the guest was notified, which Beds24 does not tell.
@@ -151,7 +170,10 @@ export const sim = (publicUrl = 'http://localhost:4300') => {
 
 if (import.meta.main) {
   const port = Number(process.env['PORT'] ?? 4300);
-  sim(process.env['SIM_PUBLIC_URL'] ?? `http://localhost:${port}`).listen(port, () =>
-    console.log(`Beds24 and Stripe simulator on port ${port}`),
-  );
+  const url = process.env['SIM_WEBHOOK_URL'];
+  const header = process.env['SIM_WEBHOOK_HEADER'] ?? '';
+  sim(
+    process.env['SIM_PUBLIC_URL'] ?? `http://localhost:${port}`,
+    url ? { url, header } : undefined,
+  ).listen(port, () => console.log(`Beds24 and Stripe simulator on port ${port}`));
 }
