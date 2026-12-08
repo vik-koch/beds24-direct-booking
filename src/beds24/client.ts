@@ -33,7 +33,7 @@ export interface Listing {
   // The beds by kind, the code without its BED_: { DOUBLE: 2, SOFA: 1 }.
   beds: Record<string, number>;
   // The property's postal address; a part Beds24 leaves empty is empty.
-  address: { street: string; city: string; postcode: string; country: string };
+  address: { street: string; city: string; region: string; postcode: string; country: string };
   // The property's registration number, empty where none is set.
   permit: string;
   // HH:MM, midnight as 24:00; null where the property sets none.
@@ -85,6 +85,7 @@ interface Properties {
     currency: string;
     address: string;
     city: string;
+    state: string;
     postcode: string;
     country: string;
     checkInStart: string;
@@ -232,6 +233,7 @@ function roomsOf(
       address: {
         street: property.address,
         city: property.city,
+        region: property.state,
         postcode: property.postcode,
         country: property.country,
       },
