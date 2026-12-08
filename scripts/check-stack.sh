@@ -25,7 +25,9 @@ expect() { grep -qiF "$1" <<<"$answer" || { echo "MISSING: $1" >&2; exit 1; }; }
 expect '>Zirbe</a></h3>'
 expect 'strict-transport-security: max-age=31536000'
 expect 'x-content-type-options: nosniff'
-expect "content-security-policy: frame-ancestors 'none'"
+# The site sends its own policy (ADR 24), which the proxy passes on.
+expect "content-security-policy: default-src 'self'; script-src 'self' 'nonce-"
+expect "frame-ancestors 'none'"
 expect 'referrer-policy: same-origin'
 expect 'permissions-policy: camera=(), microphone=(), geolocation=()'
 expect 'x-robots-tag: noindex, nofollow'
@@ -58,6 +60,7 @@ checkout=$(compose exec -T sim node -e "
     .then((response) => response.json()).then(({ url }) => console.log(url));")
 answer=$(curl -ksi "$checkout")
 expect 'Simulated payment'
+expect "content-security-policy: frame-ancestors 'none'"
 expect 'x-robots-tag: noindex, nofollow'
 [ "$(curl -ks -o /dev/null -w "%{http_code}" "$url/v1/checkout/sessions")" = 404 ] || { echo "PUBLIC: the simulator's API" >&2; exit 1; }
 echo "OK: the stack serves the apartments with its headers, text compressed, and the checkout page"
