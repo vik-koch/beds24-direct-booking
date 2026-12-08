@@ -125,8 +125,10 @@ booking step was tried on had a plan that books.
     does (tried).
 
 12. **The booking webhook** (optional, ADR 25). Without it a booking made elsewhere shows on the
-    site within 5 minutes; with it, within seconds. On each property, under Properties, Access,
-    Booking Webhook (seen): Webhook Version "1", which sends no booking data but its ID, URL
+    site within 5 minutes. With it, a booking made in the control panel or on Beds24's booking page
+    shows on the next page view after Beds24's call, which came within seconds (tried). On each
+    property, under Properties, Access, Booking Webhook (seen): Webhook Version "1", which sends
+    only the booking's ID and status in the address (`?bookid=<id>&status=new` or `modify`), URL
     `https://<domain>/beds24/booking`, and Custom Header `X-Webhook-Secret: <secret>`, the secret
     `BEDS24_WEBHOOK_SECRET` holds ([deploying a site](deploying-a-site.md)). Beds24 calls it for a
     booking made or cancelled by hand or on its booking page (tried), not for a change made through
