@@ -16,11 +16,13 @@ test('the pages, their maps and the booking step run without a policy violation'
   page.on('console', (message) => {
     if (message.text().startsWith('policy: ')) violations.push(message.text());
   });
+  // CI's headless Firefox has no WebGL and draws no map: there the pages run without one.
+  const webgl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   for (const path of ['/en', '/de/wohnungen/zirbe', '/en/faq', '/en/picture-credits']) {
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-started', '');
     await page.locator('footer').scrollIntoViewIfNeeded();
-    if (path !== '/en/faq' && path !== '/en/picture-credits')
+    if (webgl && path !== '/en/faq' && path !== '/en/picture-credits')
       await expect(page.locator('.location-map[data-drawn]')).toHaveCount(1, { timeout: 20000 });
   }
   await stepOf(page, '/en/apartments/laerche');
