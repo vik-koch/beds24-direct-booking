@@ -130,7 +130,8 @@ booking step was tried on had a plan that books.
     `https://<domain>/beds24/booking`, and Custom Header `X-Webhook-Secret: <secret>`, the secret
     `BEDS24_WEBHOOK_SECRET` holds ([deploying a site](deploying-a-site.md)). Beds24 calls it for a
     booking made or cancelled by hand or on its booking page (tried), not for a change made through
-    the API, and does not retry a call that failed (tried).
+    the API. Version 1 does not repeat a call that failed; the site renews every 5 minutes anyway
+    (tried).
 
 ## Stripe
 

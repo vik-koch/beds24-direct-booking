@@ -19,8 +19,9 @@ the guest chooses a week that looks free and only learns at the booking step tha
 1. **Beds24's booking webhook calls `/beds24/booking`,** which renews the cache and answers 204
    without waiting for Beds24. It is set on each property (Properties, Access, Booking Webhook) in
    version 1, a `GET` that names only the booking's ID and status. Version 2, a `POST` with the
-   booking in its body, is taken too and its body never read; even "no personal data" carries the
-   guest's country, comments, notes and the payment's ID.
+   booking in its body, is taken too and its body never read. Version 2 retries a failed call, but
+   even "no personal data" carries the guest's country, comments, notes and the payment's ID, and
+   its retry, about 3 minutes later, comes little before the timer's refresh.
 2. **The webhook carries a secret in the header `X-Webhook-Secret`,** which Beds24's Custom Header
    field sends and `BEDS24_WEBHOOK_SECRET` holds. A call without it answers 401. Without the setting
    the route does not exist. It comes before the site's password, as Beds24 sends only its own
@@ -36,7 +37,8 @@ the guest chooses a week that looks free and only learns at the booking step tha
 |---|---|---|---|
 | A shorter fresh window, such as 1 minute | No route, no setting at Beds24. | Still traffic-bound: a quiet site serves an old answer to its first visitor. Five times the credits at most. | Rejected. |
 | An answer older than about 5 minutes makes the page wait for Beds24 | Bounds the age without a timer and costs nothing while nobody visits. | That visitor waits for Beds24; a booking still shows only minutes later. | Rejected for the timer, which makes nobody wait. |
-| The booking webhook alone | Seconds instead of minutes. | Beds24 does not retry a failed delivery, calls it for no change made through the API, and a week closed by hand is no booking. | Taken with the timer. |
+| The booking webhook alone | Seconds instead of minutes. | Version 1 does not retry a failed call, Beds24 calls it for no change made through the API, and a week closed by hand is no booking. | Taken with the timer. |
+| Version 2 of the webhook | Retries a failed call. | Sends the booking with the guest's country, comments, notes and the payment's ID, though the site reads none of it; its retry came about 3 minutes later, little before the timer's. | Accepted by the route, not set up. |
 | Beds24's inventory webhook beside the booking webhook | Would report closed weeks and prices too. | A second setting for changes the host makes and can wait 5 minutes for. | Rejected. |
 
 ## What this rests on
@@ -52,9 +54,10 @@ the guest chooses a week that looks free and only learns at the booking step tha
   `POST` with the booking for a cancellation. Bookings on Beds24's booking page call it too. Changes
   made through the API call it in neither version, so the site's own renewal after its holds stays,
   and holds through another site on the same account wait for the timer.
-- **A failed delivery is not retried** (seen), and the next change after it sent nothing either: the
-  timer is what catches up after a deploy or an outage.
-- **Not checked yet:** a channel booking, and whether calls resume by themselves after a failure.
+- **A failed call** (seen, answered with 500): version 1 does not repeat it, version 2 did once,
+  about 3 minutes later. Later changes are sent either way. The timer is what catches up after a
+  deploy or an outage.
+- **Not checked yet:** a channel booking.
 
 ## Consequences
 
