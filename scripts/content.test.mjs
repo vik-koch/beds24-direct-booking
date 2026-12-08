@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import sharp from 'sharp';
 import { siteSchema } from '../src/content/schema.ts';
-import { readContent, readPage, waypoints, writeContent } from './content.mjs';
+import { readContent, readPage, waypoints, writeContent, writtenPrecisely } from './content.mjs';
 
 // Every folder a test makes, removed when the file's tests are done.
 const root = mkdtempSync(join(tmpdir(), 'content-test-'));
@@ -44,9 +44,10 @@ function changed(...edits) {
 const cache = 'node_modules/.cache/pictures';
 
 const bothTexts = (change) => changed('texts.de-AT.json', change, 'texts.en-GB.json', change);
+const english = (content) => content.site.languages.find(({ code }) => code === 'en');
 
 test('the demo and the test site are valid', () => {
-  assert.deepEqual(Object.keys(readContent('content/demo').texts), ['de', 'en']);
+  assert.deepEqual(Object.keys(readContent('content/demo').texts), ['en', 'de']);
   assert.deepEqual(Object.keys(readContent('e2e/content').texts), ['it', 'nl']);
 });
 
@@ -78,7 +79,7 @@ test("the booking step's terms line links the terms once", () => {
 
 test("a paid booking's text is one paragraph or a list of them, not an empty list", () => {
   const paragraphs = (text) =>
-    changed('texts.en-GB.json', (texts) => (texts.confirmation.pending.text = text));
+    changed('texts.de-AT.json', (texts) => (texts.confirmation.pending.text = text));
   assert.doesNotThrow(() => readContent(paragraphs(['Thank you.', 'See you soon.'])));
   assert.throws(() => readContent(paragraphs([])), /confirmation\.pending\.text/);
 });
@@ -151,31 +152,31 @@ test('a notice links within the site by a path from its root, elsewhere by https
 });
 
 test('every language has the keys the first one has, and no others', () => {
-  const fewer = changed('texts.en-GB.json', (texts) => delete texts.notice);
+  const fewer = changed('texts.de-AT.json', (texts) => delete texts.notice);
   assert.throws(
     () => readContent(fewer),
-    /texts\.en-GB\.json\n {2}notice: missing, as texts\.de-AT\.json has it$/,
+    /texts\.de-AT\.json\n {2}notice: missing, as texts\.en-GB\.json has it$/,
   );
-  const nested = changed('texts.en-GB.json', (texts) => delete texts.credits.changes.cropped);
+  const nested = changed('texts.de-AT.json', (texts) => delete texts.credits.changes.cropped);
   assert.throws(
     () => readContent(nested),
-    /texts\.en-GB\.json\n {2}credits\.changes\.cropped: missing, as texts\.de-AT\.json has it$/,
+    /texts\.de-AT\.json\n {2}credits\.changes\.cropped: missing, as texts\.en-GB\.json has it$/,
   );
   // The notice is visited last, as only the second language has it, and still reported first.
   const both = changed(
-    'texts.de-AT.json',
-    (texts) => delete texts.notice,
     'texts.en-GB.json',
+    (texts) => delete texts.notice,
+    'texts.de-AT.json',
     (texts) => delete texts.credits.changes.cropped,
   );
-  assert.throws(() => readContent(both), /texts\.en-GB\.json\n {2}notice: not in texts\.de-AT/);
+  assert.throws(() => readContent(both), /texts\.de-AT\.json\n {2}notice: not in texts\.en-GB/);
   const more = changed(
-    'texts.en-GB.json',
-    (texts) => (texts.notice.link = { text: 'More', href: '/en' }),
+    'texts.de-AT.json',
+    (texts) => (texts.notice.link = { text: 'Mehr', href: '/de' }),
   );
   assert.throws(
     () => readContent(more),
-    /texts\.en-GB\.json\n {2}notice\.link: not in texts\.de-AT\.json$/,
+    /texts\.de-AT\.json\n {2}notice\.link: not in texts\.en-GB\.json$/,
   );
 });
 
@@ -588,7 +589,7 @@ test("the home page's sections have an anchor each", () => {
 });
 
 test('two languages with one address prefix are refused', () => {
-  const dir = changed('site.json', (site) => (site.languages[1] = 'de-DE'));
+  const dir = changed('site.json', (site) => (site.languages[1] = 'en-US'));
   assert.throws(() => readContent(dir), /one address prefix/);
 });
 
@@ -601,8 +602,8 @@ test('a language is named in its own language, from its tag', () => {
   const names = (dir) =>
     readContent(dir).site.languages.map(({ tag, code, name }) => [tag, code, name]);
   assert.deepEqual(names('content/demo'), [
-    ['de-AT', 'de', 'Deutsch'],
     ['en-GB', 'en', 'English'],
+    ['de-AT', 'de', 'Deutsch'],
   ]);
   assert.deepEqual(names('e2e/content')[0], ['it', 'it', 'Italiano']);
 });
@@ -661,7 +662,7 @@ test('the texts name exactly the seasons the site lists', () => {
     delete site.seasons.winter.start;
     delete site.seasons.winter.main;
   });
-  assert.throws(() => readContent(extra), /texts\.de-AT\.json\n {2}seasons\.summer: a season/);
+  assert.throws(() => readContent(extra), /texts\.en-GB\.json\n {2}seasons\.summer: a season/);
 });
 
 test('each hero has its alternative text in every language the site lists', () => {
@@ -764,7 +765,7 @@ test('an area is named in every language, and every language labels each code', 
   const unlabelled = bothTexts((texts) => delete texts.amenities.codes.WIFI);
   assert.throws(
     () => readContent(unlabelled),
-    /texts\.de-AT\.json\n {2}amenities\.codes\.WIFI: missing/,
+    /texts\.en-GB\.json\n {2}amenities\.codes\.WIFI: missing/,
   );
   const named = changed('site.json', (site) => (site.amenities[2].area = 'general'));
   assert.throws(() => readContent(named), /site\.json\n {2}amenities\.2/);
@@ -786,7 +787,7 @@ test('a room names a Lucide icon once, and every language names exactly the list
   const extra = bothTexts((texts) => (texts.amenities.rooms.KITCHEN = 'Küche'));
   assert.throws(
     () => readContent(extra),
-    /texts\.de-AT\.json\n {2}amenities\.rooms\.KITCHEN: a room site\.json does not list/,
+    /texts\.en-GB\.json\n {2}amenities\.rooms\.KITCHEN: a room site\.json does not list/,
   );
 });
 
@@ -837,8 +838,8 @@ test('every page a link of the header, the footer or a fold leads to has a descr
   assert.equal(readContent('content/demo').pages.en['zirbe/guide'].description, undefined);
   for (const key of ['home', 'credits'])
     assert.throws(
-      () => readContent(changed('texts.en-GB.json', (texts) => delete texts[key].description)),
-      new RegExp(`texts\\.en-GB\\.json\n {2}${key}\\.description`),
+      () => readContent(changed('texts.de-AT.json', (texts) => delete texts[key].description)),
+      new RegExp(`texts\\.de-AT\\.json\n {2}${key}\\.description`),
     );
   // The credits without a link in the footer need none.
   const undescribed = (texts) => delete texts.credits.description;
@@ -883,10 +884,10 @@ test('a change the schema does not know is refused', () => {
 });
 
 test('a change without its text in one language is named', () => {
-  const dir = changed('texts.en-GB.json', (texts) => delete texts.credits.changes.scaled);
+  const dir = changed('texts.de-AT.json', (texts) => delete texts.credits.changes.scaled);
   assert.throws(
     () => readContent(dir),
-    /texts\.en-GB\.json\n {2}credits\.changes\.scaled: missing/,
+    /texts\.de-AT\.json\n {2}credits\.changes\.scaled: missing/,
   );
 });
 
@@ -1000,6 +1001,16 @@ test("a place names a Lucide icon, and its drawing goes with the map's code alon
   assert.doesNotMatch(readFileSync(join(out, 'icons.ts'), 'utf8'), /CableCar|Bus|SquareParking/);
 });
 
+test("an apartment's coordinates are precise when the file writes both to five decimals", () => {
+  assert.equal(writtenPrecisely('{ "lat": 47.38850, "lon": -12.62862 }'), true);
+  assert.equal(writtenPrecisely('{ "lat": 47.39, "lon": 12.62862 }'), false);
+  assert.equal(writtenPrecisely('{ "lat": 47.38857, "lon": 12.6286 }'), false);
+  assert.equal(writtenPrecisely('{ "name": "Zirbe" }'), false);
+  // The content build keeps the answer for each apartment.
+  const { apartments } = readContent('content/demo').site;
+  assert.equal(apartments.find(({ slug }) => slug === 'ahorn').precise, true);
+});
+
 test('a place is named in every language, with texts for listed seasons only', () => {
   const cases = [
     [(site) => delete site.map.places[1].name['en-GB'], /map\.places\.1\.name\.en-GB: missing/],
@@ -1016,7 +1027,7 @@ test('a place is named in every language, with texts for listed seasons only', (
     assert.throws(() => readContent(changed('site.json', change)), error);
   // The texts files named the places before 0.6.0.
   const old = bothTexts((texts) => (texts.map.places = { schattberg: { name: 'Schattberg' } }));
-  assert.throws(() => readContent(old), /texts\.de-AT\.json\n {2}map: Unrecognized key: "places"/);
+  assert.throws(() => readContent(old), /texts\.en-GB\.json\n {2}map: Unrecognized key: "places"/);
   const withoutWinter = (texts) => delete texts.seasons.winter;
   const single = changed(
     'site.json',
@@ -1448,7 +1459,7 @@ test("a page's file opens with its path and description, in the YAML that pretti
 test("a link says its page's title, or its own text in a language that gives one", () => {
   const { site } = readContent('content/demo');
   assert.deepEqual(site.header, ['about', 'faq']);
-  const [de, en] = site.languages;
+  const [de, en] = ['de', 'en'].map((code) => site.languages.find((one) => one.code === code));
   assert.deepEqual([de.links.about, de.links.faq, de.links.terms], ['Über uns', 'FAQ', 'AGB']);
   assert.deepEqual(
     [en.links.faq, en.links.terms, en.links.credits],
@@ -1535,7 +1546,7 @@ test("an apartment's page has an address of its own below the apartment's", () =
   );
   // A site page's address lies one level higher.
   const site = readContent(pathed(guide, 'faq'));
-  assert.equal(site.site.languages[1].paths['zirbe/guide'], 'faq');
+  assert.equal(english(site).paths['zirbe/guide'], 'faq');
 });
 
 test('the header and the footer link only to pages, and a page key is not one of the fixed pages', () => {
@@ -1574,7 +1585,7 @@ test('an apartment may have any slug, also one an object has, such as constructo
   rmSync(join(dir, 'apartments', 'zirbe.json'));
   cpSync(join(dir, 'pages', 'zirbe'), join(dir, 'pages', 'constructor'), { recursive: true });
   rmSync(join(dir, 'pages', 'zirbe'), { recursive: true });
-  assert.equal(readContent(dir).site.languages[1].paths['constructor/guide'], 'guide');
+  assert.equal(english(readContent(dir)).paths['constructor/guide'], 'guide');
 });
 
 test('two pages may not share an address', () => {
@@ -1800,7 +1811,7 @@ test("a page's picture exists, and a credit is for a picture a page shows", () =
   );
   assert.throws(
     () => readContent(unnamed),
-    /texts\.de-AT\.json\n {2}credits\.changes\.cropped: missing/,
+    /texts\.en-GB\.json\n {2}credits\.changes\.cropped: missing/,
   );
 });
 

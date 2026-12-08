@@ -58,8 +58,8 @@ test(
       (
         await request.get(path, { headers: { 'Accept-Language': accept }, maxRedirects: 0 })
       ).headers()['location'];
-    expect(await to('en-GB,en;q=0.9,de;q=0.5')).toBe('/en');
-    expect(await to('fr-FR,fr;q=0.9')).toBe('/de');
+    expect(await to('de-AT,de;q=0.9,en;q=0.5')).toBe('/de');
+    expect(await to('fr-FR,fr;q=0.9')).toBe('/en');
     expect(await to('en', '/?adults=3&child=4&child=')).toBe('/en?adults=3&child=4&child=');
   },
 );
@@ -116,8 +116,8 @@ test(
   { tag: '@any-engine' },
   async ({ browser }) => {
     for (const [locale, title, home, href] of [
-      ['en-GB', 'Page not found', 'To the home page', '/en'],
-      ['fr-FR', 'Seite nicht gefunden', 'Zur Startseite', '/de'],
+      ['de-AT', 'Seite nicht gefunden', 'Zur Startseite', '/de'],
+      ['fr-FR', 'Page not found', 'To the home page', '/en'],
     ]) {
       const context = await browser.newContext({ locale });
       const page = await context.newPage();

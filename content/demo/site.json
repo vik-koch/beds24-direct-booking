@@ -1,7 +1,7 @@
 {
   "name": "Firn & Farn",
   "url": "https://beds24.vikkoch.com",
-  "languages": ["de-AT", "en-GB"],
+  "languages": ["en-GB", "de-AT"],
   "apartments": ["zirbe", "laerche", "ahorn"],
   "seasons": {
     "winter": {

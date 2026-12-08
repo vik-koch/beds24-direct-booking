@@ -10,15 +10,16 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { filter } from 'rxjs';
-import type { Listing } from '../beds24/client';
 import type { FreeWeeks } from '../beds24/weeks';
 import { fonts } from '../content/generated/fonts';
 import site from '../content/generated/site';
+import { type SeasonName } from '../content/names';
 import type { ContentPage, Language, Site, Texts } from '../content/schema';
 import { Choice } from './choice';
 import { Footer } from './footer';
 import { Header } from './header';
 import { Season, seasonState, starts } from './season';
+import { structuredData, type About } from './structured-data';
 import { address, fallback, indexed, LANGUAGE, TEXTS, type Page } from './texts';
 
 const leaf = (route: ActivatedRouteSnapshot): ActivatedRouteSnapshot =>
@@ -137,10 +138,6 @@ export class Shell {
     const slug = slugOf(route);
     this.home = page === 'home';
     this.notFound = page === 'notFound';
-    const text = heading(this.texts, route);
-    const title = page === 'home' ? `${site.name}: ${text}` : `${text} · ${site.name}`;
-    this.title.setTitle(title);
-
     // The address's season too: with a chosen week it names the week's season, for whoever the
     // link is sent to.
     const params = new URLSearchParams(this.location.path().split('#')[0].split('?')[1] ?? '');
@@ -148,95 +145,33 @@ export class Shell {
     this.alternates = Object.fromEntries(
       site.languages.map((l) => [l.code, address(l, page, slug) + query]),
     );
-    // What search engines and link previews read, of the page's address without its query.
+    const apartment = site.apartments.find((one) => one.slug === slug);
+    // The season a shared link names, by itself or by its week, as the page opens at it.
+    const season = seasonState(starts, query, null, new Date()).season;
+    const about = this.about(route, page, slug, apartment, season);
+    this.title.setTitle(about.title);
+    const listed = indexed(page, slug);
+    this.setMeta(about, listed);
     const head = this.document.head;
     head
       .querySelectorAll(
         'link[rel=alternate], link[rel=canonical], script[type="application/ld+json"]',
       )
       .forEach((element) => element.remove());
-    const listed = indexed(page, slug);
-    const shown = !this.notFound;
-    const url = (language: Language) => site.url + address(language, page, slug);
-    const apartment = site.apartments.find((one) => one.slug === slug);
-    // The season a shared link names, by itself or by its week, as the page opens at it.
-    const season = seasonState(starts, query, null, new Date()).season;
-    const description =
-      page === 'apartment'
-        ? (route.data['weeks'] as FreeWeeks | null)?.apartments.find((one) => one.slug === slug)
-            ?.headline[this.language.code]
-        : page === 'home' || page === 'credits'
-          ? this.texts[page].description
-          : (route.data['content'] as ContentPage | undefined)?.description;
-    // The link preview, then the crops search engines may pick for a result.
-    const absolute = (urls: string[]) => urls.map((one) => site.url + one);
-    const hero = absolute(site.seasons[season]!.hero.previews);
-    const images = apartment ? absolute(apartment.previews[season]!) : hero;
-    const alt = apartment
-      ? apartment.pictures.find((one) => !one.season || one.season === season)?.alt[
-          this.language.code
-        ]
-      : site.seasons[season]!.hero.alt[this.language.code];
-    // Open Graph takes language_TERRITORY: it_IT for it.
-    const { language, region } = new Intl.Locale(this.language.tag).maximize();
-    const locale = `${language}_${region}`;
-    const set = (attribute: string, key: string, content?: string | false) =>
-      content
-        ? this.meta.updateTag({ [attribute]: key, content })
-        : this.meta.removeTag(`${attribute}='${key}'`);
-    set('name', 'robots', !listed && 'noindex');
-    set('name', 'description', description);
-    set('name', 'twitter:card', shown && 'summary_large_image');
-    const graph = {
-      type: 'website',
-      site_name: site.name,
-      title,
-      description,
-      url: url(this.language),
-      locale,
-      image: images[0],
-      'image:width': '1200',
-      'image:height': '630',
-      'image:alt': alt,
-    };
-    for (const [key, content] of Object.entries(graph))
-      set('property', `og:${key}`, shown && content);
-    if (!shown) return;
-    const link = (attributes: Record<string, string>) => {
-      const element = this.document.createElement('link');
-      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-      head.appendChild(element);
-    };
+    if (this.notFound) return;
     for (const language of site.languages)
-      link({ rel: 'alternate', hreflang: language.code, href: url(language) });
+      this.link({ rel: 'alternate', hreflang: language.code, href: url(language, page, slug) });
     if (!listed) return;
-    link({
-      rel: 'alternate',
-      hreflang: 'x-default',
-      href: site.url + fallback(page, slug),
-    });
-    link({ rel: 'canonical', href: url(this.language) });
-    const data = this.home
-      ? {
-          ...business(this.language, hero),
-          description,
-          containsPlace: site.apartments.map((one) => ({
-            '@type': 'Apartment',
-            name: one.name,
-            url: site.url + address(this.language, 'apartment', one.slug),
-          })),
-        }
-      : apartment && page === 'apartment'
-        ? place(
-            this.language,
-            apartment,
-            route.data['listing'],
-            url(this.language),
-            images,
-            hero,
-            description,
-          )
-        : null;
+    this.link({ rel: 'alternate', hreflang: 'x-default', href: site.url + fallback(page, slug) });
+    this.link({ rel: 'canonical', href: about.url });
+    const data = structuredData(
+      page,
+      this.language,
+      about,
+      season,
+      apartment,
+      route.data['listing'],
+    );
     if (!data) return;
     const script = this.document.createElement('script');
     script.type = 'application/ld+json';
@@ -247,55 +182,70 @@ export class Shell {
     );
     head.appendChild(script);
   }
+
+  private about(
+    route: ActivatedRouteSnapshot,
+    page: Page,
+    slug: string | undefined,
+    apartment: Site['apartments'][number] | undefined,
+    season: SeasonName,
+  ): About {
+    const text = heading(this.texts, route);
+    const code = this.language.code;
+    const absolute = (urls: string[]) => urls.map((one) => site.url + one);
+    const hero = absolute(site.seasons[season]!.hero.previews);
+    return {
+      title: page === 'home' ? `${site.name}: ${text}` : `${text} · ${site.name}`,
+      description:
+        page === 'apartment'
+          ? (route.data['weeks'] as FreeWeeks | null)?.apartments.find((one) => one.slug === slug)
+              ?.headline[code]
+          : page === 'home' || page === 'credits'
+            ? this.texts[page].description
+            : (route.data['content'] as ContentPage | undefined)?.description,
+      url: url(this.language, page, slug),
+      images: apartment ? absolute(apartment.previews[season]!) : hero,
+      hero,
+      alt: apartment
+        ? apartment.pictures.find((one) => !one.season || one.season === season)?.alt[code]
+        : site.seasons[season]!.hero.alt[code],
+    };
+  }
+
+  // Search engines index only a listed page; a missing one shows no link preview.
+  private setMeta(about: About, listed: boolean) {
+    const shown = !this.notFound;
+    const set = (attribute: string, key: string, content?: string | false) =>
+      content
+        ? this.meta.updateTag({ [attribute]: key, content })
+        : this.meta.removeTag(`${attribute}='${key}'`);
+    set('name', 'robots', !listed && 'noindex');
+    set('name', 'description', about.description);
+    set('name', 'twitter:card', shown && 'summary_large_image');
+    // Open Graph takes language_TERRITORY: it_IT for it.
+    const { language, region } = new Intl.Locale(this.language.tag).maximize();
+    const graph = {
+      type: 'website',
+      site_name: site.name,
+      title: about.title,
+      description: about.description,
+      url: about.url,
+      locale: `${language}_${region}`,
+      image: about.images[0],
+      'image:width': '1200',
+      'image:height': '630',
+      'image:alt': about.alt,
+    };
+    for (const [key, content] of Object.entries(graph))
+      set('property', `og:${key}`, shown && content);
+  }
+
+  private link(attributes: Record<string, string>) {
+    const element = this.document.createElement('link');
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    this.document.head.appendChild(element);
+  }
 }
 
-// The business as schema.org describes a place that lets rooms, from the contact, with the home
-// page's pictures.
-function business(language: Language, image: string[]) {
-  const { name = site.name, address: postal, phone, email } = site.contact;
-  return {
-    '@type': 'LodgingBusiness',
-    name,
-    url: site.url + address(language, 'home'),
-    image,
-    ...(phone && { telephone: phone }),
-    ...(email && { email }),
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: postal.street,
-      postalCode: postal.postalCode,
-      addressLocality: postal.locality,
-      addressCountry: postal.country,
-    },
-  };
-}
-
-// An apartment with what Beds24 knows of it; without its listing, its name and place alone.
-function place(
-  language: Language,
-  apartment: Site['apartments'][number],
-  listing: Listing | null,
-  url: string,
-  image: string[],
-  hero: string[],
-  description?: string,
-) {
-  return {
-    '@type': 'Apartment',
-    name: apartment.name,
-    url,
-    image,
-    ...(description && { description }),
-    ...(apartment.lat !== undefined && {
-      geo: { '@type': 'GeoCoordinates', latitude: apartment.lat, longitude: apartment.lon },
-    }),
-    ...(listing && {
-      occupancy: { '@type': 'QuantitativeValue', maxValue: listing.maxPeople },
-      numberOfBedrooms: listing.bedrooms,
-      ...(listing.size && {
-        floorSize: { '@type': 'QuantitativeValue', value: listing.size, unitCode: 'MTK' },
-      }),
-    }),
-    containedInPlace: business(language, hero),
-  };
-}
+const url = (language: Language, page: Page, slug?: string) =>
+  site.url + address(language, page, slug);

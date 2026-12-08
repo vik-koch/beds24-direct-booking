@@ -90,13 +90,14 @@ type Fold = ReturnType<typeof fold>;
                     fill(texts.weeks.size.shown, { size: listing.size })
                   }}
                 </li>
-                @if (listing.address) {
+                @let place = line(listing.address);
+                @if (place) {
                   <li>
                     <ng-icon name="lucideMapPin" aria-hidden="true" />
                     @if (mapLink) {
-                      <a [href]="choice.link(mapLink)">{{ listing.address }}</a>
+                      <a [href]="choice.link(mapLink)">{{ place }}</a>
                     } @else {
-                      {{ listing.address }}
+                      {{ place }}
                     }
                   </li>
                 }
@@ -446,6 +447,8 @@ export class Apartment {
   );
   protected readonly choice = inject(Choice);
   protected readonly handover = handover;
+  protected readonly line = ({ street, city }: Listing['address']) =>
+    [street, city].filter(Boolean).join(', ');
   protected readonly mapLink =
     this.texts.map &&
     `${address(this.language, 'apartment', this.apartment.slug)}#${this.texts.map.anchor}`;
