@@ -541,17 +541,17 @@ test("a date and a time show one picker icon, the site's or Firefox's own", asyn
 
 // The simulator, as Beds24 and Stripe: what a test reads of it, and the holds it frees again.
 const sim = 'http://localhost:4300';
-const token = async (request: APIRequestContext) => {
-  const answer = await request.get(`${sim}/v2/authentication/token`, {
+const token = async (request: APIRequestContext, at = sim) => {
+  const answer = await request.get(`${at}/v2/authentication/token`, {
     headers: { refreshToken: 'simulator' },
   });
   return { token: ((await answer.json()) as { token: string }).token };
 };
 const weekAfter = (arrival: string) =>
   new Date(Date.parse(arrival) + 7 * 864e5).toISOString().slice(0, 10);
-const beds24 = async (request: APIRequestContext, bookings: object[]) => {
-  const posted = await request.post(`${sim}/v2/bookings`, {
-    headers: await token(request),
+const beds24 = async (request: APIRequestContext, bookings: object[], at = sim) => {
+  const posted = await request.post(`${at}/v2/bookings`, {
+    headers: await token(request, at),
     data: bookings,
   });
   return ((await posted.json()) as { new?: { id: number } }[])[0].new?.id ?? null;
@@ -565,6 +565,28 @@ const offered = async (request: APIRequestContext, roomId: number, arrival: stri
   });
   return JSON.stringify(await offers.json()).includes('offerId');
 };
+
+test(
+  'a week booked outside the site shows as booked once Beds24 reports it',
+  { tag: '@any-engine' },
+  async ({ page, request }) => {
+    // The site whose Beds24 calls its webhook; its cache would keep the week free for 2 minutes.
+    const [site, at] = ['http://localhost:4008', 'http://localhost:4304'];
+    const path = `${site}/en/apartments/zirbe`;
+    const hook = `${site}/beds24/booking`;
+    expect((await request.post(hook)).status()).toBe(401);
+    const wrong = { headers: { 'X-Webhook-Secret': 'wrong' } };
+    expect((await request.post(hook, wrong)).status()).toBe(401);
+    const arrival = await weekOf(page, path, 'free');
+    const stay = { roomId: 9001011, arrival, departure: weekAfter(arrival) };
+    const booking = (await beds24(request, [stay], at))!;
+    const shown = (kind: 'free' | 'full') => async () =>
+      (await weeksOf(page, path, kind)).includes(arrival);
+    await expect.poll(shown('full'), { timeout: 10_000 }).toBe(true);
+    await beds24(request, [{ id: booking, status: 'cancelled' }], at);
+    await expect.poll(shown('free'), { timeout: 10_000 }).toBe(true);
+  },
+);
 
 // Haus Firn's answers, for Lärche and Zirbe.
 const answers = {

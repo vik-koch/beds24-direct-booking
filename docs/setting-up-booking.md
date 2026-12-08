@@ -124,6 +124,13 @@ booking step was tried on had a plan that books.
     Its e-mail can name the number as `[BOOKINGINFOCODETEXT:BABIES]`, as the guest's confirmation
     does (tried).
 
+12. **The booking webhook** (optional, ADR 25). Without it a booking made elsewhere shows on the
+    site within 5 minutes; with it, within seconds. On each property, under Properties, Access,
+    Booking Webhook (seen): Webhook Version "2 - no personal data", URL
+    `https://<domain>/beds24/booking`, and Custom Header `X-Webhook-Secret: <secret>`, the secret
+    `BEDS24_WEBHOOK_SECRET` holds ([deploying a site](deploying-a-site.md)). Its deliveries are not
+    checked yet.
+
 ## Stripe
 
 1. **The account,** for the business that lets the apartments. Its public business name, support

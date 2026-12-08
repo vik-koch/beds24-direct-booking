@@ -45,8 +45,21 @@ const body = async (request: IncomingMessage) => {
   return Buffer.concat(chunks).toString('utf8');
 };
 
-// `publicUrl` is where a browser reaches the simulator's checkout page.
-export const sim = (publicUrl = 'http://localhost:4300') => {
+// `publicUrl` is where a browser reaches the simulator's checkout page. `webhook` is a property's
+// booking webhook: the address and the custom header, as `name: value`.
+export const sim = (
+  publicUrl = 'http://localhost:4300',
+  webhook?: { url: string; header: string },
+) => {
+  const [, name = '', value = ''] = /^([^:]+):\s*(.*)$/.exec(webhook?.header ?? '') ?? [];
+  // Unverified: the body Beds24 sends. Here it names only the booking.
+  const notify = (id: number) =>
+    webhook &&
+    fetch(webhook.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(name && { [name]: value }) },
+      body: JSON.stringify({ booking: { id } }),
+    }).catch(() => undefined);
   let remaining = 100;
   let resets = 0;
   // Each access token with the time it expires.
@@ -113,7 +126,12 @@ export const sim = (publicUrl = 'http://localhost:4300') => {
         .then((json) => JSON.parse(json) as Booking[])
         .catch(() => null);
       if (!Array.isArray(items)) return fail(400, 'A list of bookings is required');
-      return send(201, book.post(items), 1.1);
+      const results = book.post(items);
+      for (const result of results) {
+        const changed = result.new ?? result.modified;
+        if (changed) void notify(changed.id);
+      }
+      return send(201, results, 1.1);
     }
     // The bookings made through the API, by `id`, with their invoice and info items, and how often
     // the guest was notified, which Beds24 does not tell.
@@ -151,7 +169,10 @@ export const sim = (publicUrl = 'http://localhost:4300') => {
 
 if (import.meta.main) {
   const port = Number(process.env['PORT'] ?? 4300);
-  sim(process.env['SIM_PUBLIC_URL'] ?? `http://localhost:${port}`).listen(port, () =>
-    console.log(`Beds24 and Stripe simulator on port ${port}`),
-  );
+  const url = process.env['SIM_WEBHOOK_URL'];
+  const header = process.env['SIM_WEBHOOK_HEADER'] ?? '';
+  sim(
+    process.env['SIM_PUBLIC_URL'] ?? `http://localhost:${port}`,
+    url ? { url, header } : undefined,
+  ).listen(port, () => console.log(`Beds24 and Stripe simulator on port ${port}`));
 }

@@ -55,7 +55,11 @@ Seen and not used:
 - **`POST /channels/stripe`** (`createStripeSession`, Alpha): a payment through Beds24's own Stripe
   gateway. The site creates its sessions with Stripe directly and books with `POST /bookings` (ADR
   18).
-- **Webhook URL:** a property setting. It could drop the cache when a booking arrives.
+- **Booking webhook:** a property setting (Properties, Access, Booking Webhook; seen 2026-12-08)
+  with a version ("1", "2 - no personal data", "2 - with personal data"), a URL, a Custom Header
+  field whose lines are sent as `header-name: header-value`, and Additional Data. The site renews
+  its cache when it arrives (ADR 25). Not seen on the wire yet: the method, the body, whether
+  channel bookings trigger it and whether a failed delivery is retried.
 
 ## Bookable weeks
 

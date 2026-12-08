@@ -1,0 +1,59 @@
+# ADR 25: Beds24's booking webhook renews the cache, and a timer bounds its age
+
+Status: accepted, 2026-12-08. Group: stack. Extends ADR 6's decision 6.
+
+## Context
+
+ADR 6's cache serves an answer as fresh for 2 minutes. After that it serves the old answer while a
+refresh runs behind the page, for up to 24 hours, the window meant for outages. How old the weeks
+are therefore depends on traffic: the first visitor of a quiet site can see an answer hours old.
+Only the site's own holds renew the cache. A booking from a channel, or a hold through another site
+on the same account, waits for the next refresh. On a live deployment, a week held elsewhere still
+showed as free for 3 to 5 minutes.
+
+No week can be booked twice: the booking step asks `offers` and books with `checkAvailability`. But
+the guest chooses a week that looks free and only learns at the booking step that it is taken.
+
+## Decision
+
+1. **Beds24's booking webhook calls `POST /beds24/booking`,** which renews the cache and answers 204
+   without waiting for Beds24. It is set on each property (Properties, Access, Booking Webhook) as
+   version "2 - no personal data". The body describes a booking and is never read.
+2. **The webhook carries a secret in the header `X-Webhook-Secret`,** which Beds24's Custom Header
+   field sends and `BEDS24_WEBHOOK_SECRET` holds. A call without it answers 401. Without the setting
+   the route does not exist. It comes before the site's password, as Beds24 sends only its own
+   header.
+3. **The server renews the cache every 5 minutes** whatever the traffic, a fixed interval rather
+   than a setting. It covers a lost delivery and what the webhook does not report, such as a week
+   the host closed. A refresh costs about 3 of the 100 credits Beds24 allows per 5 minutes.
+
+## Options
+
+<!-- prettier-ignore -->
+| Option | For | Against | Result |
+|---|---|---|---|
+| A shorter fresh window, such as 1 minute | No route, no setting at Beds24. | Still traffic-bound: a quiet site serves an old answer to its first visitor. Five times the credits at most. | Rejected. |
+| An answer older than about 5 minutes makes the page wait for Beds24 | Bounds the age without a timer and costs nothing while nobody visits. | That visitor waits for Beds24; a booking still shows only minutes later. | Rejected for the timer, which makes nobody wait. |
+| The booking webhook alone | Seconds instead of minutes. | Beds24's retries are unknown, and a week closed by hand is no booking. | Taken with the timer. |
+| Beds24's inventory webhook beside the booking webhook | Would report closed weeks and prices too. | A second setting for changes the host makes and can wait 5 minutes for. | Rejected. |
+
+## What this rests on
+
+- **Seen in Beds24's control panel** (2026-12-08): the webhook is a property setting with a version
+  ("1", "2 - no personal data", "2 - with personal data"), a URL and a Custom Header field whose
+  lines are sent as `header-name: header-value`.
+- **Verified by the e2e suite against the simulator,** which calls a configured webhook after each
+  booking it makes or changes: a week booked outside the site shows as booked, and free again once
+  cancelled, within seconds; a call without the secret answers 401.
+- **Not checked yet on the wire:** the method, headers and body of a real delivery, whether channel
+  bookings trigger it, and whether Beds24 retries a failed one. `docs/beds24-findings.md` records
+  them once seen.
+
+## Consequences
+
+- **A booking made elsewhere shows within seconds,** anything else within 5 minutes, later while
+  Beds24 cannot be reached.
+- **A deployment that wants the webhook sets the secret** and the webhook on each property. Without
+  them it has the timer alone.
+- **The timer spends credits while nobody visits,** and logs one failed refresh per interval while
+  Beds24 cannot be reached.

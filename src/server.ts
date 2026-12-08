@@ -13,7 +13,7 @@ import { address, fallback, indexed } from './app/texts';
 import { bookingStep, cancelled, returning } from './booking-step';
 import site from './content/generated/site';
 import { buildHashes, nonce, policy } from './csp';
-import { languages } from './inventory';
+import { inventory, languages } from './inventory';
 import { startSettling } from './settle';
 
 const app = express();
@@ -31,16 +31,28 @@ const angularApp = new AngularNodeAppEngine({
 // The client's address is the one the proxy in front of the site forwards.
 app.set('trust proxy', 'loopback, uniquelocal');
 
+const digest = (text: string) => createHash('sha256').update(text).digest();
+const same = (given: string, secret: string) => timingSafeEqual(digest(given), digest(secret));
+
+// Beds24 calls this when a booking is made or changed (docs/setting-up-booking.md), with its own
+// secret, so before the password. The body describes the booking and is never read.
+const webhookSecret = process.env['BEDS24_WEBHOOK_SECRET'];
+if (webhookSecret)
+  app.post('/beds24/booking', (req, res) => {
+    if (!same(req.get('x-webhook-secret') ?? '', webhookSecret)) return void res.status(401).end();
+    inventory.renew().catch(() => undefined);
+    res.status(204).end();
+  });
+
 // A site under test answers only with its password, under any user name, and no shared cache
 // may keep what it answers.
 const password = process.env['SITE_PASSWORD'];
 if (password) {
-  const digest = (text: string) => createHash('sha256').update(text).digest();
   app.use((req, res, next) => {
     const [scheme, encoded = ''] = req.headers.authorization?.split(' ') ?? [];
     const given = /:(.*)/s.exec(Buffer.from(encoded, 'base64').toString())?.[1] ?? '';
     res.set('Cache-Control', 'private, no-store');
-    if (scheme === 'Basic' && timingSafeEqual(digest(given), digest(password))) return next();
+    if (scheme === 'Basic' && same(given, password)) return next();
     res.set('WWW-Authenticate', 'Basic realm="site", charset="UTF-8"').status(401).end();
   });
 }
@@ -151,6 +163,9 @@ if (isMainModule(import.meta.url)) {
   app.listen(port, () => console.log(`Listening on http://localhost:${port}`));
   // Payments whose guest did not come back, on the server's Stripe account (ADR 18, decision 5).
   if (process.env['STRIPE_KEY']) startSettling();
+  // Whatever the webhook does not report, such as a week the host closed, shows within 5 minutes
+  // on a site nobody visits too.
+  setInterval(() => inventory.renew().catch(() => undefined), 5 * 60_000);
 }
 
 // The Angular CLI's dev server and build import this handler.

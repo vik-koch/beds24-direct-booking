@@ -1,4 +1,4 @@
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { sim } from './server.ts';
 
@@ -452,6 +452,47 @@ describe('bookings', () => {
     ]);
     expect(await read('id=1')).toEqual([]);
     await post([{ id: created.id, status: 'cancelled' }]);
+  });
+
+  it("calls the property's webhook with its header when a booking is made or changed", async () => {
+    const calls: { secret: unknown; body: string }[] = [];
+    const receiver = createServer((request, response) => {
+      let body = '';
+      request.on('data', (chunk: Buffer) => (body += chunk));
+      request.on('end', () => {
+        calls.push({ secret: request.headers['x-webhook-secret'], body });
+        response.end();
+      });
+    }).listen(0);
+    const url = `http://localhost:${(receiver.address() as AddressInfo).port}/`;
+    const notifying = sim('https://demo.example', { url, header: 'X-Webhook-Secret: a:b' }).listen(
+      0,
+    );
+    const there = (path: string) =>
+      `http://localhost:${(notifying.address() as AddressInfo).port}/v2/${path}`;
+    const { token } = await (
+      await fetch(there('authentication/token'), { headers: { refreshToken: 'simulator' } })
+    ).json();
+    const send = async (items: object[]) =>
+      (
+        await fetch(there('bookings'), {
+          method: 'POST',
+          headers: { token, 'Content-Type': 'application/json' },
+          body: JSON.stringify(items),
+        })
+      ).json();
+    const [{ new: created }] = await send([await freeWeek()]);
+    await send([
+      { id: created.id, status: 'cancelled' },
+      { id: 1, status: 'cancelled' },
+    ]);
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls).toEqual([
+      { secret: 'a:b', body: JSON.stringify({ booking: { id: created.id } }) },
+      { secret: 'a:b', body: JSON.stringify({ booking: { id: created.id } }) },
+    ]);
+    receiver.close();
+    notifying.close();
   });
 
   it('answers 400 to a body that is not a list of bookings, and keeps running', async () => {
