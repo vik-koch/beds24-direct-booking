@@ -112,7 +112,7 @@ Traps:
 - **`maxStay` may be set where the control panel shows it empty.** `calendar` returned 7 with an
   empty Max Stay row.
 - **The price does not depend on the guest count** (`priceFor: maxCapacity`).
-- **The channels get the same weeks.** Beds24's view of what it sends to Booking.com (seen on 8
+- **Booking.com gets the same weeks.** Beds24's view of what it sends to Booking.com (seen on 8
   December 2026, one room) showed each day with the override "No check in or out" closed to arrival
   and departure, and each day taken by a booking or by the override "Blackout" with inventory 0 and
   closed. A stay there needs every night open, so a closed day closes its week on Booking.com as on
@@ -380,10 +380,9 @@ Checked on 2026-11-26 with a token holding the five scopes above, on both rooms 
   beside the items.
 - **A `new` booking blocks the week** at once: `calendar` shows `numAvail` 0 and `offers` returns no
   offer for it.
-- **The channels close it too:** a `new` booking made through the site closed its week on a
+- **Booking.com closes it too:** a `new` booking made through the site closed its week on a
   connected Booking.com listing after about 1 to 5 minutes, and its cancellation opened the week
-  again (tried on 7 December 2026). Booking.com sends a booking only once it is finished, so it
-  holds no week while its guest pays.
+  again (tried on 7 December 2026, one listing).
 - **An overlapping booking is saved without complaint,** unless the item carries
   `actions: { checkAvailability: true }`. Then Beds24 refuses it and saves nothing. The answer is
   still 201, its item

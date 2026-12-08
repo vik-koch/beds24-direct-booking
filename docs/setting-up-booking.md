@@ -213,9 +213,10 @@ guest's payment shows the live path.
   pays, and for a deleted one the guest pays for no booking and the server tells the host that
   Beds24 does not record the payment (Beds24's refusal tried). Then refund the guest. The site
   cannot tell a deleted booking from Beds24 being unreachable, as its token reads no booking.
-- **A connected channel such as Booking.com** gets the week closed while its guest pays, a few
+- **A connected Booking.com listing** gets the week closed while the site's guest pays, a few
   minutes after the hold, and open again when it is cancelled (tried); the weekly rule reaches it as
-  days closed to arrival and departure ([findings](beds24-findings.md#bookable-weeks)).
+  days closed to arrival and departure ([findings](beds24-findings.md#bookable-weeks)). Other
+  channels are not tried.
 - **Block weeks and add bookings around a payment with care:** Beds24's control panel lets the host
   overlap a `new` booking, and the guest's payment then confirms it beside the other (tried).
 - **Refunds are made by hand** (ADR 18): first in Stripe's dashboard, under Payments, the payment,

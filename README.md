@@ -12,9 +12,9 @@ its Beds24 listing, its registration number, and a booking panel to choose a wee
 each child's age. The chosen week leads to the booking step: the stay with its rent and tourist tax,
 and a form that asks what the property's Beds24 booking questions ask. The server books the week in
 Beds24 and sends the guest to Stripe Checkout; the confirmation records the payment and has Beds24
-send its e-mail, and a timer settles a payment whose guest did not come back. A booking made in
-Beds24's control panel or on its booking page shows on the site within seconds through Beds24's
-booking webhook, any other change within 5 minutes. A week whose Beds24 stay limits, arrival days or
+send its e-mail, and a timer settles a payment whose guest did not come back. With Beds24's booking
+webhook set up, a booking made in its control panel or on its booking page shows on the site within
+seconds; any other change shows within 5 minutes. A week whose Beds24 stay limits, arrival days or
 blackouts refuse it is not offered, and failures the host must act on, such as a refused token or a
 payment Beds24 did not record, are logged and, with `SMTP_URL` and `ALERT_TO` set, mailed to the
 host. An apartment with a floor plan shows it in its gallery: each picture's room is framed on the
