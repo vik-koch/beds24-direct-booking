@@ -85,6 +85,10 @@ jobs:
             echo "::error::release $VERSION cannot close a site with a password; 0.2.0 can"
             exit 1
           fi
+          if [ -z "$SIM_IMAGE" ] && [ -n "$BEDS24_WEBHOOK_SECRET" ] && ! grep -q BEDS24_WEBHOOK_SECRET app/compose.yml; then
+            echo "::error::release $VERSION cannot take Beds24's booking webhook; 1.1.0 can"
+            exit 1
+          fi
           if [ -n "$SMTP_URL$ALERT_TO" ] && { [ -z "$SMTP_URL" ] || [ -z "$ALERT_TO" ]; }; then
             echo "::error::secret SMTP_URL and variable ALERT_TO are set together or not at all"
             exit 1
