@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   AngularNodeAppEngine,
@@ -11,6 +12,7 @@ import { seasonState, starts } from './app/season';
 import { address, fallback, indexed } from './app/texts';
 import { bookingStep, cancelled, returning } from './booking-step';
 import site from './content/generated/site';
+import { buildHashes, nonce, policy } from './csp';
 import { languages } from './inventory';
 import { startSettling } from './settle';
 
@@ -125,11 +127,21 @@ app.use(
   }),
 );
 
+// The build's scripts, read at the first page, once the build is complete. The dev server runs
+// without a built index.html and sends no policy.
+const built = join(import.meta.dirname, 'index.server.html');
+let hashes: string[] | undefined;
+
 // Pages are only read: another method is not found, as Angular's server throws on some, as TRACE.
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const once = nonce();
+  hashes ??= existsSync(built)
+    ? buildHashes(import.meta.dirname, join(import.meta.dirname, '../browser'))
+    : [];
+  if (hashes.length) res.set('Content-Security-Policy', policy(hashes, once));
   angularApp
-    .handle(req, { language: req.acceptsLanguages(languages) || languages[0] })
+    .handle(req, { language: req.acceptsLanguages(languages) || languages[0], nonce: once })
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });

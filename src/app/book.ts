@@ -37,6 +37,7 @@ import {
   type Answers,
 } from './answers';
 import { Choice, seasonOf, taxed, taxFor, tooSmall, type Group } from './choice';
+import { pageScripts } from './html';
 import { Message } from './message';
 import { heading } from './shell';
 import { Summary } from './summary';
@@ -320,6 +321,7 @@ export class Book {
   // The tab's answers to this apartment's questions, as sent before, and its attempt.
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly document = inject(DOCUMENT);
+  private readonly script = pageScripts();
   protected readonly kept = keptInTab(this.browser);
   protected readonly answers = form(
     signal<Answers>(restored(this.questions, this.kept.answers)),
@@ -373,15 +375,15 @@ export class Book {
     else
       // The kept answers, in the fields before the page is painted.
       this.document.body.appendChild(
-        Object.assign(this.document.createElement('script'), {
-          textContent: restoreScript(
+        this.script(
+          restoreScript(
             this.questions.map((question) => [
               `answer-${question.key}`,
               keptKey(question),
               inputOf(question) === 'checkbox',
             ]),
           ),
-        }),
+        ),
       );
     // The apartment's panel shows the week chosen, as blocked where it is no longer free.
     const page = address(this.language, 'apartment', this.slug);

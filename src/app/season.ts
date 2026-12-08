@@ -2,6 +2,7 @@ import { DOCUMENT, isPlatformServer, Location } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import site from '../content/generated/site';
 import { heroPortrait, heroSizes, seasonNames, srcset, type SeasonName } from '../content/names';
+import { pageScripts } from './html';
 import { replaceQuery } from './texts';
 
 // Each listed season and the day it starts as MM-DD; a single season has none.
@@ -133,6 +134,7 @@ export function seasonScript(value: Starts): string {
 @Injectable({ providedIn: 'root' })
 export class Season {
   private readonly document = inject(DOCUMENT);
+  private readonly script = pageScripts();
   private readonly location = inject(Location);
   private readonly html = this.document.documentElement;
   private readonly server = isPlatformServer(inject(PLATFORM_ID));
@@ -154,9 +156,7 @@ export class Season {
         link.setAttribute(`data-${name}`, `/${site.seasons[name]!.icon}`);
       link.href = `/${site.seasons[this.state.season]!.icon}`;
       this.document.head.appendChild(link);
-      const script = this.document.createElement('script');
-      script.textContent = seasonScript(starts);
-      this.document.head.appendChild(script);
+      this.document.head.appendChild(this.script(seasonScript(starts)));
     } else
       // Back or Forward to an entry of this page that names a season shows it, as a reload would.
       this.location.subscribe(({ url = '' }) => {
