@@ -60,10 +60,11 @@ The policy:
 - **Verified in a trial build (2026-12-07):** with `CSP_NONCE` provided, Angular puts the nonce on
   its components' `<style>` elements and its event-replay bootstrap, not on `index.html`'s scripts
   nor on scripts the site creates; a page rendered at build time has none.
-- **Verified by the e2e suite in Chromium, locally:** the home page, an apartment's, a content page,
-  the credits and the booking step with their maps run without a violation; every inline script of a
-  page is covered by the nonce or a hash, and a second request gets another nonce. The booking flow
-  reaches the simulated checkout under `form-action`.
+- **Verified by the e2e suite in Chromium, Firefox and WebKit on CI:** the home page, an
+  apartment's, a content page, the credits and the booking step with their maps run without a
+  violation (Firefox without the maps: CI's has no WebGL). Every inline script of a page is covered
+  by the nonce or a hash, and a second request gets another nonce, checked in Chromium alone, as no
+  engine changes the headers. The booking flow reaches the simulated checkout under `form-action`.
 - **Not yet tried:** a real Stripe test-mode checkout under the policy; a private test site does it
   before the release.
 
