@@ -69,11 +69,12 @@ the guest chooses a week that looks free and only learns at the booking step tha
   Later while Beds24 cannot be reached.
 - **A deployment that wants the webhook sets the secret** and the webhook on each property. Without
   them it has the timer alone.
-- **Each delivery costs a refresh, and pages wait for it.** About 30 deliveries within 5 minutes,
-  such as a host changing that many bookings in the control panel, would spend Beds24's credits;
-  pages then get the last answer and the booking step fails until the limit resets. A page waits for
-  a refresh already running and the renewal after it, at most about 20 seconds while Beds24 hangs
-  (each call times out after 5 seconds, a token renewal included), where 1.0.0 served the last
-  answer at once. Both are accepted: a site of a few apartments changes a few bookings a day.
+- **A delivery costs a refresh, and pages wait for it.** Deliveries that overlap share one, but
+  about 30 within 5 minutes, each after the last refresh ended, such as a host changing that many
+  bookings in the control panel, would spend Beds24's credits; pages then get the last answer and
+  the booking step fails until the limit resets. A page waits for a refresh already running and the
+  renewal after it, at most about 20 seconds while Beds24 hangs (each call times out after 5
+  seconds, a token renewal included), where 1.0.0 served the last answer at once. Both are accepted:
+  a site of a few apartments changes a few bookings a day.
 - **The timer spends credits while nobody visits,** and logs one failed refresh per interval while
   Beds24 cannot be reached.
