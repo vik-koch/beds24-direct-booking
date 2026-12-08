@@ -165,7 +165,7 @@ if (isMainModule(import.meta.url)) {
   if (process.env['STRIPE_KEY']) startSettling();
   // Whatever the webhook does not report, such as a week the host closed, shows within 5 minutes
   // on a site nobody visits too.
-  setInterval(() => inventory.renew().catch(() => undefined), 5 * 60_000);
+  setInterval(() => inventory.refresh().catch(() => undefined), 5 * 60_000);
 }
 
 // The Angular CLI's dev server and build import this handler.

@@ -17,18 +17,20 @@ the guest chooses a week that looks free and only learns at the booking step tha
 ## Decision
 
 1. **Beds24's booking webhook calls `/beds24/booking`,** which renews the cache and answers 204
-   without waiting for Beds24. It is set on each property (Properties, Access, Booking Webhook) in
-   version 1, a `GET` that names only the booking's ID and status. Version 2, a `POST` with the
-   booking in its body, is taken too and its body never read. Version 2 retries a failed call, but
-   even "no personal data" carries the guest's country, comments, notes and the payment's ID, and
-   its retry, about 3 minutes later, comes little before the timer's refresh.
+   without waiting for Beds24. Page views wait for that renewal, as after the site's own holds, and
+   are served the last answer if it fails. It is set on each property (Properties, Access, Booking
+   Webhook) in version 1, a `GET` that names only the booking's ID and status. Version 2, a `POST`
+   with the booking in its body, is taken too and its body never read. Version 2 retries a failed
+   call, but even "no personal data" carries the guest's country, comments, notes and the payment's
+   ID, and its retry, about 3 minutes later, comes little before the timer's refresh.
 2. **The webhook carries a secret in the header `X-Webhook-Secret`,** which Beds24's Custom Header
    field sends and `BEDS24_WEBHOOK_SECRET` holds. A call without it answers 401. Without the setting
    the route does not exist. It comes before the site's password, as Beds24 sends only its own
    header.
-3. **The server renews the cache every 5 minutes** whatever the traffic, a fixed interval rather
-   than a setting. It covers a lost delivery and what the webhook does not report, such as a week
-   the host closed. A refresh costs about 3 of the 100 credits Beds24 allows per 5 minutes.
+3. **The server refreshes the cache every 5 minutes** whatever the traffic, a fixed interval rather
+   than a setting, and pages are served the last answer meanwhile. It covers a lost delivery and
+   what the webhook does not report, such as a week the host closed. A refresh costs about 3 of the
+   100 credits Beds24 allows per 5 minutes.
 
 ## Options
 
@@ -61,8 +63,10 @@ the guest chooses a week that looks free and only learns at the booking step tha
 
 ## Consequences
 
-- **A booking made elsewhere shows within seconds,** anything else within 5 minutes, later while
-  Beds24 cannot be reached.
+- **A booking Beds24 reports shows on the next page view after its call,** which came within
+  seconds: one made in the control panel or on Beds24's booking page. Holds through another site on
+  the same account, and anything else, show within 5 minutes; channel bookings are not checked yet.
+  Later while Beds24 cannot be reached.
 - **A deployment that wants the webhook sets the secret** and the webhook on each property. Without
   them it has the timer alone.
 - **The timer spends credits while nobody visits,** and logs one failed refresh per interval while
