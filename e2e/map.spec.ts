@@ -276,33 +276,45 @@ test('the arrow unfolds the other places with their pins, and leaves the view', 
   expect(near(await spots(), before)).toBe(true);
 });
 
-// The heights of the other places' list over the frames after the arrow is pressed.
+// The other places' list after the arrow is pressed: its height held early in its transition, if
+// one runs, and once open. Sampled frames could miss the transition, and so could its events:
+// under load headless WebKit draws a frame or two in 0.3 s. The transition is caught as the fold
+// opens, its style read at once.
 const unfolding = (page: Page) =>
   page.evaluate(async () => {
+    const fold = document.querySelector<HTMLElement>('.map-more')!;
+    const list = fold.querySelector('#map-more')!;
+    let early: number | undefined;
+    new MutationObserver((_, observer) => {
+      observer.disconnect();
+      fold.getBoundingClientRect();
+      const animations = fold.getAnimations();
+      if (!animations.length) return;
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = 30;
+      }
+      early = list.getBoundingClientRect().height;
+      for (const animation of animations) animation.finish();
+    }).observe(fold, { attributeFilter: ['data-open'] });
     document.querySelector<HTMLElement>('.map-unfold')!.click();
-    const list = document.querySelector('#map-more')!;
-    const heights: number[] = [];
-    for (let i = 0; i < 40; i++) {
-      await new Promise(requestAnimationFrame);
-      heights.push(list.getBoundingClientRect().height);
-    }
-    return heights;
+    while (!fold.hasAttribute('data-open')) await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return { early, full: list.getBoundingClientRect().height };
   });
 
 test('the other places grow into the list, and appear at once with reduced motion', async ({
   page,
 }) => {
   await openMap(page);
-  const grown = await unfolding(page);
-  const full = grown.at(-1)!;
+  const { early, full } = await unfolding(page);
   expect(full).toBeGreaterThan(50);
-  expect(grown.some((height) => height > 1 && height < full - 1)).toBe(true);
+  expect(early).toBeGreaterThan(1);
+  expect(early).toBeLessThan(full - 1);
   await page.locator('.map-unfold').click();
   await folded(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const sudden = await unfolding(page);
-  expect(sudden.some((height) => height > 1 && height < full - 1)).toBe(false);
-  expect(sudden.at(-1)).toBe(full);
+  expect(await unfolding(page)).toEqual({ early: undefined, full });
 });
 
 test('the zoom buttons zoom the map, and stop at its widest view', async ({ page }) => {

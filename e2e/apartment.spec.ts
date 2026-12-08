@@ -131,6 +131,9 @@ test('on a phone the amenities show their first rows until the button opens them
 test('arrival, departure and the house rules open one at a time, by keyboard too', async ({
   page,
 }) => {
+  // A row opens at once, as its text is read: WebKit's innerText leaves out a text that a row
+  // still at the height it opens from clips, and under load it may not move it on for seconds.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/de/wohnungen/laerche');
   const terms = section(page, 'Gut zu wissen');
   const times = terms.getByRole('button', { name: 'Anreise und Abreise' });

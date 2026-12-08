@@ -810,6 +810,9 @@ test('a season without prices is not open yet, and a season that has begun is fu
   await page.goto('/en');
   await toOtherSeason(page);
   await panel(page).locator('.weeks-more button').first().click();
+  // The weeks the button shows take the focus once they are drawn: before, the first line is
+  // the main weeks' first, a button's row lower.
+  await expect(panel(page).locator('.weeks-row [data-pick^="0-"]').first()).toBeFocused();
   expect(await line(panel(page).getByRole('rowheader').first())).toBeCloseTo(sentence, 0);
 });
 
