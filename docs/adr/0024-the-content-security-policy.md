@@ -65,8 +65,10 @@ The policy:
   violation (Firefox without the maps: CI's has no WebGL). Every inline script of a page is covered
   by the nonce or a hash, and a second request gets another nonce, checked in Chromium alone, as no
   engine changes the headers. The booking flow reaches the simulated checkout under `form-action`.
-- **Not yet tried:** a real Stripe test-mode checkout under the policy; a private test site does it
-  before the release.
+- **Verified on a private test site with Stripe's test key (2026-12-08):** the booking step's post
+  was redirected to Stripe Checkout under the policy, and cancelling there returned to the site. A
+  paid return lands on the confirmation page, which the e2e suite's simulated payments reach under
+  the policy.
 
 ## Consequences
 
