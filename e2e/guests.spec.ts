@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { settled } from './settled';
 
 // The demo's apartments by their totals, any of them adults: Zirbe 2 and asks for no children,
 // Lärche 4 and Ahorn 6. A child under 2 is a baby, who counts only in Lärche; one comes along, but
@@ -8,8 +9,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const weeks = (page: Page) => page.locator('.weeks-body:visible');
 const column = (page: Page, index: number, kind = '[role=gridcell]') =>
   weeks(page).locator(`${kind}[aria-colindex="${index + 2}"]`);
-const settled = (page: Page) =>
-  expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
 // Controls used before the application has started are outside what the site supports, and
 // data-smooth cannot tell: the head's script sets it before Angular runs.

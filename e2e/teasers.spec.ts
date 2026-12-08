@@ -1,12 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settled';
 
 // The server dates the seasons by today, so these tests take the seasons from the page. The
 // simulator prices every season ahead of today, so the next season always has free weeks.
 const cards = (page: Page) => page.locator('.teaser');
 const prices = (page: Page) => page.locator('.teaser-price > :visible');
-const settled = (page: Page) =>
-  expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
 // The free-weeks list's button, once the application has started.
 async function toOtherSeason(page: Page) {

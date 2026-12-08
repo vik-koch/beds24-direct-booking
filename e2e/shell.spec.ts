@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { open, toLanguage } from './header';
+import { settled } from './settled';
 
 // The demo's own address, which its head's links name.
 const site = 'https://beds24.vikkoch.com';
@@ -237,9 +238,6 @@ const fromEdge = (target: Locator) =>
       element.getBoundingClientRect().top -
       document.querySelector('app-header')!.getBoundingClientRect().bottom,
   );
-
-const settled = (page: Page) =>
-  expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
 // The next season always has free weeks (weeks.spec.ts); the current one may be full.
 async function toNextSeason(page: Page) {
