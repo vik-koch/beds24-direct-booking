@@ -1,33 +1,32 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { stepOf } from './weeks';
 
 // Every page runs under the content policy (ADR 24): what it blocks would break the page, so the
 // pages a guest sees are opened, their maps drawn, and every violation the browser reports named.
-test(
-  'the pages, their maps and the booking step run without a policy violation',
-  { tag: '@any-engine' },
-  async ({ page }) => {
-    await page.addInitScript(() =>
-      document.addEventListener('securitypolicyviolation', (event) =>
-        console.error(`policy: ${event.effectiveDirective} ${event.blockedURI}`),
-      ),
-    );
-    const violations: string[] = [];
-    page.on('console', (message) => {
-      if (message.text().startsWith('policy: ')) violations.push(message.text());
-    });
-    for (const path of ['/en', '/de/wohnungen/zirbe', '/en/faq', '/en/picture-credits']) {
-      await page.goto(path);
-      await expect(page.locator('html')).toHaveAttribute('data-started', '');
-      await page.locator('footer').scrollIntoViewIfNeeded();
-      if (path !== '/en/faq' && path !== '/en/picture-credits')
-        await expect(page.locator('.location-map[data-drawn]')).toHaveCount(1, { timeout: 20000 });
-    }
-    await page.goto('/en/apartments/laerche/book?adults=2');
+test('the pages, their maps and the booking step run without a policy violation', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (event) =>
+      console.error(`policy: ${event.effectiveDirective} ${event.blockedURI}`),
+    ),
+  );
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().startsWith('policy: ')) violations.push(message.text());
+  });
+  for (const path of ['/en', '/de/wohnungen/zirbe', '/en/faq', '/en/picture-credits']) {
+    await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-started', '');
-    expect(violations).toEqual([]);
-  },
-);
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    if (path !== '/en/faq' && path !== '/en/picture-credits')
+      await expect(page.locator('.location-map[data-drawn]')).toHaveCount(1, { timeout: 20000 });
+  }
+  await stepOf(page, '/en/apartments/laerche');
+  await expect(page.locator('main form')).toBeVisible();
+  expect(violations).toEqual([]);
+});
 
 test(
   'a page names a fresh nonce for its own scripts and hashes for the build’s, never unsafe-inline',
