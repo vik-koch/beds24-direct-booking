@@ -455,16 +455,13 @@ describe('bookings', () => {
   });
 
   it("calls the property's webhook with its header when a booking is made or changed", async () => {
-    const calls: { secret: unknown; body: string }[] = [];
+    const calls: { method?: string; url?: string; secret: unknown }[] = [];
     const receiver = createServer((request, response) => {
-      let body = '';
-      request.on('data', (chunk: Buffer) => (body += chunk));
-      request.on('end', () => {
-        calls.push({ secret: request.headers['x-webhook-secret'], body });
-        response.end();
-      });
+      const { method, url } = request;
+      calls.push({ method, url, secret: request.headers['x-webhook-secret'] });
+      response.end();
     }).listen(0);
-    const url = `http://localhost:${(receiver.address() as AddressInfo).port}/`;
+    const url = `http://localhost:${(receiver.address() as AddressInfo).port}/hook`;
     const notifying = sim('https://demo.example', { url, header: 'X-Webhook-Secret: a:b' }).listen(
       0,
     );
@@ -488,8 +485,8 @@ describe('bookings', () => {
     ]);
     await vi.waitFor(() => expect(calls).toHaveLength(2));
     expect(calls).toEqual([
-      { secret: 'a:b', body: JSON.stringify({ booking: { id: created.id } }) },
-      { secret: 'a:b', body: JSON.stringify({ booking: { id: created.id } }) },
+      { method: 'GET', url: `/hook?bookid=${created.id}&status=new`, secret: 'a:b' },
+      { method: 'GET', url: `/hook?bookid=${created.id}&status=modify`, secret: 'a:b' },
     ]);
     receiver.close();
     notifying.close();

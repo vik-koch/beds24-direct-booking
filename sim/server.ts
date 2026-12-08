@@ -52,13 +52,11 @@ export const sim = (
   webhook?: { url: string; header: string },
 ) => {
   const [, name = '', value = ''] = /^([^:]+):\s*(.*)$/.exec(webhook?.header ?? '') ?? [];
-  // Unverified: the body Beds24 sends. Here it names only the booking.
-  const notify = (id: number) =>
+  // Version 1: a cancellation is a `modify` too.
+  const notify = (id: number, status: 'new' | 'modify') =>
     webhook &&
-    fetch(webhook.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(name && { [name]: value }) },
-      body: JSON.stringify({ booking: { id } }),
+    fetch(`${webhook.url}?bookid=${id}&status=${status}`, {
+      headers: name ? { [name]: value } : {},
     }).catch(() => undefined);
   let remaining = 100;
   let resets = 0;
@@ -128,8 +126,8 @@ export const sim = (
       if (!Array.isArray(items)) return fail(400, 'A list of bookings is required');
       const results = book.post(items);
       for (const result of results) {
-        const changed = result.new ?? result.modified;
-        if (changed) void notify(changed.id);
+        if (result.new) void notify(result.new.id, 'new');
+        if (result.modified) void notify(result.modified.id, 'modify');
       }
       return send(201, results, 1.1);
     }

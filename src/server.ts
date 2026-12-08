@@ -35,10 +35,10 @@ const digest = (text: string) => createHash('sha256').update(text).digest();
 const same = (given: string, secret: string) => timingSafeEqual(digest(given), digest(secret));
 
 // Beds24 calls this when a booking is made or changed (docs/setting-up-booking.md), with its own
-// secret, so before the password. The body describes the booking and is never read.
+// secret, so before the password: version 1 by GET, version 2 by POST with a body never read.
 const webhookSecret = process.env['BEDS24_WEBHOOK_SECRET'];
 if (webhookSecret)
-  app.post('/beds24/booking', (req, res) => {
+  app.all('/beds24/booking', (req, res) => {
     if (!same(req.get('x-webhook-secret') ?? '', webhookSecret)) return void res.status(401).end();
     inventory.renew().catch(() => undefined);
     res.status(204).end();

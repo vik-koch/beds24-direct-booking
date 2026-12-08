@@ -16,9 +16,11 @@ the guest chooses a week that looks free and only learns at the booking step tha
 
 ## Decision
 
-1. **Beds24's booking webhook calls `POST /beds24/booking`,** which renews the cache and answers 204
-   without waiting for Beds24. It is set on each property (Properties, Access, Booking Webhook) as
-   version "2 - no personal data". The body describes a booking and is never read.
+1. **Beds24's booking webhook calls `/beds24/booking`,** which renews the cache and answers 204
+   without waiting for Beds24. It is set on each property (Properties, Access, Booking Webhook) in
+   version 1, a `GET` that names only the booking's ID and status. Version 2, a `POST` with the
+   booking in its body, is taken too and its body never read; even "no personal data" carries the
+   guest's country, comments, notes and the payment's ID.
 2. **The webhook carries a secret in the header `X-Webhook-Secret`,** which Beds24's Custom Header
    field sends and `BEDS24_WEBHOOK_SECRET` holds. A call without it answers 401. Without the setting
    the route does not exist. It comes before the site's password, as Beds24 sends only its own
@@ -45,9 +47,11 @@ the guest chooses a week that looks free and only learns at the booking step tha
 - **Verified by the e2e suite against the simulator,** which calls a configured webhook after each
   booking it makes or changes: a week booked outside the site shows as booked, and free again once
   cancelled, within seconds; a call without the secret answers 401.
-- **Not checked yet on the wire:** the method, headers and body of a real delivery, whether channel
-  bookings trigger it, and whether Beds24 retries a failed one. `docs/beds24-findings.md` records
-  them once seen.
+- **Seen on the wire** (2026-12-08, `docs/beds24-findings.md`): both versions send the custom
+  header; version 1 a `GET` for a booking made and cancelled in the control panel, version 2 a
+  `POST` with the booking for a cancellation. A booking and its payment made through the API sent
+  nothing in version 2, so the site's own renewal after its holds stays.
+- **Not checked yet:** a channel booking, and whether Beds24 retries a failed delivery.
 
 ## Consequences
 

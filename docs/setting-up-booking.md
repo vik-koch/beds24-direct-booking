@@ -126,10 +126,10 @@ booking step was tried on had a plan that books.
 
 12. **The booking webhook** (optional, ADR 25). Without it a booking made elsewhere shows on the
     site within 5 minutes; with it, within seconds. On each property, under Properties, Access,
-    Booking Webhook (seen): Webhook Version "2 - no personal data", URL
+    Booking Webhook (seen): Webhook Version "1", which sends no booking data but its ID, URL
     `https://<domain>/beds24/booking`, and Custom Header `X-Webhook-Secret: <secret>`, the secret
-    `BEDS24_WEBHOOK_SECRET` holds ([deploying a site](deploying-a-site.md)). Its deliveries are not
-    checked yet.
+    `BEDS24_WEBHOOK_SECRET` holds ([deploying a site](deploying-a-site.md)). Beds24 calls it for a
+    booking made or cancelled by hand (tried), not for one made through the API (seen in version 2).
 
 ## Stripe
 

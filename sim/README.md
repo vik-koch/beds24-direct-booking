@@ -16,12 +16,12 @@ site's own address, under which only `/simulated-checkout/` is routed to the sim
 account whose owner has not opened the coming season yet; the e2e tests run a second simulator with
 it. `SIM_OFFERS_FAIL=true` answers every `offers` call with 500, as a Beds24 failing while a booking
 is made, after the listings were loaded; a third simulator in the e2e tests runs with it.
-`SIM_WEBHOOK_URL` is a property's booking webhook: after each booking it makes or changes, the
-simulator posts `{"booking":{"id":…}}` there with the header in `SIM_WEBHOOK_HEADER`
-(`name: value`); Beds24's real body is not checked yet. A fifth simulator in the e2e tests calls a
-site's webhook. `SIM_TAKEN_FROM` (days such as `2026-12-04,2027-04-01`) takes the first eight weeks
-priced every night from each day in every room, as when a season's first weeks are all booked; a
-fourth simulator in the e2e tests runs with it.
+`SIM_WEBHOOK_URL` is a property's booking webhook in version 1: after each booking it makes or
+changes, the simulator asks it with `GET ?bookid=…&status=new` or `status=modify` and the header in
+`SIM_WEBHOOK_HEADER` (`name: value`). A fifth simulator in the e2e tests calls a site's webhook.
+`SIM_TAKEN_FROM` (days such as `2026-12-04,2027-04-01`) takes the first eight weeks priced every
+night from each day in every room, as when a season's first weeks are all booked; a fourth simulator
+in the e2e tests runs with it.
 
 Node runs the TypeScript files directly, so there is no build step and no dependency. The business
 is described in [`data.json`](data.json); the decisions behind the simulator are in
