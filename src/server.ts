@@ -31,6 +31,19 @@ const angularApp = new AngularNodeAppEngine({
 // The client's address is the one the proxy in front of the site forwards.
 app.set('trust proxy', 'loopback, uniquelocal');
 
+// Every answer carries the policy, a built page's file too (ADR 24). The build's scripts are read
+// at the first request, once the build is complete; the dev server builds no index.html: no policy.
+const built = join(import.meta.dirname, 'index.server.html');
+let hashes: string[] | undefined;
+app.use((_req, res, next) => {
+  res.locals['nonce'] = nonce();
+  hashes ??= existsSync(built)
+    ? buildHashes(import.meta.dirname, join(import.meta.dirname, '../browser'))
+    : undefined;
+  if (hashes) res.set('Content-Security-Policy', policy(hashes, res.locals['nonce']));
+  next();
+});
+
 const digest = (text: string) => createHash('sha256').update(text).digest();
 const same = (given: string, secret: string) => timingSafeEqual(digest(given), digest(secret));
 
@@ -139,21 +152,14 @@ app.use(
   }),
 );
 
-// The build's scripts, read at the first page, once the build is complete. The dev server runs
-// without a built index.html and sends no policy.
-const built = join(import.meta.dirname, 'index.server.html');
-let hashes: string[] | undefined;
-
 // Pages are only read: another method is not found, as Angular's server throws on some, as TRACE.
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  const once = nonce();
-  hashes ??= existsSync(built)
-    ? buildHashes(import.meta.dirname, join(import.meta.dirname, '../browser'))
-    : [];
-  if (hashes.length) res.set('Content-Security-Policy', policy(hashes, once));
   angularApp
-    .handle(req, { language: req.acceptsLanguages(languages) || languages[0], nonce: once })
+    .handle(req, {
+      language: req.acceptsLanguages(languages) || languages[0],
+      nonce: res.locals['nonce'],
+    })
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });

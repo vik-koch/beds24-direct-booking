@@ -46,6 +46,15 @@ test(
     expect(first.policy).toMatch(/form-action 'self' http:\/\/localhost:4300/);
     expect(first.policy).toContain("frame-ancestors 'none'");
     expect(first.policy.match(/script-src [^;]*/)![0]).not.toContain('unsafe-inline');
+    // A built page's file is served as it is, and may not be framed either.
+    for (const path of ['/en/faq/index.html', '/index.csr.html']) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['content-type'], path).toContain('text/html');
+      expect(response.headers()['content-security-policy'], path).toContain(
+        "frame-ancestors 'none'",
+      );
+    }
     // Each inline script runs by the request's nonce or by its hash; a page rendered at build time
     // has no nonce and runs by hashes alone.
     for (const { policy, html } of [first, await policyOf('/en/faq')])
