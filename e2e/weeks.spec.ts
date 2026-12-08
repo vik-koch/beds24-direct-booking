@@ -2,14 +2,13 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { toLanguage } from './header';
 import { phoneWidth } from './phone';
+import { settled } from './settled';
 
 // The server dates the seasons by today, so these tests take the seasons from the page. The
 // simulator prices every season ahead of today, so the next season always has free weeks.
 const panel = (page: Page) => page.locator('.weeks-body:visible');
 const button = (page: Page) => page.locator('.other-season');
 const season = (page: Page) => page.locator('html').getAttribute('data-season');
-const settled = (page: Page) =>
-  expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 // On a phone the shown apartment's header, and its button to the one before (-1) or after (1).
 const header = (page: Page) => page.locator('.weeks-columns > :not(:first-child, .elsewhere)');
 const turn = (page: Page, step: -1 | 1) => header(page).locator(`[data-step="${step}"]`);

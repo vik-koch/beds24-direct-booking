@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { open as openMenu } from './header';
+import { settled } from './settled';
 
 const panel = (page: Page) => page.locator('.panel');
 // Controls used before the application has started are outside what the site supports, and
@@ -275,7 +276,7 @@ test('the months page by their buttons, slide in from their side and keep the fo
     await back.click();
     await expect(monthName(page)).not.toHaveText(shown);
   }
-  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await settled(page);
   const first = await monthName(page).innerText();
   // The months' own moves, not their names', which move against them to stay in place.
   const moves = () =>

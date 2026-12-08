@@ -1,12 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settled';
 
 const axe = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations;
 const season = (page: Page) => page.locator('html').getAttribute('data-season');
 const stored = (page: Page) => page.evaluate(() => localStorage.getItem('season'));
-// The glide and the fades have ended, so axe measures the final colours.
-const settled = (page: Page) =>
-  expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 const store = (page: Page, value: string) =>
   page.addInitScript((v) => localStorage.setItem('season', v), value);
 
