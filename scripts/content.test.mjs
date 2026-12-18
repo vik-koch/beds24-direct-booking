@@ -170,10 +170,7 @@ test('every language has the keys the first one has, and no others', () => {
     (texts) => delete texts.credits.changes.cropped,
   );
   assert.throws(() => readContent(both), /texts\.de-AT\.json\n {2}notice: not in texts\.en-GB/);
-  const more = changed(
-    'texts.de-AT.json',
-    (texts) => (texts.notice.link = { text: 'Mehr', href: '/de' }),
-  );
+  const more = changed('texts.en-GB.json', (texts) => delete texts.notice.link);
   assert.throws(
     () => readContent(more),
     /texts\.de-AT\.json\n {2}notice\.link: not in texts\.en-GB\.json$/,
