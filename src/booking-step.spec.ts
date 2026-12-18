@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Request, Response } from 'express';
 import Mail from 'nodemailer/lib/mailer';
 import { sim } from '../sim/server.ts';
+import { dayOf } from './app/season';
 import { addDays } from './app/texts';
 import type { FreeWeeks } from './beds24/weeks';
 import { bookingStep, holdLimit, returning } from './booking-step';
@@ -18,12 +19,15 @@ describe('the booking step when a call fails', () => {
   const mailed = () => vi.mocked(Mail.prototype.sendMail).mock.calls.map(([mail]) => mail.subject);
   let client = 0;
 
-  // A free week of the apartment, booked by a guest who answers what is required.
+  // A free week the calendar offers, booked by a guest who answers what is required.
   const post = async (week = (arrival: string) => arrival) => {
     const { rooms, days } = await inventory();
+    const room = rooms.find(({ id }) => id === apartment.roomId)!;
+    const earliest = addDays(dayOf(new Date()), room.leadDays);
     const list = days[apartment.roomId];
     const index = list.findIndex(
       (day, i) =>
+        day.date >= earliest &&
         day.changeover &&
         new Date(day.date).getUTCDay() === 6 &&
         list.slice(i, i + 7).every(({ free }) => free),
@@ -35,7 +39,7 @@ describe('the booking step when a call fails', () => {
       phone: '+43 664 1234567',
       countrySelect: 'AT',
     };
-    const questions = rooms.find(({ id }) => id === apartment.roomId)!.questions!;
+    const questions = room.questions!;
     const body = Object.fromEntries(
       questions.map(({ key }) => [`answers.${key}`, answers[key] ?? '']),
     );
