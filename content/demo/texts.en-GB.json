@@ -1,7 +1,8 @@
 {
   "skip": "Skip to the content",
   "notice": {
-    "text": "Demo: Firn & Farn is invented. The houses and prices do not exist."
+    "text": "Firn & Farn is a demonstration booking site.",
+    "link": { "text": "About this demo", "href": "https://vikkoch.com/beds24-direct-booking" }
   },
   "nav": {
     "label": "Main menu",

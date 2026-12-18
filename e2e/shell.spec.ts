@@ -138,7 +138,13 @@ test('the home page comes from the server with the apartments, the notice and th
   for (const name of ['Zirbe', 'Lärche', 'Ahorn']) expect(html).toContain(`>${name}</a></h3>`);
 
   await page.goto('/de');
-  await expect(page.getByText('Demo: Firn & Farn ist erfunden.')).toBeVisible();
+  const notice = page
+    .getByRole('complementary')
+    .filter({ hasText: 'Firn & Farn ist eine Demo-Buchungsseite.' });
+  await expect(notice.getByRole('link', { name: 'Über diese Demo' })).toHaveAttribute(
+    'href',
+    'https://vikkoch.com/beds24-direct-booking',
+  );
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const footer = page.getByRole('contentinfo');
   await expect(footer.getByRole('link', { name: 'Impressum' })).toHaveAttribute(
