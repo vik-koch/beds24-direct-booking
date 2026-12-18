@@ -1,7 +1,8 @@
 {
   "skip": "Zum Inhalt",
   "notice": {
-    "text": "Demo: Firn & Farn ist erfunden. Die Häuser und Preise gibt es nicht."
+    "text": "Firn & Farn ist eine Demo-Buchungsseite.",
+    "link": { "text": "Über diese Demo", "href": "https://vikkoch.com/beds24-direct-booking" }
   },
   "nav": {
     "label": "Hauptmenü",
